@@ -1,0 +1,122 @@
+{
+  "Vertex AI": {
+    "kind": "platform",
+    "def": "Google Cloud's unified machine learning and generative AI platform. Hosts Gemini, Imagen, Veo, embeddings, tuning, evaluation, and deployment under one API surface.",
+    "url": "https://cloud.google.com/vertex-ai/generative-ai/docs"
+  },
+  "Google GenAI SDK": {
+    "kind": "sdk",
+    "def": "The unified `google-genai` Python/JS SDK for calling Gemini and other GenAI models across both the Gemini Developer API and Vertex AI with a single client.",
+    "url": "https://googleapis.github.io/python-genai/"
+  },
+  "Vertex AI SDK": {
+    "kind": "sdk",
+    "def": "The `vertexai` / `google-cloud-aiplatform` SDK for the broader Vertex AI platform: training, tuning, evaluation, endpoints, and model registry.",
+    "url": "https://cloud.google.com/vertex-ai/docs/python-sdk/use-vertex-ai-python-sdk"
+  },
+  "BigQuery": {
+    "kind": "service",
+    "def": "Google Cloud's serverless data warehouse. Used in this repo for vector storage, BigQuery ML generative functions, and as a grounding/RAG data source.",
+    "url": "https://cloud.google.com/bigquery/docs/generative-ai-overview"
+  },
+  "Agent Development Kit": {
+    "kind": "framework",
+    "def": "ADK, Google's open-source framework for building, evaluating, and shipping multi-agent systems with tools, sessions, and memory.",
+    "url": "https://google.github.io/adk-docs/"
+  },
+  "Agent Engine": {
+    "kind": "service",
+    "def": "Vertex AI Agent Engine: a managed runtime for deploying, scaling, and operating agents (ADK, LangGraph, custom) with sessions, memory bank, and tracing.",
+    "url": "https://cloud.google.com/vertex-ai/generative-ai/docs/agent-engine/overview"
+  },
+  "LangChain": {
+    "kind": "framework",
+    "def": "A popular framework for composing LLM applications. Integrates with Vertex AI for chains, retrieval, and tool use.",
+    "url": "https://python.langchain.com/docs/integrations/platforms/google/"
+  },
+  "LangGraph": {
+    "kind": "framework",
+    "def": "A graph-based orchestration library (from the LangChain ecosystem) for building stateful, multi-step agents. Deployable on Agent Engine.",
+    "url": "https://langchain-ai.github.io/langgraph/"
+  },
+  "LlamaIndex": {
+    "kind": "framework",
+    "def": "A data framework for connecting LLMs to external data via indexing and retrieval. Integrates with Vertex AI models and vector stores.",
+    "url": "https://docs.llamaindex.ai/"
+  },
+  "CrewAI": {
+    "kind": "framework",
+    "def": "A framework for orchestrating role-playing autonomous agents that collaborate on tasks. Used with Gemini in some agent samples.",
+    "url": "https://docs.crewai.com/"
+  },
+  "Vertex AI Search": {
+    "kind": "service",
+    "def": "Managed retrieval and search (formerly Discovery Engine / Agent Builder Search): build Google-quality search and RAG grounding over your own data.",
+    "url": "https://cloud.google.com/generative-ai-app-builder/docs/introduction"
+  },
+  "Vector Search": {
+    "kind": "service",
+    "def": "Vertex AI Vector Search (formerly Matching Engine): low-latency approximate nearest-neighbor search over embeddings at scale.",
+    "url": "https://cloud.google.com/vertex-ai/docs/vector-search/overview"
+  },
+  "Imagen": {
+    "kind": "model",
+    "def": "Google's text-to-image model family on Vertex AI for image generation, editing, upscaling, and customization.",
+    "url": "https://cloud.google.com/vertex-ai/generative-ai/docs/image/overview"
+  },
+  "Veo": {
+    "kind": "model",
+    "def": "Google's text-to-video and image-to-video generation model family on Vertex AI.",
+    "url": "https://cloud.google.com/vertex-ai/generative-ai/docs/video/overview"
+  },
+  "Chirp": {
+    "kind": "model",
+    "def": "Google's universal speech model family for speech-to-text (and Chirp 3 for text-to-speech) on Vertex AI / Cloud Speech.",
+    "url": "https://cloud.google.com/vertex-ai/generative-ai/docs/speech/overview"
+  },
+  "Lyria": {
+    "kind": "model",
+    "def": "Google's text-to-music generation model on Vertex AI, producing instrumental audio clips from text prompts.",
+    "url": "https://cloud.google.com/vertex-ai/generative-ai/docs/music/overview"
+  },
+  "Gen AI Evaluation Service": {
+    "kind": "service",
+    "def": "Vertex AI's framework for evaluating generative models and agents with model-based and computation-based metrics, including pointwise and pairwise judging.",
+    "url": "https://cloud.google.com/vertex-ai/generative-ai/docs/models/evaluation-overview"
+  },
+  "Grounding": {
+    "kind": "capability",
+    "def": "Connecting model responses to verifiable sources (Google Search, Vertex AI Search, or your own data) to reduce hallucination and add citations.",
+    "url": "https://cloud.google.com/vertex-ai/generative-ai/docs/grounding/overview"
+  },
+  "Function Calling": {
+    "kind": "capability",
+    "def": "Gemini's ability to return structured calls to developer-declared functions/tools, enabling tool use and agentic workflows.",
+    "url": "https://cloud.google.com/vertex-ai/generative-ai/docs/multimodal/function-calling"
+  },
+  "Model Garden": {
+    "kind": "service",
+    "def": "Vertex AI's catalog of first-party, open, and partner models you can discover, tune, and deploy.",
+    "url": "https://cloud.google.com/vertex-ai/generative-ai/docs/model-garden/explore-models"
+  },
+  "Model Context Protocol": {
+    "kind": "protocol",
+    "def": "MCP, an open protocol for connecting models/agents to external tools and data sources through standardized servers.",
+    "url": "https://modelcontextprotocol.io/"
+  },
+  "Cloud Run": {
+    "kind": "service",
+    "def": "Google Cloud's serverless container runtime. Common deployment target for GenAI apps, agents, and MCP servers in this repo.",
+    "url": "https://cloud.google.com/run/docs"
+  },
+  "Cloud Storage": {
+    "kind": "service",
+    "def": "Google Cloud's object storage (GCS). Used for model inputs/outputs, datasets, generated media, and grounding corpora.",
+    "url": "https://cloud.google.com/storage/docs"
+  },
+  "Gemini": {
+    "kind": "model",
+    "def": "Google's flagship multimodal model family (text, image, audio, video, code) available via the Gemini API and Vertex AI.",
+    "url": "https://cloud.google.com/vertex-ai/generative-ai/docs/learn/models"
+  }
+}
