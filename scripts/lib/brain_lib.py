@@ -144,15 +144,21 @@ def load_inventory() -> dict:
     return json.loads(INVENTORY_PATH.read_text(encoding="utf-8"))
 
 
+# Root-level scaffolding files that are not real content.
+EXCLUDE_REL = {"notebook_template.ipynb"}
+
+
 def load_records() -> list[dict]:
-    """All valid extracted notebook records, sorted by repo path."""
+    """All valid extracted notebook records, sorted by repo path. Excludes
+    repo scaffolding templates that aren't real content."""
     records = []
     for jf in sorted(EXTRACTED_DIR.glob("*.json")):
         try:
             rec = json.loads(jf.read_text(encoding="utf-8"))
         except Exception:
             continue
-        if rec.get("rel_path"):
+        rel = rec.get("rel_path")
+        if rel and rel not in EXCLUDE_REL:
             records.append(rec)
     records.sort(key=lambda r: r["rel_path"])
     return records

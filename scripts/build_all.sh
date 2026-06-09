@@ -19,7 +19,12 @@ python3 scripts/extract_notebook_text.py
 echo "==> 2b. codex notebook synthesis (gpt-5.5 / xhigh)"
 python3 scripts/codex_synthesize.py --workers "${WORKERS:-8}" --retries 1
 
-echo "==> 3. render source pages"
+echo "==> 2.5 media + image refs + docs (deterministic; independent of synthesis)"
+python3 scripts/ingest_media.py
+python3 scripts/extract_image_refs.py
+python3 scripts/ingest_docs.py
+
+echo "==> 3. render source pages (embeds diagrams)"
 python3 scripts/render_source_pages.py
 
 echo "==> 4. codex concept distillation"

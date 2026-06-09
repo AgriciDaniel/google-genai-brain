@@ -16,12 +16,55 @@ from pathlib import Path
 LIB = Path(__file__).resolve().parent / "lib"
 sys.path.insert(0, str(LIB))
 from brain_lib import (  # noqa: E402
-    EXTRACTED_DIR, WIKI_ROOT, area_label, frontmatter, linkable_model,
-    wikilink, write_text,
+    EXCLUDE_REL, EXTRACTED_DIR, WIKI_ROOT, area_label, frontmatter,
+    linkable_model, repo_url, wikilink, write_text,
 )
 
 INGESTED = "2026-06-09"
 SOURCE_ROOT = WIKI_ROOT / "source"
+RAW = WIKI_ROOT.parent / ".raw"
+MEDIA_MAP_PATH = RAW / "media_map.json"
+IMGREF_DIR = RAW / "imagerefs"
+MEDIA_SUBDIRS = {"images", "image", "img", "imgs", "assets", "media", "docs",
+                 "static", "diagrams", "pics", "screenshots", "screenshot"}
+MAX_DIAGRAMS = 10
+_DIAGRAM_HINT = ("architecture", "diagram", "flow", "overview", "arch", "pipeline")
+
+_MEDIA_MAP = json.loads(MEDIA_MAP_PATH.read_text()) if MEDIA_MAP_PATH.exists() else {}
+# Index media by parent directory for fast association.
+_MEDIA_BY_DIR: dict[str, list[tuple[str, str]]] = {}
+for _rel, _name in _MEDIA_MAP.items():
+    _d = _rel.rsplit("/", 1)[0] if "/" in _rel else ""
+    _MEDIA_BY_DIR.setdefault(_d, []).append((_rel, _name))
+
+
+def associated_images(rel_path: str, slug: str) -> list[tuple[str, str]]:
+    """Diagrams to embed on a notebook page: images in the notebook's directory
+    or its media subdirs, plus any local images the notebook references."""
+    nb_dir = rel_path.rsplit("/", 1)[0] if "/" in rel_path else ""
+    hits: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    candidate_dirs = [nb_dir] + [f"{nb_dir}/{s}" for s in MEDIA_SUBDIRS]
+    for d in candidate_dirs:
+        for rel, name in _MEDIA_BY_DIR.get(d, []):
+            if rel not in seen:
+                seen.add(rel)
+                hits.append((rel, name))
+    # Union with explicit local references from the notebook markdown.
+    ref_file = IMGREF_DIR / f"{slug}.json"
+    if ref_file.exists():
+        try:
+            for rel in json.loads(ref_file.read_text()).get("local", []):
+                name = _MEDIA_MAP.get(rel)
+                if name and rel not in seen:
+                    seen.add(rel)
+                    hits.append((rel, name))
+        except Exception:
+            pass
+    # Diagram-named images first, then cap.
+    hits.sort(key=lambda rn: (0 if any(h in rn[0].lower() for h in _DIAGRAM_HINT) else 1, rn[0]))
+    return hits[:MAX_DIAGRAMS]
+
 
 _VOCAB = json.loads((LIB / "vocab.json").read_text())
 # Entities and concepts must be disjoint namespaces (shared basename = ambiguous
@@ -81,6 +124,15 @@ def render(rec: dict) -> str:
     out.append("## Summary")
     out.append(rec.get("summary", "").strip() or "_No summary extracted._")
     out.append("")
+
+    diagrams = associated_images(rec["rel_path"], rec["slug"])
+    if diagrams:
+        out.append("## Diagrams")
+        out.append("")
+        for rel, name in diagrams:
+            out.append(f"![[{name}]]")
+            out.append(f"*{rel.rsplit('/', 1)[-1]}* — [source]({repo_url(rel)})")
+            out.append("")
 
     patterns = rec.get("key_code_patterns", [])
     if patterns:
@@ -161,7 +213,7 @@ def main() -> int:
             rec = json.loads(jf.read_text())
         except Exception:
             continue
-        if "rel_path" not in rec:
+        if "rel_path" not in rec or rec["rel_path"] in EXCLUDE_REL:
             continue
         page = render(rec)
         dest = source_dir(rec) / f"{rec['slug']}.md"

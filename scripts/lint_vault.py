@@ -17,7 +17,7 @@ LIB = Path(__file__).resolve().parent / "lib"
 sys.path.insert(0, str(LIB))
 from brain_lib import WIKI_ROOT  # noqa: E402
 
-WIKILINK_RE = re.compile(r"!?\[\[([^\]]+)\]\]")
+WIKILINK_RE = re.compile(r"(!?)\[\[([^\]]+)\]\]")
 FENCE_RE = re.compile(r"```.*?```", re.S)
 INLINE_CODE_RE = re.compile(r"`[^`]*`")
 ROOTS = {"index", "Start Here"}  # allowed to have no inbound links
@@ -56,7 +56,11 @@ def main() -> int:
         by_stem.setdefault(stem, []).append(rel)
         by_rel.add(rel)
 
+    attach_dir = WIKI_ROOT.parent / "_attachments"
+    attachments = {p.name for p in attach_dir.iterdir()} if attach_dir.exists() else set()
+
     dead: list[tuple[str, str]] = []
+    dead_embeds: list[tuple[str, str]] = []
     inbound: dict[str, int] = {page_keys(p)[1]: 0 for p in pages}
     no_frontmatter: list[str] = []
 
@@ -68,10 +72,17 @@ def main() -> int:
         scan = strip_code(text)
         seen_targets = set()
         for m in WIKILINK_RE.finditer(scan):
-            target = link_target(m.group(1))
+            is_embed = m.group(1) == "!"
+            target = link_target(m.group(2))
             if not target:
                 continue
-            # Resolve
+            if is_embed:
+                # Embeds point at attachments (images) or, rarely, a page.
+                if target in attachments or target in by_stem or target in by_rel:
+                    continue
+                dead_embeds.append((rel, target))
+                continue
+            # Page wikilink resolution.
             resolved_rel = None
             if target in by_rel:
                 resolved_rel = target
@@ -88,6 +99,7 @@ def main() -> int:
 
     print(f"pages: {len(pages)}")
     print(f"dead wikilinks: {len(dead)}")
+    print(f"dead embeds (missing attachments): {len(dead_embeds)}")
     print(f"orphan pages: {len(orphans)}")
     print(f"pages missing frontmatter: {len(no_frontmatter)}")
 
@@ -95,6 +107,10 @@ def main() -> int:
         print("\n-- dead wikilinks (first 30) --")
         for src, tgt in dead[:30]:
             print(f"  [{src}] -> [[{tgt}]]")
+    if dead_embeds:
+        print("\n-- dead embeds (first 20) --")
+        for src, tgt in dead_embeds[:20]:
+            print(f"  [{src}] -> ![[{tgt}]]")
     if orphans:
         print("\n-- orphans (first 30) --")
         for o in orphans[:30]:
@@ -104,7 +120,7 @@ def main() -> int:
         for o in no_frontmatter[:20]:
             print(f"  {o}")
 
-    hard_fail = bool(dead or orphans or no_frontmatter)
+    hard_fail = bool(dead or dead_embeds or orphans or no_frontmatter)
     print("\n" + ("LINT FAIL" if hard_fail else "LINT CLEAN"))
     return 2 if hard_fail else 0
 

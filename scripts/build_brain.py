@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import collections
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -32,6 +33,28 @@ DATE = "2026-06-09"
 VOCAB = json.loads((LIB / "vocab.json").read_text())
 ENTITY_DEFS = json.loads((LIB / "entity_defs.json").read_text())
 CONCEPTS_DIR = RAW_ROOT / "concepts"
+_MEDIA_MAP_PATH = RAW_ROOT / "media_map.json"
+MEDIA_MAP = json.loads(_MEDIA_MAP_PATH.read_text()) if _MEDIA_MAP_PATH.exists() else {}
+_APP_IMG_HINT = ("architecture", "diagram", "screenshot", "overview", "welcome",
+                 "home", "demo", "banner", "result", "flow", "login", "dashboard")
+_APP_IMG_CAP = 12
+
+
+def app_images(app_rel: str) -> list[tuple[str, str]]:
+    """Representative images under an app's directory tree, de-duplicated by
+    'family' (so 8 numbered loader frames collapse to one) and capped."""
+    hits = [(rel, name) for rel, name in MEDIA_MAP.items()
+            if rel.startswith(app_rel + "/")]
+    families: dict[str, tuple[str, str]] = {}
+    for rel, name in hits:
+        stem = rel.rsplit("/", 1)[-1].rsplit(".", 1)[0]
+        fam = re.sub(r"[-_ ]?\d+$", "", stem).lower()
+        key = f"{rel.rsplit('/', 1)[0]}::{fam}"
+        if key not in families:
+            families[key] = (rel, name)
+    uniq = list(families.values())
+    uniq.sort(key=lambda rn: (0 if any(h in rn[0].lower() for h in _APP_IMG_HINT) else 1, rn[0]))
+    return uniq[:_APP_IMG_CAP]
 
 # Hard invariant: a name cannot be both a concept and an entity, or its
 # wikilink target is ambiguous. Lock it so vocab.json can never regress.
@@ -238,9 +261,16 @@ def render_apps(inv: dict) -> None:
                              "updated": DATE}),
                 "", f"# {app['title']}", "",
                 f"> [!info] Sample app · `{app['rel_path']}` · [Open on GitHub]({app['url']})", "",
-                "## Stack", f"- Manifests: {stack}", "",
-                "## Area", f"- {wikilink(area_label(app['area']) + ' Notebooks')}", "",
-                "---", f"_{wikilink('Sample Apps')} · {wikilink('index', 'Home')}_"]
+                "## Stack", f"- Manifests: {stack}", ""]
+        imgs = app_images(app["rel_path"])
+        if imgs:
+            page += ["## Screenshots & assets", ""]
+            for rel, name in imgs:
+                page.append(f"![[{name}]]")
+                page.append(f"*{rel.rsplit('/', 1)[-1]}*")
+                page.append("")
+        page += ["## Area", f"- {wikilink(area_label(app['area']) + ' Notebooks')}", "",
+                 "---", f"_{wikilink('Sample Apps')} · {wikilink('index', 'Home')}_"]
         write_text(APPS / f"app-{app['slug']}.md", "\n".join(page))
 
 
@@ -255,7 +285,8 @@ def render_docs(inv: dict) -> None:
     for area, grp in by_area.items():
         out.append(f"## {area_label(area) if area != '(root)' else 'Root'} ({len(grp)})")
         for doc in grp:
-            out.append(f"- [{doc['title']}]({doc['url']}) — `{doc['rel_path']}`")
+            # Link the ingested in-vault page (created by ingest_docs.py).
+            out.append(f"- {wikilink(doc['slug'], doc['title'])} — `{doc['rel_path']}`")
         out.append("")
     out += ["---", f"_{wikilink('index', 'Home')}_"]
     write_text(DOCS / "Repository Docs.md", "\n".join(out))
@@ -286,6 +317,7 @@ def render_index(records, maps, present_concepts, model_pages) -> str:
     for area, recs in sorted(maps["areas"].items(), key=lambda kv: -len(kv[1])):
         out.append(f"- {wikilink(area_label(area) + ' Notebooks')} ({len(recs)})")
     out += ["", "## More", "",
+            f"- {wikilink('Diagram Catalog')} — {inv['counts']['svg'] + inv['counts']['png']} diagrams",
             f"- {wikilink('Sample Apps')}",
             f"- {wikilink('Repository Docs')}",
             f"- {wikilink('entities', 'Entities index')}",
@@ -311,6 +343,10 @@ def render_overview(present_concepts, maps) -> str:
             f"See {wikilink('entities', 'the entities index')}.", "",
             "## 4. Best practices",
             f"Distilled, source-cited guidance per theme. See {wikilink('Best Practices', 'the map')}.", "",
+            "## Plus",
+            f"- {wikilink('Diagram Catalog')} — architecture diagrams & screenshots, embedded in pages",
+            f"- {wikilink('Repository Docs')} — the repo's markdown docs, readable in-vault",
+            f"- {wikilink('Sample Apps')} — deployable sample applications", "",
             "---", f"_{wikilink('index', 'Home')}_"]
     return "\n".join(out)
 
