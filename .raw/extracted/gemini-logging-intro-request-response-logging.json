@@ -1,0 +1,89 @@
+{
+  "one_liner": "Shows how to enable Gemini request-response logging to BigQuery, query logs, and disable logging.",
+  "summary": "This notebook teaches how to configure Vertex AI request-response logging for a Gemini model using the preview Vertex AI SDK. The workflow initializes Vertex AI, enables logging with automatic BigQuery resource creation, sends a generate_content request, waits for logs, discovers the output_uri, queries recent log rows, and disables logging.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "BigQuery"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "google-cloud-bigquery",
+    "vertexai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "import vertexai\n\nvertexai.init(project=PROJECT_ID, location=LOCATION)\nmodel = GenerativeModel(\"gemini-2.5-flash\")",
+      "note": "Sets the Google Cloud project and region before creating the Gemini model client."
+    },
+    {
+      "label": "Enable logging",
+      "snippet": "logging_config_result = model.set_request_response_logging_config(\n    enabled=True,\n    sampling_rate=1.0,\n    bigquery_destination=f\"bq://{PROJECT_ID}\",\n)\noutput_uri = logging_config_result.logging_config.bigquery_destination.output_uri",
+      "note": "Turns on request-response logging and lets Vertex AI auto-create the BigQuery dataset and table."
+    },
+    {
+      "label": "Generate a logged request",
+      "snippet": "response = model.generate_content(\"Why is the sky blue?\")\nprint(response.text)\ntime.sleep(120)",
+      "note": "A model call is needed to trigger BigQuery resource creation and produce a log entry."
+    },
+    {
+      "label": "Recover output URI",
+      "snippet": "config = model.set_request_response_logging_config(\n    enabled=True,\n    sampling_rate=0.99,\n    bigquery_destination=f\"bq://{PROJECT_ID}\",\n)\noutput_uri = config.logging_config.bigquery_destination.output_uri",
+      "note": "Uses a temporary config update to retrieve the auto-created BigQuery destination."
+    },
+    {
+      "label": "Query logs",
+      "snippet": "uri_parts = output_uri.replace(\"bq://\", \"\").split(\".\")\nproject_id, dataset_id, table_id = uri_parts\nfull_table_id = f\"`{project_id}.{dataset_id}.{table_id}`\"\ndf = bigquery.Client(project=project_id).query(query).to_dataframe()",
+      "note": "Parses the BigQuery URI and reads recent logging records into a DataFrame."
+    },
+    {
+      "label": "Disable logging",
+      "snippet": "model.set_request_response_logging_config(\n    enabled=False,\n    sampling_rate=1.0,\n    bigquery_destination=f\"bq://{PROJECT_ID}\",\n)",
+      "note": "Uses the same configuration method to turn request-response logging off."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need to audit, debug, or analyze sampled Gemini request and response payloads in BigQuery.",
+  "gotchas": [
+    "The logging feature is preview-only and uses vertexai.preview.generative_models.GenerativeModel.",
+    "The notebook requires a Google Cloud project ID and Vertex AI initialization in us-central1.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "If logging is already enabled, set_request_response_logging_config can raise AlreadyExists.",
+    "BigQuery dataset, table, and log propagation can take a few minutes.",
+    "Automatically created datasets follow an ENDPOINT_DISPLAY_NAME_ENDPOINT_ID naming pattern.",
+    "Logged request-response pairs larger than the 10MB BigQuery write API row limit are not recorded."
+  ],
+  "best_practices": [
+    "Use sampling_rate to control the fraction of requests logged.",
+    "Use an automatically created BigQuery destination by passing bq://PROJECT_ID.",
+    "Handle AlreadyExists when enabling logging.",
+    "Restore the original sampling_rate after temporarily updating the config to retrieve output_uri.",
+    "Quote the full BigQuery table ID before querying.",
+    "Disable request-response logging when it is no longer needed."
+  ],
+  "concepts": [
+    "Getting Started"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "BigQuery",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/logging/intro_request_response_logging.ipynb",
+  "title": "Intro to Request and Response Logging with Gemini",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/logging/intro_request_response_logging.ipynb",
+  "slug": "gemini-logging-intro-request-response-logging",
+  "source_sha1": "d27d04a08fdffa32f622764946b212787d790c9b",
+  "signals": [
+    "bigquery",
+    "gemini",
+    "vertexai"
+  ]
+}

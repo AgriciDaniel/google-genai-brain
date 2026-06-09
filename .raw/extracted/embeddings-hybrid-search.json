@@ -1,0 +1,95 @@
+{
+  "one_liner": "Builds sparse and hybrid Vector Search indexes for Google Merch Shop product search.",
+  "summary": "This notebook teaches how hybrid search combines semantic search with token-based search to improve retrieval quality. It loads Google Merch Shop product titles, builds TF-IDF sparse embeddings, uploads index data to Cloud Storage, and creates a Vector Search index. It then adds dense embeddings from gemini-embedding-001 and queries a hybrid index using HybridQuery with RRF ranking.",
+  "models": [
+    "gemini-embedding-001"
+  ],
+  "apis": [
+    "Agent Platform API",
+    "Agent Platform Vector Search",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "google-cloud-storage",
+    "google-genai",
+    "pandas",
+    "scikit-learn"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "TF-IDF sparse embedding wrapper",
+      "snippet": "vectorizer = TfidfVectorizer()\nvectorizer.fit_transform(df.title.tolist())\n\ndef get_sparse_embedding(text):\n    tfidf_vector = vectorizer.transform([text])\n    values, dims = [], []\n    for i, tfidf_value in enumerate(tfidf_vector.data):\n        values.append(float(tfidf_value))\n        dims.append(int(tfidf_vector.indices[i]))\n    return {\"values\": values, \"dimensions\": dims}",
+      "note": "Converts word-level TF-IDF output into the sparse_embedding values and dimensions format required by Vector Search."
+    },
+    {
+      "label": "Sparse index data file",
+      "snippet": "items = []\nfor i in range(len(df)):\n    title = df.title[i]\n    sparse_embedding = get_sparse_embedding(title)\n    items.append({\"id\": i, \"title\": title, \"sparse_embedding\": sparse_embedding})\n\nwith open(\"items.json\", \"w\") as f:\n    for item in items:\n        f.write(f\"{item}\\n\")\n! gsutil cp items.json $BUCKET_URI",
+      "note": "Builds per-item sparse embeddings and stages the index input file in Cloud Storage."
+    },
+    {
+      "label": "Create and deploy Vector Search index",
+      "snippet": "aiplatform.init(project=PROJECT_ID, location=LOCATION)\nmy_sparse_index = aiplatform.MatchingEngineIndex.create_tree_ah_index(\n    display_name=f\"vs-tokensearch-index-{UID}\",\n    contents_delta_uri=BUCKET_URI,\n    dimensions=768,\n    approximate_neighbors_count=10,\n)\nmy_index_endpoint = aiplatform.MatchingEngineIndexEndpoint.create(\n    display_name=f\"vs-hybridsearch-index-endpoint-{UID}\",\n    public_endpoint_enabled=True,\n)",
+      "note": "Creates a Tree-AH Vector Search index from Cloud Storage and exposes it through a public index endpoint."
+    },
+    {
+      "label": "Dense Gemini embedding wrapper",
+      "snippet": "embed_client = genai.Client(vertexai=True, project=PROJECT_ID, location=LOCATION)\n\ndef get_dense_embedding(text):\n    response = embed_client.models.embed_content(\n        model=\"gemini-embedding-001\",\n        contents=text,\n        config=EmbedContentConfig(output_dimensionality=768),\n    )\n    return response.embeddings[0].values",
+      "note": "Generates 768-dimensional dense text embeddings for semantic search."
+    },
+    {
+      "label": "Hybrid query with RRF alpha",
+      "snippet": "query_dense_emb = get_dense_embedding(query_text)\nquery_sparse_emb = get_sparse_embedding(query_text)\nquery = HybridQuery(\n    dense_embedding=query_dense_emb,\n    sparse_embedding_dimensions=query_sparse_emb[\"dimensions\"],\n    sparse_embedding_values=query_sparse_emb[\"values\"],\n    rrf_ranking_alpha=0.5,\n)\nresponse = my_index_endpoint.find_neighbors(\n    deployed_index_id=DEPLOYED_HYBRID_INDEX_ID,\n    queries=[query],\n    num_neighbors=10,\n)",
+      "note": "Combines dense and sparse retrieval signals in one query and balances them with Reciprocal Rank Fusion."
+    }
+  ],
+  "when_to_use": "Use this pattern when product, document, or catalog search needs both semantic matching and exact keyword matching for out-of-domain terms.",
+  "gotchas": [
+    "Vector Search deployments can take up to 30 minutes, and the tutorial estimates 1 to 1.5 hours because deployment waits occur twice.",
+    "An existing Google Cloud project and enabled Agent Platform API are required.",
+    "The Colab authentication cell applies only when running in Google Colab.",
+    "Colab Enterprise deployment may output a timeout error that the notebook says can be ignored.",
+    "Semantic search alone can miss out-of-domain SKUs, new product names, and proprietary codenames.",
+    "Indexes, Index Endpoints, and Cloud Storage buckets should be deleted after the tutorial to avoid unexpected costs.",
+    "rrf_ranking_alpha of 1 or omitted uses dense results only, 0 uses sparse results only, and values from 0 to 1 merge both."
+  ],
+  "best_practices": [
+    "Store both embedding and sparse_embedding on each item when building a hybrid index.",
+    "Fit the sparse vectorizer on the corpus before generating item and query sparse embeddings.",
+    "Use rrf_ranking_alpha to control the weight between dense and sparse search results.",
+    "Consider subword tokenizers, BM25, or SPLADE instead of basic word-level TF-IDF for production requirements.",
+    "Use fast Vector Search retrieval followed by reranking for higher-quality production retrieval or recommender systems.",
+    "Clean up Indexes, Index Endpoints, and Cloud Storage buckets after finishing the tutorial."
+  ],
+  "concepts": [
+    "Embeddings & Vector Search",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Google GenAI SDK",
+    "Vertex AI SDK",
+    "Vector Search",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "retail",
+  "rel_path": "embeddings/hybrid-search.ipynb",
+  "title": "Combining Semantic & Keyword Search: A Hybrid Search Tutorial with Agent Platform Vector Search",
+  "area": "embeddings",
+  "area_label": "Embeddings & Vector Search",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/embeddings/hybrid-search.ipynb",
+  "slug": "embeddings-hybrid-search",
+  "source_sha1": "45ce979b2482ab101d8580631bd74a02aa430d11",
+  "signals": [
+    "agent",
+    "bigquery",
+    "embedding",
+    "gemini",
+    "google.cloud.aiplatform",
+    "google.genai",
+    "matching_engine",
+    "rag",
+    "vertexai"
+  ]
+}

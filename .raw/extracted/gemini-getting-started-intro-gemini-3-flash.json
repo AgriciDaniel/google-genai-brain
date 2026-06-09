@@ -1,0 +1,97 @@
+{
+  "one_liner": "Quickstart for Gemini 3 Flash Preview on Vertex AI with Gen AI SDK features and multimodal/tool examples.",
+  "summary": "The notebook teaches how to call Gemini 3 Flash Preview through the Google Gen AI SDK on Vertex AI after installing google-genai, authenticating, and creating an enterprise client. It demonstrates generate_content, streaming, chat, thinking levels, thought summaries, safety settings, structured output, multimodal inputs, tools, function calling, token counting, and async requests. It also shows newer Gemini 3 API controls such as media_resolution, thought signature handling, streaming function call arguments, and multimodal function responses.",
+  "models": [
+    "gemini-3-flash-preview"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage",
+    "Google Search"
+  ],
+  "sdks": [
+    "google-genai",
+    "pydantic",
+    "IPython"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Vertex AI client",
+      "snippet": "from google import genai\nfrom google.genai import types\n\nPROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = \"global\"\nclient = genai.Client(enterprise=True, project=PROJECT_ID, location=LOCATION)\nMODEL_ID = \"gemini-3-flash-preview\"",
+      "note": "Creates the Gen AI SDK client used for all Gemini 3 Flash Preview requests on Vertex AI."
+    },
+    {
+      "label": "Thinking level",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"How does AI work?\",\n    config=types.GenerateContentConfig(\n        thinking_config=types.ThinkingConfig(\n            thinking_level=types.ThinkingLevel.MINIMAL\n        )\n    ),\n)",
+      "note": "Shows how to trade reasoning depth for latency and cost by setting thinking_level."
+    },
+    {
+      "label": "Per-part media resolution",
+      "snippet": "types.Part(\n    file_data=types.FileData(\n        file_uri=\"gs://cloud-samples-data/generative-ai/image/a-man-and-a-dog.png\",\n        mime_type=\"image/jpeg\",\n    ),\n    media_resolution=types.PartMediaResolution(\n        level=types.PartMediaResolutionLevel.MEDIA_RESOLUTION_ULTRA_HIGH\n    ),\n)",
+      "note": "Demonstrates granular image or video processing control for multimodal prompts."
+    },
+    {
+      "label": "Manual function response history",
+      "snippet": "history = [\n    types.Content(role=\"user\", parts=[types.Part(text=prompt)]),\n    response.candidates[0].content,\n    types.Content(role=\"tool\", parts=[\n        types.Part.from_function_response(\n            name=function_call.name,\n            response=function_response_data,\n        )\n    ]),\n]\nresponse_2 = client.models.generate_content(model=MODEL_ID, contents=history)",
+      "note": "Preserves the model turn so the SDK can carry thought signatures into the follow-up request."
+    },
+    {
+      "label": "Structured output schema",
+      "snippet": "class CountryInfo(BaseModel):\n    name: str\n    population: int\n    capital: str\n\nresponse = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"Give me information for the United States.\",\n    config=types.GenerateContentConfig(\n        response_mime_type=\"application/json\",\n        response_schema=CountryInfo,\n    ),\n)",
+      "note": "Uses a Pydantic schema to request JSON and parse the response into a typed object."
+    }
+  ],
+  "when_to_use": "Use this pattern when starting a Vertex AI Gemini 3 Flash Preview project that needs SDK calls, multimodal input, tools, structured output, or chat.",
+  "gotchas": [
+    "Gemini 3 Flash Preview access is removed for new and inactive Gemini Enterprise Agent Platform projects on June 15, 2026, and model tuning is also turned off on that date.",
+    "Gemini 3 Flash API features require Gen AI SDK for Python version 1.56.0 or later.",
+    "The notebook uses LOCATION = \"global\" and requires a Google Cloud project with the Vertex AI API enabled.",
+    "If PROJECT_ID is left as the template value, the notebook falls back to GOOGLE_CLOUD_PROJECT from the environment.",
+    "If thinking_level is omitted, the model defaults to HIGH dynamic thinking.",
+    "thinking_level and legacy thinking_budget cannot be used together; the notebook says this returns a 400 error.",
+    "ULTRA_HIGH media resolution is only supported for individual media parts.",
+    "For raw JSON function-calling history, missing thought_signature can cause a 400 error: \"Function Call in the content block is missing a thought_signature\"."
+  ],
+  "best_practices": [
+    "Use the Google Gen AI SDK chat history or append the full model response so thought signatures are handled automatically.",
+    "Set thinking_level to MINIMAL or LOW for lower-complexity tasks where lower latency is preferred.",
+    "Use HIGH thinking_level for non-trivial reasoning tasks such as the double-checked locking C++ example.",
+    "Lower media_resolution for long videos or extensive documents to fit token limits.",
+    "Keep Gemini 3 temperature at its default value of 1.0 as recommended in the notebook.",
+    "Use safety_settings and inspect finish_reason and safety_ratings when testing blocked content.",
+    "Use response_mime_type with response_schema for structured JSON outputs.",
+    "Use from_uri for Cloud Storage or public URLs and from_bytes for local files."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Gemini Capabilities",
+    "Function Calling & Tools"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Cloud Storage",
+    "Grounding",
+    "Function Calling",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/getting-started/intro_gemini_3_flash.ipynb",
+  "title": "Intro to Gemini 3 Flash (Preview)",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/getting-started/intro_gemini_3_flash.ipynb",
+  "slug": "gemini-getting-started-intro-gemini-3-flash",
+  "source_sha1": "45023f35f3a9a8482087be345950ae70da491480",
+  "signals": [
+    "agent",
+    "bigquery",
+    "function_call",
+    "gemini",
+    "google.genai",
+    "grounding",
+    "rag",
+    "tool"
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "one_liner": "Evaluates stored translation responses with Vertex AI EvalTask using BLEU, COMET, and MetricX.",
+  "summary": "This notebook teaches how to evaluate translation quality with the Vertex AI Python SDK for Gen AI Evaluation Service. It installs the evaluation extra, authenticates and initializes Vertex AI, builds a pandas dataset with source, response, and reference columns, runs an EvalTask with BLEU, COMET, and MetricX, displays summary and row metrics, then deletes the created ExperimentRun.",
+  "models": [],
+  "apis": [
+    "Vertex AI",
+    "Gen AI Evaluation Service"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform[evaluation]",
+    "vertexai",
+    "pandas"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = \"[your-project-id]\"\nLOCATION = \"us-central1\"\nEXPERIMENT_NAME = \"my-eval-task-experiment\"\n\nimport vertexai\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the project, region, and experiment context before running evaluation."
+    },
+    {
+      "label": "Configure translation metrics",
+      "snippet": "from vertexai.evaluation.metrics import pointwise_metric\n\nmetrics = [\n    \"bleu\",\n    pointwise_metric.Comet(version=\"COMET_22_SRC_REF\"),\n    pointwise_metric.MetricX(version=\"METRICX_24_SRC\"),\n]",
+      "note": "Combines BLEU with reference-based COMET and reference-free MetricX for translation scoring."
+    },
+    {
+      "label": "Build evaluation dataset",
+      "snippet": "eval_dataset = pd.DataFrame({\n    \"source\": sources,\n    \"response\": responses,\n    \"reference\": references,\n})",
+      "note": "Uses the required source, response, and reference fields for translation evaluation."
+    },
+    {
+      "label": "Run EvalTask",
+      "snippet": "eval_task = evaluation.EvalTask(\n    dataset=eval_dataset,\n    metrics=metrics,\n    experiment=EXPERIMENT_NAME,\n)\neval_result = eval_task.evaluate()",
+      "note": "Runs evaluation over stored model responses without calling a generation model."
+    },
+    {
+      "label": "Clean up ExperimentRun",
+      "snippet": "from google.cloud import aiplatform\n\naiplatform.ExperimentRun(\n    run_name=eval_result.metadata[\"experiment_run\"],\n    experiment=eval_result.metadata[\"experiment\"],\n).delete()",
+      "note": "Removes the ExperimentRun created by the evaluation task."
+    }
+  ],
+  "when_to_use": "Use this pattern when you already have translation outputs and need repeatable Vertex AI evaluation with BLEU, COMET, and MetricX.",
+  "gotchas": [
+    "The notebook requires setting PROJECT_ID before initialization.",
+    "After installing google-cloud-aiplatform[evaluation], the Jupyter runtime may need a restart.",
+    "Colab authentication is only run when google.colab is present in sys.modules.",
+    "The notebook initializes Vertex AI in us-central1.",
+    "The cleanup step deletes the ExperimentRun referenced in eval_result.metadata."
+  ],
+  "best_practices": [
+    "Install google-cloud-aiplatform with the evaluation extra before importing evaluation APIs.",
+    "Initialize vertexai with an explicit project and location.",
+    "Use a structured pandas DataFrame with source, response, and reference columns.",
+    "Inspect both summary metrics and row-based metrics from EvalResult.",
+    "Delete the ExperimentRun created by evaluation when finished."
+  ],
+  "concepts": [
+    "Evaluation",
+    "Translation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Gen AI Evaluation Service"
+  ],
+  "difficulty": "intro",
+  "domain": "",
+  "rel_path": "gemini/evaluation/evaltask_approach/evaluate_translation.ipynb",
+  "title": "Evaluate a Translation Model",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/evaluation/evaltask_approach/evaluate_translation.ipynb",
+  "slug": "gemini-evaluation-evaltask-approach-evaluate-translation",
+  "source_sha1": "5392bb48daa2a7a627c4841c09d0a3697a982499",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "vertexai"
+  ]
+}

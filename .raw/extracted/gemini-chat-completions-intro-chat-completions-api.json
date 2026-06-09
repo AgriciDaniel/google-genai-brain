@@ -1,0 +1,108 @@
+{
+  "one_liner": "Calls Gemini on Vertex AI through OpenAI Chat Completions with streaming, tools, schemas, caching, and safety.",
+  "summary": "This notebook teaches how to configure the OpenAI SDK to call Gemini through the Vertex AI Chat Completions API using Google credentials. It demonstrates chat, streaming, multimodal image input, function calling, tool_choice, structured output, reasoning_effort, safety settings, context caching with google-genai, and thought signatures for multi-turn tool use.",
+  "models": [
+    "google/gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Chat Completions API",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "openai",
+    "google-auth",
+    "google-genai",
+    "requests",
+    "pydantic"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "OpenAI client for Vertex AI",
+      "snippet": "credentials, _ = default(scopes=[\"https://www.googleapis.com/auth/cloud-platform\"])\ncredentials.refresh(Request())\nclient = openai.OpenAI(\n    base_url=f\"https://{api_host}/v1/projects/{PROJECT_ID}/locations/{LOCATION}/endpoints/openapi\",\n    api_key=credentials.token,\n)",
+      "note": "Uses Google auth tokens with the OpenAI SDK against the Vertex AI OpenAPI endpoint."
+    },
+    {
+      "label": "Chat completion",
+      "snippet": "response = client.chat.completions.create(\n    model=MODEL_ID,\n    messages=[{\"role\": \"user\", \"content\": \"Why is the sky blue?\"}],\n)\nresponse.choices[0].message.content",
+      "note": "Shows the basic message format and response extraction pattern."
+    },
+    {
+      "label": "Streaming response",
+      "snippet": "for chunk in client.chat.completions.create(\n    model=MODEL_ID,\n    messages=[{\"role\": \"user\", \"content\": \"Why is the sky blue?\"}],\n    stream=True,\n):\n    output_text += chunk.choices[0].delta.content",
+      "note": "Streams generated text chunks as they arrive instead of waiting for full completion."
+    },
+    {
+      "label": "Multimodal image input",
+      "snippet": "response = client.chat.completions.create(\n    model=MODEL_ID,\n    messages=[{\"role\": \"user\", \"content\": [\n        {\"type\": \"text\", \"text\": \"Write a short, engaging blog post based on this picture.\"},\n        {\"type\": \"image_url\", \"image_url\": \"gs://cloud-samples-data/generative-ai/image/meal.png\"},\n    ]}],\n)",
+      "note": "Passes text and a Cloud Storage image URI in one user message."
+    },
+    {
+      "label": "Function calling",
+      "snippet": "response = client.chat.completions.create(\n    model=MODEL_ID,\n    messages=messages,\n    tools=tools,\n    tool_choice=\"auto\",\n)\nprint(response.choices[0].message.tool_calls)",
+      "note": "Provides JSON function specs so Gemini can return tool calls and arguments."
+    },
+    {
+      "label": "Structured output",
+      "snippet": "response = client.beta.chat.completions.parse(\n    model=MODEL_ID,\n    messages=[{\"role\": \"user\", \"content\": \"List a few popular cookie recipes and their ingredients.\"}],\n    response_format=RecipeList,\n)\nrecipes = response.choices[0].message.parsed",
+      "note": "Uses Pydantic models with response_format to parse schema-constrained output."
+    },
+    {
+      "label": "Context caching",
+      "snippet": "cached_content = google_client.caches.create(\n    model=MODEL_ID,\n    config=CreateCachedContentConfig(contents=[...], ttl=\"3600s\"),\n)\nresponse = openai_client.chat.completions.create(\n    model=MODEL_ID,\n    messages=[...],\n    extra_body={\"extra_body\": {\"google\": {\"cached_content\": cached_content.name}}},\n)",
+      "note": "Creates a cache with google-genai and references it from OpenAI Chat Completions."
+    },
+    {
+      "label": "Thought signatures",
+      "snippet": "response = client.chat.completions.create(\n    model=MODEL_ID,\n    messages=messages,\n    tools=tools,\n    extra_body={\"extra_body\": {\"google\": {\"thinking_config\": {\"include_thoughts\": True}}}},\n)",
+      "note": "Includes model thought context across turns for multi-step tool reasoning."
+    }
+  ],
+  "when_to_use": "Use this pattern when migrating OpenAI SDK chat workflows to Gemini on Vertex AI while keeping OpenAI-style client code.",
+  "gotchas": [
+    "Vertex AI API must be enabled for the Google Cloud project.",
+    "Access tokens live for 1 hour by default and must be refreshed after expiration.",
+    "The notebook uses LOCATION default global, but context caching is not available on the global endpoint and switches to us-central1.",
+    "Gemini-specific parameters must be passed inside extra_content or extra_body or they will be ignored.",
+    "Function calling examples do not execute tools automatically; developers must run tools using model outputs.",
+    "Safety filtering can return finish_reason content_filter and a response message of None."
+  ],
+  "best_practices": [
+    "Use google-auth cloud-platform scoped credentials instead of static API keys.",
+    "Use a regional Vertex AI endpoint when using context caching.",
+    "Use tool_choice to control whether the model may call tools.",
+    "Use response schemas with Pydantic when structured output is required.",
+    "Use context caching for repeated large inputs to reduce tokens sent and lower request cost.",
+    "Keep tool execution in application code and append tool results back into messages."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Function Calling & Tools",
+    "Gemini Capabilities"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Cloud Storage",
+    "Function Calling",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/chat-completions/intro_chat_completions_api.ipynb",
+  "title": "Using OpenAI libraries with Gemini on Vertex AI",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/chat-completions/intro_chat_completions_api.ipynb",
+  "slug": "gemini-chat-completions-intro-chat-completions-api",
+  "source_sha1": "17a184f68f2f9808ae216f72723c48a11a7dbce4",
+  "signals": [
+    "agent",
+    "bigquery",
+    "embedding",
+    "gemini",
+    "google.genai",
+    "rag",
+    "tool"
+  ]
+}

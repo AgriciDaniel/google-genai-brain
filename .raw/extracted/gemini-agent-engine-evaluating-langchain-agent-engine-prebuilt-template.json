@@ -1,0 +1,101 @@
+{
+  "one_liner": "Deploys and evaluates a LangChain Gemini agent on Vertex AI Agent Engine using Gen AI Evaluation.",
+  "summary": "This notebook builds a LangChain agent with two product lookup tools, deploys it to Vertex AI Agent Engine, and evaluates it with Vertex AI Gen AI Evaluation. It demonstrates single-tool-use checks, trajectory metrics, response metrics, a custom pointwise metric, and a BYOD evaluation dataset with predicted trajectories and responses.",
+  "models": [
+    "gemini-2.0-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Gen AI Evaluation",
+    "Vertex AI Agent Engine",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "langchain_google_vertexai",
+    "cloudpickle",
+    "pydantic",
+    "requests",
+    "pandas",
+    "plotly"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "vertexai.init(\n    project=PROJECT_ID,\n    location=LOCATION,\n    staging_bucket=BUCKET_URI,\n    experiment=EXPERIMENT_NAME,\n)",
+      "note": "Configures project, region, staging bucket, and experiment before deploying and evaluating the agent."
+    },
+    {
+      "label": "Create LangChain agent",
+      "snippet": "local_1p_agent = LangchainAgent(\n    model=\"gemini-2.0-flash\",\n    tools=[get_product_details, get_product_price],\n    agent_executor_kwargs={\"return_intermediate_steps\": True},\n)",
+      "note": "Enables the agent to call Python tools and return intermediate steps needed for trajectory evaluation."
+    },
+    {
+      "label": "Deploy agent",
+      "snippet": "remote_1p_agent = agent_engines.create(\n    local_1p_agent,\n    requirements=[\n        \"google-cloud-aiplatform[agent_engines,langchain]\",\n        \"langchain_google_vertexai\",\n    ],\n)",
+      "note": "Packages the local LangChain agent with dependencies and deploys it to Vertex AI Agent Engine."
+    },
+    {
+      "label": "Evaluate runnable agent",
+      "snippet": "eval_task = EvalTask(\n    dataset=eval_sample_dataset,\n    metrics=trajectory_metrics,\n    experiment=EXPERIMENT_NAME,\n)\nresult = eval_task.evaluate(runnable=remote_1p_agent)",
+      "note": "Runs evaluation directly against a Queryable remote agent using a prompt and reference trajectory dataset."
+    },
+    {
+      "label": "Define custom pointwise metric",
+      "snippet": "template = PointwiseMetricPromptTemplate(\n    criteria=criteria,\n    rating_rubric=pointwise_rating_rubric,\n    input_variables=[\"prompt\", \"predicted_trajectory\"],\n)\nmetric = PointwiseMetric(\n    metric=\"response_follows_trajectory\",\n    metric_prompt_template=template,\n)",
+      "note": "Creates a model-based metric to judge whether the final response follows the agent trajectory."
+    }
+  ],
+  "when_to_use": "Use this pattern to evaluate whether a deployed LangChain agent selects the right tools, follows expected tool trajectories, and produces acceptable responses.",
+  "gotchas": [
+    "Vertex AI API must be enabled for the Google Cloud project.",
+    "Colab requires explicit user authentication.",
+    "The notebook creates a Cloud Storage bucket with gsutil for staging.",
+    "Runtime restart is required after installing packages.",
+    "Agent deployment on Vertex AI Agent Engine is noted as taking about 10 minutes.",
+    "Tool trajectory evaluation requires returned intermediate steps from the LangChain agent.",
+    "BYOD evaluation requires predicted_trajectory and response columns instead of a runnable agent."
+  ],
+  "best_practices": [
+    "Evaluate agents with both objective metrics and subjective feedback to build trust in behavior.",
+    "Use agent_executor_kwargs={\"return_intermediate_steps\": True} so tool calls can be evaluated.",
+    "Prepare evaluation data with prompts and reference trajectories for tool and trajectory metrics.",
+    "Evaluate single tool selection before broader trajectory and response quality metrics.",
+    "Use custom pointwise metrics when response quality depends on whether the response follows tool choices.",
+    "Clean up experiments and remote agents after running the tutorial."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Evaluation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Agent Engine",
+    "LangChain",
+    "Gen AI Evaluation Service",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "retail",
+  "rel_path": "gemini/agent-engine/evaluating_langchain_agent_engine_prebuilt_template.ipynb",
+  "title": "Evaluating a LangChain Agent on Vertex AI Agent Engine (Prebuilt template)",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/agent-engine/evaluating_langchain_agent_engine_prebuilt_template.ipynb",
+  "slug": "gemini-agent-engine-evaluating-langchain-agent-engine-prebuilt-template",
+  "source_sha1": "d5f0a60ec19c9862f48e45a3a828c2ce92fc8bc0",
+  "signals": [
+    "agent",
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "langchain",
+    "langgraph",
+    "tool",
+    "vertexai"
+  ]
+}

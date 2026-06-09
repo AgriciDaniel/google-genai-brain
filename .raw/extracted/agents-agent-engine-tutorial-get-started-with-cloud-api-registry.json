@@ -1,0 +1,106 @@
+{
+  "one_liner": "Builds and deploys an ADK BigQuery data analyst agent using Cloud API Registry on Vertex AI Agent Engine.",
+  "summary": "This notebook teaches how to discover MCP servers in Cloud API Registry, enable the BigQuery MCP server, and retrieve its tools for an ADK agent. It builds a Gemini-powered data analyst agent that explores BigQuery datasets, schemas, and SELECT query results through natural language. The workflow tests the agent locally with Runner and InMemorySessionService, then packages and deploys it to Vertex AI Agent Engine.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Agent Engine",
+    "Cloud API Registry",
+    "API Hub",
+    "BigQuery",
+    "Cloud Storage",
+    "Google Cloud IAM"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "google-adk",
+    "google-genai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI and ADK",
+      "snippet": "os.environ[\"GOOGLE_GENAI_USE_VERTEXAI\"] = \"TRUE\"\nos.environ[\"GOOGLE_CLOUD_PROJECT\"] = PROJECT_ID\nos.environ[\"GOOGLE_CLOUD_LOCATION\"] = LOCATION\nvertexai.init(project=PROJECT_ID, location=LOCATION, staging_bucket=BUCKET_URI)",
+      "note": "Configures ADK to use Vertex AI and sets the staging bucket used for Agent Engine deployment."
+    },
+    {
+      "label": "Load BigQuery MCP tools",
+      "snippet": "header_provider = lambda context: {\n    \"x-goog-user-project\": PROJECT_ID,\n}\ntool_registry = ApiRegistry(PROJECT_ID, header_provider=header_provider)\nregistry_tools = tool_registry.get_toolset(\n    mcp_server_name=f\"projects/{PROJECT_ID}/locations/global/mcpServers/google-bigquery.googleapis.com-mcp\",\n)",
+      "note": "Retrieves the enabled BigQuery MCP toolset from Cloud API Registry with the required billing project header."
+    },
+    {
+      "label": "Create ADK agent with tools",
+      "snippet": "data_analyst_agent = LlmAgent(\n    model=\"gemini-2.5-flash\",\n    name=\"bigquery_data_analyst\",\n    instruction=\"Always use the BigQuery tools to fetch real data rather than making assumptions.\",\n    tools=[registry_tools],\n)",
+      "note": "Combines the Gemini model, a focused analyst instruction, and BigQuery MCP tools into one agent."
+    },
+    {
+      "label": "Test locally with Runner",
+      "snippet": "session_service = InMemorySessionService()\nrunner = Runner(\n    agent=data_analyst_agent,\n    app_name=\"BigQueryDataAnalyst\",\n    session_service=session_service,\n)",
+      "note": "Lets the notebook test the agent locally before deploying it to managed infrastructure."
+    },
+    {
+      "label": "Deploy module agent",
+      "snippet": "remote_app = agent_engines.create(\n    display_name=\"bigquery-data-analyst\",\n    agent_engine=agent_engines.ModuleAgent(\n        module_name=\"root_agent\",\n        agent_name=\"agent_app\",\n    ),\n    requirements=[\"google-cloud-aiplatform[agent_engines,adk]>=1.101.0\"],\n    extra_packages=[\"root_agent.py\", \"startup_scripts/check_api_registry.sh\"],\n)",
+      "note": "Deploys an importable ADK app module to Vertex AI Agent Engine with dependencies and setup files."
+    }
+  ],
+  "when_to_use": "Use this pattern when building a deployable ADK agent that needs governed access to BigQuery tools through Cloud API Registry MCP servers.",
+  "gotchas": [
+    "Requires a Google Cloud project with billing enabled.",
+    "The notebook installs google-cloud-aiplatform[agent_engines,adk]>=1.101.0 and may require a runtime restart.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "The notebook recommends us-central1 for best availability.",
+    "Required APIs include apihub.googleapis.com, cloudapiregistry.googleapis.com, and aiplatform.googleapis.com.",
+    "The BigQuery MCP server must be enabled before the agent can use its tools.",
+    "The user and Agent Engine service account need MCP, Cloud API Registry, and BigQuery IAM roles.",
+    "ApiRegistry contains non-serializable state, so the deployed agent is defined in root_agent.py instead of pickling the local object.",
+    "Agent Engine deployment is stated to take about 10-15 minutes.",
+    "execute_sql only allows SELECT statements; INSERT, UPDATE, DELETE, and stored procedures are blocked."
+  ],
+  "best_practices": [
+    "Discover MCP servers and tools before enabling and using them.",
+    "Verify the BigQuery MCP server shows as ENABLED after enabling it.",
+    "Use x-goog-user-project in the ApiRegistry header provider for BigQuery MCP access.",
+    "Explore datasets and table schemas before writing SQL queries.",
+    "Use BigQuery tools to fetch real data rather than making assumptions.",
+    "Test the agent locally before deploying to Vertex AI Agent Engine.",
+    "Use environment variables for PROJECT_ID and LOCATION in the deployment module.",
+    "Clean up the Agent Engine instance and Cloud Storage bucket to avoid ongoing charges."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Function Calling & Tools"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Agent Development Kit",
+    "Agent Engine",
+    "BigQuery",
+    "Cloud Storage",
+    "Gemini",
+    "Model Context Protocol"
+  ],
+  "difficulty": "intermediate",
+  "domain": "data analytics",
+  "rel_path": "agents/agent_engine/tutorial_get_started_with_cloud_api_registry.ipynb",
+  "title": "Get started with Cloud API Registry on Vertex AI Agent Engine",
+  "area": "agents",
+  "area_label": "Agents & ADK",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/agents/agent_engine/tutorial_get_started_with_cloud_api_registry.ipynb",
+  "slug": "agents-agent-engine-tutorial-get-started-with-cloud-api-registry",
+  "source_sha1": "2bbe3924cb0fee86ba8d7a4aa85c00eebf423f0e",
+  "signals": [
+    "adk",
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.adk",
+    "google.genai",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

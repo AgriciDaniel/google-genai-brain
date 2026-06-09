@@ -1,0 +1,79 @@
+{
+  "one_liner": "Wraps a simple LangGraph StateGraph in LangGraphAgent and tests stateful/stateless streaming.",
+  "summary": "The notebook teaches how to transform a LangGraph graph into a LangGraphAgent using concierge.langgraph_server. It defines a typed state with an id, builds async SET_ID and REVERSE_ID nodes, and wires them into a StateGraph. It then demonstrates a memory-backed stateful agent with debug, values, and updates stream modes, plus a stateless agent created by disabling the checkpointer.",
+  "models": [],
+  "apis": [],
+  "sdks": [
+    "langgraph",
+    "concierge.langgraph_server"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Typed graph state",
+      "snippet": "class State(TypedDict, total=False):\n    id: str",
+      "note": "Defines the state schema passed into StateGraph."
+    },
+    {
+      "label": "Command-based node routing",
+      "snippet": "async def set_id(state: State):\n    new_id = state.get(\"id\")\n    assert new_id is not None, \"must set ID\"\n    return types.Command(update=State(id=new_id), goto=\"REVERSE_ID\")",
+      "note": "Shows a LangGraph node updating state and routing to the next node."
+    },
+    {
+      "label": "StateGraph construction",
+      "snippet": "state_graph = graph.StateGraph(state_schema=State)\nstate_graph.add_node(\"SET_ID\", set_id)\nstate_graph.add_node(\"REVERSE_ID\", reverse_id)\nstate_graph.set_entry_point(\"SET_ID\")",
+      "note": "Builds the graph that LangGraphAgent wraps."
+    },
+    {
+      "label": "Stateful LangGraphAgent",
+      "snippet": "basic_agent = langgraph_agent.LangGraphAgent(\n    state_graph=state_graph,\n    checkpointer_config=schemas.MemoryBackendConfig(),\n)",
+      "note": "Uses a memory checkpointer for stateful threaded requests."
+    },
+    {
+      "label": "Streaming with thread ID",
+      "snippet": "async for chunk in basic_agent.stream(\n    input=State(id=\"hello\"),\n    config={\"configurable\": {\"thread_id\": uuid.uuid4().hex}},\n    stream_mode=\"updates\",\n):\n    print(\"updates\", \"->\", chunk)",
+      "note": "Demonstrates async streaming for a stateful agent."
+    },
+    {
+      "label": "Stateless LangGraphAgent",
+      "snippet": "stateless_basic_agent = langgraph_agent.LangGraphAgent(\n    state_graph=state_graph,\n    checkpointer_config=None,\n)",
+      "note": "Disables the checkpointer so the agent works with stateless requests."
+    }
+  ],
+  "when_to_use": "Use this pattern to prototype a LangGraph graph as a LangGraphAgent interactively before deploying it on a server.",
+  "gotchas": [
+    "MemoryBackendConfig requires a configurable thread_id for stateful requests.",
+    "checkpointer_config=None means the agent only works with stateless requests.",
+    "The node functions assert that id is present before updating or reversing it.",
+    "concierge.langgraph_server must be importable in the notebook environment.",
+    "The stream examples use async for, so execution must run in an async-capable context."
+  ],
+  "best_practices": [
+    "Define an explicit TypedDict state schema before constructing the StateGraph.",
+    "Return types.Command from nodes to update state and route execution.",
+    "Use separate stream modes to inspect debug events, full values, and node updates.",
+    "Use unique uuid.uuid4().hex thread IDs for stateful stream calls.",
+    "Build a separate agent with checkpointer_config=None for stateless requests."
+  ],
+  "concepts": [
+    "Agents & ADK"
+  ],
+  "entities": [
+    "LangGraph"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/agents/genai-experience-concierge/langgraph-demo/backend/notebooks/langgraph-agent.ipynb",
+  "title": "Constructing a LangGraphAgent",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/agents/genai-experience-concierge/langgraph-demo/backend/notebooks/langgraph-agent.ipynb",
+  "slug": "gemini-agents-genai-experience-concierge-langgraph-demo-backend-notebooks-langgraph-agent",
+  "source_sha1": "8e190a14eff05b9a0027bd96b56d10a0465e6489",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "langgraph",
+    "rag"
+  ]
+}

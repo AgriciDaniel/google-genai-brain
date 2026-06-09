@@ -1,0 +1,109 @@
+{
+  "one_liner": "Builds and deploys a Gemini movie-search RAG agent with LangChain, Agent Engine, and Vertex AI Search.",
+  "summary": "This notebook teaches how to build a conversational search agent that uses Gemini with Python tools and LangChain reasoning. It indexes a Kaggle Movies data store in Vertex AI Search, wraps search as a tool, tests the agent locally, deploys it to Agent Engine, grants Discovery Engine access, and queries the remote agent with follow-up questions.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Agent Engine",
+    "Vertex AI Search",
+    "Cloud Resource Manager API",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "vertexai",
+    "google-cloud-aiplatform[agent_engines,langchain]",
+    "langchain",
+    "langchain-google-community",
+    "google-cloud-discoveryengine",
+    "google-api-python-client"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = \"[your-project-id]\"\nLOCATION = \"us-central1\"\nSTAGING_BUCKET = f\"gs://{PROJECT_ID}-agent-engine-staging\"\n\nimport vertexai\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the project and region used by the local agent and Agent Engine deployment."
+    },
+    {
+      "label": "Vertex AI Search tool",
+      "snippet": "def search_kaggle_movies(query: str) -> str:\n    from langchain_google_community import VertexAISearchRetriever\n    retriever = VertexAISearchRetriever(\n        project_id=PROJECT_ID,\n        data_store_id=DATA_STORE_ID,\n        location_id=LOCATION_ID,\n        engine_data_type=1,\n        max_documents=10,\n    )\n    return str(retriever.invoke(query))",
+      "note": "Exposes Vertex AI Search retrieval as a Python tool the agent can call."
+    },
+    {
+      "label": "Session-aware prompt",
+      "snippet": "prompt = {\n    \"history\": lambda x: x[\"history\"],\n    \"input\": lambda x: x[\"input\"],\n    \"agent_scratchpad\": lambda x: format_to_tool_messages(x[\"intermediate_steps\"]),\n} | prompts.ChatPromptTemplate.from_messages([\n    prompts.MessagesPlaceholder(variable_name=\"history\"),\n    (\"user\", \"{input}\"),\n    prompts.MessagesPlaceholder(variable_name=\"agent_scratchpad\"),\n])",
+      "note": "Combines chat history, user input, and tool scratchpad messages for multi-turn reasoning."
+    },
+    {
+      "label": "LangChain Agent Engine agent",
+      "snippet": "agent = LangchainAgent(\n    prompt=prompt,\n    model=\"gemini-2.5-flash\",\n    chat_history=get_session_history,\n    model_kwargs={\"temperature\": 0},\n    tools=[search_kaggle_movies],\n    agent_executor_kwargs={\"return_intermediate_steps\": True},\n)",
+      "note": "Binds Gemini, chat history, tool use, and LangChain execution into an Agent Engine-compatible agent."
+    },
+    {
+      "label": "Deploy remote agent",
+      "snippet": "client = vertexai.Client(project=PROJECT_ID, location=LOCATION)\nremote_agent = client.agent_engines.create(\n    agent=agent,\n    config={\n        \"staging_bucket\": STAGING_BUCKET,\n        \"requirements\": [\n            \"google-cloud-aiplatform[agent_engines,langchain]\",\n            \"langchain-google-community\",\n            \"google-cloud-discoveryengine\",\n        ],\n    },\n)",
+      "note": "Packages the tested local agent with runtime dependencies and deploys it to Agent Engine."
+    },
+    {
+      "label": "Grant search access",
+      "snippet": "service = discovery.build(\"cloudresourcemanager\", \"v1\")\nproject_number = service.projects().get(projectId=PROJECT_ID).execute()[\"projectNumber\"]\n\n!gcloud projects add-iam-policy-binding {PROJECT_ID} \\\n  --member=serviceAccount:service-{project_number}@gcp-sa-aiplatform-re.iam.gserviceaccount.com \\\n  --role=roles/discoveryengine.editor",
+      "note": "Allows the deployed Agent Engine service account to query the Vertex AI Search data store."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need a deployed conversational RAG agent over structured records indexed in Vertex AI Search.",
+  "gotchas": [
+    "Requires Vertex AI API, Vertex AI Search API, and Resource Manager API to be enabled.",
+    "Colab requires auth.authenticate_user(); Vertex AI Workbench does not require that Colab-only step.",
+    "The Vertex AI Search data store and a search app must both exist for the LangChain retriever to work.",
+    "Enterprise edition features and Generative Responses must be enabled for the Vertex AI Search app.",
+    "Data import and indexing can take about 5 to 10 minutes; searches may return empty results before indexing completes.",
+    "The remote Agent Engine service account needs roles/discoveryengine.editor to retrieve documents.",
+    "Deployment uses a Cloud Storage staging bucket and billable Google Cloud components."
+  ],
+  "best_practices": [
+    "Test the Vertex AI Search function directly before wiring it into the agent.",
+    "Test the agent locally before deploying it to Agent Engine.",
+    "Use ChatMessageHistory and session_id to preserve conversational context across follow-up questions.",
+    "Set deployment requirements explicitly so Agent Engine has the needed LangChain and Discovery Engine packages.",
+    "Use temperature 0 for the demonstrated search agent behavior.",
+    "Delete the deployed agent and optionally the staging bucket after experimentation to avoid unexpected charges."
+  ],
+  "concepts": [
+    "Agent Engine",
+    "RAG & Grounding",
+    "Vertex AI Search",
+    "Function Calling & Tools",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Agent Engine",
+    "LangChain",
+    "Vertex AI Search",
+    "Grounding",
+    "Function Calling",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "media",
+  "rel_path": "gemini/agent-engine/tutorial_vertex_ai_search_rag_agent.ipynb",
+  "title": "Building a Conversational Search Agent with Agent Engine and RAG on Vertex AI Search",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/agent-engine/tutorial_vertex_ai_search_rag_agent.ipynb",
+  "slug": "gemini-agent-engine-tutorial-vertex-ai-search-rag-agent",
+  "source_sha1": "9368969b1158447de13e1352424143e34c83f358",
+  "signals": [
+    "agent",
+    "bigquery",
+    "discoveryengine",
+    "gemini",
+    "langchain",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

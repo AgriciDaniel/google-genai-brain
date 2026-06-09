@@ -1,0 +1,110 @@
+{
+  "one_liner": "Builds, deploys, and traces a Gemini LangChain agent on Vertex AI Agent Engine.",
+  "summary": "This notebook teaches how to enable tracing for a LangchainAgent, run it locally, deploy it to Agent Engine, and inspect execution traces. It demonstrates a support-ticket routing agent with custom Python tools, then uses Cloud Trace, the Cloud Console, and pandas to filter and analyze spans from local and remote agent runs.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Agent Engine",
+    "Cloud Trace",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform[agent_engines,langchain]",
+    "google-cloud-trace",
+    "vertexai",
+    "pandas",
+    "langchain"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = \"[your-project-id]\"\nLOCATION = \"us-central1\"\nSTAGING_BUCKET = f\"gs://{PROJECT_ID}-agent-engine-staging\"\n\nimport vertexai\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the project and region before creating or deploying the agent."
+    },
+    {
+      "label": "Define agent tools",
+      "snippet": "def classify_ticket(ticket_text: str) -> str:\n    ...\n\ndef search_knowledge_base(category: str) -> list[dict]:\n    ...\n\ndef escalate_to_human(ticket_text: str) -> str:\n    ...",
+      "note": "Uses plain Python functions as tools for ticket classification, knowledge lookup, and escalation."
+    },
+    {
+      "label": "Enable tracing",
+      "snippet": "agent = LangchainAgent(\n    model=\"gemini-2.5-flash\",\n    model_kwargs={\"temperature\": 0},\n    tools=[classify_ticket, search_knowledge_base, escalate_to_human],\n    enable_tracing=True,\n)",
+      "note": "The enable_tracing flag captures agent, LLM, and tool execution details."
+    },
+    {
+      "label": "Query locally",
+      "snippet": "response = agent.query(\n    input=\"\"\"\n    Classify the following ticket into a category and give me a relevant documentation link.\n    Support ticket text:\n    I need to update my billing information since my payment method has expired.\n    \"\"\"\n)\nprint(response[\"output\"])",
+      "note": "Generates trace data before deploying the agent."
+    },
+    {
+      "label": "Fetch traces",
+      "snippet": "trace_client = trace.TraceServiceClient()\nresult = [\n    r for r in trace_client.list_traces(\n        request=trace.types.ListTracesRequest(\n            project_id=PROJECT_ID,\n            filter=\"openinference.span.kind:AGENT\",\n        )\n    )\n]",
+      "note": "Retrieves traces that contain Agent spans."
+    },
+    {
+      "label": "Deploy to Agent Engine",
+      "snippet": "client = vertexai.Client(project=PROJECT_ID, location=LOCATION)\nremote_agent = client.agent_engines.create(\n    agent=agent,\n    config={\n        \"staging_bucket\": STAGING_BUCKET,\n        \"requirements\": [\"google-cloud-aiplatform[agent_engines,langchain]\"],\n    },\n)",
+      "note": "Packages the tracing-enabled agent with runtime requirements and a staging bucket."
+    },
+    {
+      "label": "Analyze spans with pandas",
+      "snippet": "trace_data = trace_client.get_trace(project_id=PROJECT_ID, trace_id=result[0].trace_id)\nspans = pd.DataFrame.from_records([_utils.to_dict(span) for span in trace_data.spans])\nspans[spans[\"name\"] == \"ChatVertexAI\"]\nspans[spans[\"name\"] == \"ChatVertexAI\"].labels.apply(pd.Series)",
+      "note": "Turns Cloud Trace spans into tabular data for inspection."
+    },
+    {
+      "label": "Clean up resources",
+      "snippet": "client.agent_engines.delete(name=remote_agent.api_resource.name)\n\n# from google.cloud import storage\n# storage.Client().bucket(STAGING_BUCKET.replace(\"gs://\", \"\")).delete(force=True)",
+      "note": "Deletes the deployed agent and optionally removes the staging bucket to avoid charges."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need to debug or optimize a tool-using Vertex AI Agent Engine agent with Cloud Trace data.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "Colab runs require google.colab auth.authenticate_user(project_id=PROJECT_ID).",
+    "The notebook uses LOCATION=\"us-central1\" and a Cloud Storage staging bucket for deployment.",
+    "Deployed agent requirements must include google-cloud-aiplatform[agent_engines,langchain].",
+    "Trace examples assume matching traces exist; result[0] will fail if no traces are returned.",
+    "Cleanup is recommended to avoid unexpected Google Cloud charges."
+  ],
+  "best_practices": [
+    "Enable tracing with enable_tracing=True when debugging agent execution.",
+    "Test the agent locally before deploying it to Agent Engine.",
+    "Use Cloud Trace filters such as openinference.span.kind:AGENT and root:AgentExecutor to narrow trace results.",
+    "Inspect traces in both the Cloud Console and the Cloud Trace Python SDK.",
+    "Convert spans to pandas DataFrames for programmatic trace analysis.",
+    "Delete the deployed Agent Engine instance after experimentation."
+  ],
+  "concepts": [
+    "Agent Engine",
+    "Function Calling & Tools",
+    "MLOps & Deployment"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Agent Engine",
+    "LangChain",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "customer support",
+  "rel_path": "gemini/agent-engine/tracing_agents_in_agent_engine.ipynb",
+  "title": "Debugging and Optimizing Agents: A Guide to Tracing in Agent Engine",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/agent-engine/tracing_agents_in_agent_engine.ipynb",
+  "slug": "gemini-agent-engine-tracing-agents-in-agent-engine",
+  "source_sha1": "18e197734f77e6f5cb1edd973dbd08580e586eb5",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "langchain",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

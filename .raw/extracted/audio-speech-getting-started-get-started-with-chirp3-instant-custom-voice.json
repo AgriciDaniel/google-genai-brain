@@ -1,0 +1,80 @@
+{
+  "one_liner": "Creates and uses a Chirp 3 Instant Custom Voice with Cloud Text-to-Speech and a Gradio app.",
+  "summary": "This notebook teaches how to create a temporary Instant Custom Voice key from reference and consent audio using Google Cloud Text-to-Speech API. It then synthesizes text with the cloned voice through a synchronous REST request and builds a Gradio interface for uploading audio, creating the voice, generating speech, and resetting the UI.",
+  "models": [
+    "Chirp 3 Instant Custom Voice"
+  ],
+  "apis": [
+    "Cloud Text-to-Speech API"
+  ],
+  "sdks": [
+    "gradio",
+    "google.auth",
+    "requests",
+    "numpy"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Authenticate and set quota project",
+      "snippet": "! gcloud config set project {PROJECT_ID}\n! gcloud auth application-default set-quota-project {PROJECT_ID}\n! gcloud auth application-default login -q\ncredentials, _ = google.auth.default()\ncredentials.refresh(google.auth.transport.requests.Request())",
+      "note": "Loads application default credentials and obtains an access token for REST calls."
+    },
+    {
+      "label": "Generate voice cloning key",
+      "snippet": "url = f\"https://{API_ENDPOINT}/v1beta1/voices:generateVoiceCloningKey\"\nrequest_body = {\n  \"reference_audio\": {\"audio_config\": {\"audio_encoding\": \"LINEAR16\", \"sample_rate_hertz\": 24000}, \"content\": reference_audio_bytes},\n  \"voice_talent_consent\": {\"audio_config\": {\"audio_encoding\": \"LINEAR16\", \"sample_rate_hertz\": 24000}, \"content\": consent_audio_bytes},\n  \"consent_script\": \"I am the owner of this voice and I consent to Google using this voice to create a synthetic voice model.\",\n  \"language_code\": \"en-US\",\n}\nresponse = requests.post(url, headers=headers, json=request_body)\nvoice_key = response.json().get(\"voiceCloningKey\")",
+      "note": "Creates the temporary voice_cloning_key from base64 reference and consent audio."
+    },
+    {
+      "label": "Synthesize cloned voice",
+      "snippet": "url = f\"https://{API_ENDPOINT}/v1beta1/text:synthesize\"\nrequest_body = {\n  \"input\": {\"text\": text},\n  \"voice\": {\"language_code\": \"en-US\", \"voice_clone\": {\"voice_cloning_key\": voice_key}},\n  \"audioConfig\": {\"audioEncoding\": \"LINEAR16\", \"sample_rate_hertz\": 24000},\n}\nresponse = requests.post(url, headers=headers, json=request_body)\naudio_content = response.json().get(\"audioContent\")",
+      "note": "Uses the generated voice key in the text:synthesize endpoint to produce LINEAR16 audio."
+    },
+    {
+      "label": "Gradio voice demo",
+      "snippet": "with gr.Blocks(theme=gr.themes.Default(primary_hue=\"blue\")) as app:\n    full_voice_key = gr.State(\"\")\n    reference_audio = gr.Audio(label=\"Reference Voice\", type=\"filepath\")\n    consent_audio = gr.Audio(label=\"Consent Audio\", type=\"filepath\")\n    create_btn.click(create_voice_with_masking, inputs=[reference_audio, consent_audio], outputs=[full_voice_key, voice_key_output])\n    generate_btn.click(generate_speech, inputs=[full_voice_key, text_input], outputs=[audio_output, status_output])\napp.launch(share=True)",
+      "note": "Wraps the API workflow in an upload-and-generate web UI."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need to prototype voice cloning and speech synthesis with Chirp 3 Instant Custom Voice from consented audio samples.",
+  "gotchas": [
+    "Voice cloning capability is restricted to allow-listed users.",
+    "The Text-to-Speech API must be enabled in an existing Google Cloud project.",
+    "Chirp 3 Instant Custom Voice has documented regional availability constraints.",
+    "The notebook uses TTS_LOCATION = \"global\" but points readers to regional availability documentation.",
+    "Reference and consent audio are expected as local WAV files, with LINEAR16 and 24000 Hz used in requests.",
+    "The consent audio must state the provided consent script.",
+    "Requests require an OAuth access token and x-goog-user-project header.",
+    "The Gradio launch uses share=True, which creates a shared app link."
+  ],
+  "best_practices": [
+    "Use application default credentials and set the quota project before API calls.",
+    "Separate reference audio and voice talent consent audio in the generateVoiceCloningKey request.",
+    "Base64-encode WAV audio before sending it in the JSON payload.",
+    "Check for missing audioContent before trying to play generated audio.",
+    "Encapsulate REST calls and audio conversion in helper functions before wiring the UI.",
+    "Store the full voice key in Gradio state while showing a masked voice key in the interface."
+  ],
+  "concepts": [
+    "Audio & Speech",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Chirp"
+  ],
+  "difficulty": "intermediate",
+  "domain": "media",
+  "rel_path": "audio/speech/getting-started/get_started_with_chirp3_instant_custom_voice.ipynb",
+  "title": "Get started with Chirp 3: Instant custom voice",
+  "area": "audio",
+  "area_label": "Audio",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/audio/speech/getting-started/get_started_with_chirp3_instant_custom_voice.ipynb",
+  "slug": "audio-speech-getting-started-get-started-with-chirp3-instant-custom-voice",
+  "source_sha1": "6bbcfdd878203872cf29feaa880e6875bfc35616",
+  "signals": [
+    "agent",
+    "bigquery",
+    "chirp",
+    "rag",
+    "tool"
+  ]
+}

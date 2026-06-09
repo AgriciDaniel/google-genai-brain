@@ -1,0 +1,89 @@
+{
+  "one_liner": "Evaluates Gemini function calling and saved tool-call predictions with Vertex AI EvalTask metrics.",
+  "summary": "This notebook teaches how to evaluate generative model tool use quality with Vertex AI Python SDK for Gen AI Evaluation Service. It first evaluates a bring-your-own-prediction dataset of saved tool call responses against references, then defines a book_tickets function tool, calls gemini-2.5-flash with google-genai, converts the function call response into the expected JSON shape, and evaluates it with tool-use metrics.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Gen AI Evaluation Service"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform[evaluation]",
+    "google-genai",
+    "vertexai",
+    "pandas"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = \"[your-project-id]\"\nLOCATION = \"us-central1\"\n\nimport vertexai\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the project and region used by the Vertex AI SDK and evaluation runs."
+    },
+    {
+      "label": "Define tool metrics",
+      "snippet": "tool_metrics = [\n    \"tool_call_valid\",\n    \"tool_name_match\",\n    \"tool_parameter_key_match\",\n    \"tool_parameter_kv_match\",\n]",
+      "note": "Chooses built-in metrics for validating tool call structure, tool name, argument keys, and key-value matches."
+    },
+    {
+      "label": "Evaluate saved predictions",
+      "snippet": "eval_dataset = pd.DataFrame({\n    \"response\": response,\n    \"reference\": reference,\n})\n\ntool_use_eval_task = EvalTask(\n    dataset=eval_dataset,\n    metrics=tool_metrics,\n    experiment=experiment_name,\n)\neval_result = tool_use_eval_task.evaluate(...)",
+      "note": "Shows bring-your-own-prediction evaluation when model responses and expected references are already saved."
+    },
+    {
+      "label": "Declare a function tool",
+      "snippet": "book_tickets_func = FunctionDeclaration(\n    name=\"book_tickets\",\n    description=\"Book movie tickets\",\n    parameters={\"type\": \"object\", \"properties\": {...}, \"required\": [...]},\n)\nbook_tickets_tool = Tool(function_declarations=[book_tickets_func])",
+      "note": "Defines the function schema Gemini can call, including argument properties and required fields."
+    },
+    {
+      "label": "Generate and unpack function call",
+      "snippet": "client = genai.Client(vertexai=True, project=PROJECT_ID, location=LOCATION)\ngemini_response = client.models.generate_content(\n    model=\"gemini-2.5-flash\",\n    contents=prompt,\n    config=types.GenerateContentConfig(tools=[book_tickets_tool]),\n)\nfc = gemini_response.candidates[0].content.parts[0].function_call",
+      "note": "Calls Gemini with a registered tool and extracts the returned function_call for evaluation."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need objective metrics for Gemini function-calling responses against expected tool-call references.",
+  "gotchas": [
+    "Requires PROJECT_ID to be set before Vertex AI initialization.",
+    "Notebook installs google-cloud-aiplatform[evaluation] and google-genai, then restarts the runtime.",
+    "Colab authentication is only performed when google.colab is detected.",
+    "The notebook uses LOCATION=\"us-central1\".",
+    "Evaluation expects response and reference columns containing JSON strings with content and tool_calls."
+  ],
+  "best_practices": [
+    "Define explicit tool evaluation metrics before creating EvalTask.",
+    "Use a pandas DataFrame with response and reference columns for evaluation datasets.",
+    "Give FunctionDeclaration parameters clear types, descriptions, and required fields.",
+    "Use notebook_utils.generate_uuid to create distinct experiment run names.",
+    "Display evaluation results with notebook_utils.display_eval_result."
+  ],
+  "concepts": [
+    "Function Calling & Tools",
+    "Evaluation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vertex AI SDK",
+    "Gen AI Evaluation Service",
+    "Function Calling",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "media",
+  "rel_path": "gemini/evaluation/evaltask_approach/evaluate_gemini_tool_use.ipynb",
+  "title": "Evaluate Generative Model Tool Use",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/evaluation/evaltask_approach/evaluate_gemini_tool_use.ipynb",
+  "slug": "gemini-evaluation-evaltask-approach-evaluate-gemini-tool-use",
+  "source_sha1": "72ddf85e410bb10dbe0afccf67a83337fbbd2c46",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "function_call",
+    "gemini",
+    "google.genai",
+    "tool",
+    "vertexai"
+  ]
+}

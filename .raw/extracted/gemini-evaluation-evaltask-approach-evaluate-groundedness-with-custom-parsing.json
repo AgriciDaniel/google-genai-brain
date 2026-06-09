@@ -1,0 +1,81 @@
+{
+  "one_liner": "Evaluates Gemini response groundedness with Vertex AI EvalTask and custom JSON parsing.",
+  "summary": "This notebook teaches how to assess whether model responses are factually grounded in a supplied context. It defines an autorater prompt that labels each response sentence, parses the structured JSON output into verdicts and a score, builds a small evaluation dataset, and runs Vertex AI EvalTask with Gemini 2.5 Flash inference.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "numpy",
+    "pandas"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = \"your-project-id\"\nLOCATION = \"us-central1\"\n\nimport vertexai\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the Google Cloud project and region before running Vertex AI evaluation."
+    },
+    {
+      "label": "Parse autorater JSON",
+      "snippet": "def parse_response_to_json(responses):\n    response = re.sub(r\"(.*```json|```.*)\", \"\", responses[0].strip())\n    sentences = json.loads(response)\n    verdicts = [s[\"label\"] for s in sentences]\n    score = sum(v == \"supported\" for v in verdicts) / len(verdicts)\n    return {\"sentence\": sentences, \"sentence_verdict\": verdicts, \"model_resp_score\": score}",
+      "note": "Converts structured autorater output into dataframe columns and a groundedness score."
+    },
+    {
+      "label": "Define custom metric",
+      "snippet": "grounded_metric = PointwiseMetric(\n    metric=\"groundedness\",\n    metric_prompt_template=GROUNDING_AUTORATER_PROMPT,\n    custom_output_config=CustomOutputConfig(\n        return_raw_output=True,\n        parsing_fn=parse_response_to_json,\n    ),\n)",
+      "note": "Attaches a custom parser to a pointwise metric so raw autorater output becomes structured results."
+    },
+    {
+      "label": "Run EvalTask",
+      "snippet": "eval_task = EvalTask(\n    dataset=eval_dataset,\n    metrics=[grounded_metric],\n    autorater_config=AutoraterConfig(sampling_count=1),\n)\n\neval_result = eval_task.evaluate(\n    model=\"gemini-2.5-flash\",\n    prompt_template=RESPONSE_PROMPT_TEMPLATE,\n)",
+      "note": "Runs model inference and groundedness evaluation over the prepared query-context dataset."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need sentence-level groundedness judgments and custom scoring beyond standard metric templates.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "The notebook uses billable Vertex AI components.",
+    "Colab users must authenticate and restart the runtime after installing packages.",
+    "The parser assumes the autorater returns JSON with sentence objects containing label fields.",
+    "Location is set to us-central1 in the notebook."
+  ],
+  "best_practices": [
+    "Prompt the response model to answer using only the provided context.",
+    "Ask the autorater to be strict and avoid world knowledge unless trivial.",
+    "Return raw autorater output and parse it with CustomOutputConfig for detailed analysis.",
+    "Use structured labels for supported, unsupported, contradictory, and no_rad sentences.",
+    "Compute an overall groundedness score from parsed sentence verdicts."
+  ],
+  "concepts": [
+    "Evaluation",
+    "RAG & Grounding"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Gemini",
+    "Grounding"
+  ],
+  "difficulty": "advanced",
+  "domain": "",
+  "rel_path": "gemini/evaluation/evaltask_approach/evaluate_groundedness_with_custom_parsing.ipynb",
+  "title": "Evaluate groundedness with custom parsing",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/evaluation/evaltask_approach/evaluate_groundedness_with_custom_parsing.ipynb",
+  "slug": "gemini-evaluation-evaltask-approach-evaluate-groundedness-with-custom-parsing",
+  "source_sha1": "9f036172ebd23ef93412ba134bc07901a943cbab",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "grounding",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

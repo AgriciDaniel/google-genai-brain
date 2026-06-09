@@ -1,0 +1,83 @@
+{
+  "one_liner": "Evaluates multimodal car-damage responses and text summaries with Vertex AI rubric-based metrics",
+  "summary": "This notebook teaches rubric-based evaluation with the Vertex AI Gen AI Evaluation service. It first runs a predefined pairwise multimodal understanding metric over pre-generated car-damage assessment responses and baselines. It then builds a custom text-quality rubric metric, generates rubrics, optionally inspects them, and runs pointwise evaluation with gemini-2.5-flash.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Gen AI Evaluation service",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform[evaluation]",
+    "vertexai",
+    "pandas"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI and bucket",
+      "snippet": "PROJECT_ID = \"[your-project-id]\"\nLOCATION = \"us-central1\"\nBUCKET_URI = f\"gs://{BUCKET_NAME}\"\n!gsutil mb -l {LOCATION} {BUCKET_URI}\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the project, region, and Cloud Storage URI used by Vertex AI evaluation jobs."
+    },
+    {
+      "label": "Predefined pairwise multimodal evaluation",
+      "snippet": "eval_task = EvalTask(\n    dataset=eval_dataset,\n    metrics=[PredefinedRubricMetrics.Pairwise.MULTIMODAL_UNDERSTANDING],\n    output_uri_prefix=BUCKET_URI,\n)\n\neval_result = eval_task.evaluate()",
+      "note": "Uses an off-the-shelf rubric metric to compare candidate and baseline multimodal responses."
+    },
+    {
+      "label": "Custom rubric-based text metric",
+      "snippet": "rbm = RubricBasedMetric(\n    generation_config=RubricGenerationConfig(\n        prompt_template=rubric_gen_prompt,\n        parsing_fn=utils.parse_rubrics,\n    ),\n    critique_metric=PointwiseMetric(\n        metric=\"custom_rubric_based_text_quality\",\n        metric_prompt_template=rubric_critique_prompt,\n        custom_output_config=CustomOutputConfig(\n            return_raw_output=True,\n            parsing_fn=utils.parse_pointwise_rubric_result,\n        ),\n    ),\n)",
+      "note": "Separates rubric generation from critique scoring and preserves raw autorater output for debugging."
+    },
+    {
+      "label": "Generate rubrics then evaluate",
+      "snippet": "data_with_rubrics = rbm.generate_rubrics(eval_dataset)\n\neval_task = EvalTask(\n    dataset=data_with_rubrics,\n    metrics=[rbm],\n)\n\neval_result = eval_task.evaluate(model=\"gemini-2.5-flash\")",
+      "note": "Reuses generated rubrics so evaluation moves directly to pointwise critique with Gemini responses."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need automated LLM-as-rater evaluation for multimodal comparisons or custom text-quality scoring on Vertex AI.",
+  "gotchas": [
+    "A Google Cloud project is required and the Vertex AI API must be enabled.",
+    "Colab authentication is only run when google.colab is present.",
+    "The notebook creates and uses a Cloud Storage bucket for evaluation output.",
+    "Vertex AI Gen AI Evaluation does not yet support direct multimodal inference within EvalTask, so the multimodal section uses pre-generated responses.",
+    "Custom rubric prompts must match the parsing functions used for rubrics and pointwise verdicts."
+  ],
+  "best_practices": [
+    "Inspect, edit, or add generated rubrics before final evaluation.",
+    "Use predefined rubric metrics when they fit the multimodal task.",
+    "Use custom prompt templates when text-quality criteria must be controlled.",
+    "Return raw autorater output to debug reasoning and verdicts.",
+    "Write rubrics as granular binary yes/no constraints and avoid hallucinated or repeated criteria."
+  ],
+  "concepts": [
+    "Evaluation",
+    "Vision",
+    "Prompt Engineering"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Cloud Storage",
+    "Gemini",
+    "Gen AI Evaluation Service"
+  ],
+  "difficulty": "intermediate",
+  "domain": "insurance",
+  "rel_path": "gemini/evaluation/evaltask_approach/multimodal_text_quality_rubric_evaluation.ipynb",
+  "title": "Rubric evaluation - Multimodal and Custom metric for text quality",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/evaluation/evaltask_approach/multimodal_text_quality_rubric_evaluation.ipynb",
+  "slug": "gemini-evaluation-evaltask-approach-multimodal-text-quality-rubric-evaluation",
+  "source_sha1": "bd3065a65c01f0a283cca96e6a9ee765c733f383",
+  "signals": [
+    "agent",
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

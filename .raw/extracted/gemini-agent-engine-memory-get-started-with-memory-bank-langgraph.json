@@ -1,0 +1,109 @@
+{
+  "one_liner": "Builds a LangGraph chatbot with Vertex AI Memory Bank for long-term personalized memory.",
+  "summary": "This notebook teaches how to provision a Vertex AI Agent Engine and use its Memory Bank API with a LangGraph conversational agent. The workflow creates an Agent Engine, optionally seeds user memory, defines LangGraph state, retrieves relevant memories, injects them into a system prompt, calls Gemini through ChatVertexAI, stores each turn back to Memory Bank, inspects stored memories, and deletes the Agent Engine.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Agent Engine",
+    "Vertex AI Memory Bank"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "langgraph",
+    "langchain-core",
+    "langchain-google-vertexai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI client",
+      "snippet": "PROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nclient = vertexai.Client(\n    project=PROJECT_ID,\n    location=LOCATION,\n)",
+      "note": "Sets project and region before creating Agent Engine and Memory Bank resources."
+    },
+    {
+      "label": "Create Agent Engine",
+      "snippet": "agent_engine = client.agent_engines.create()\nprint(agent_engine.api_resource.name)",
+      "note": "Provisions the managed Agent Engine resource used by Memory Bank."
+    },
+    {
+      "label": "Seed user memory",
+      "snippet": "client.agent_engines.create_memory(\n    name=agent_engine.api_resource.name,\n    fact=f\"The user's name is {USER_ID} and they have a passion for learning new things.\",\n    scope={\"user_id\": USER_ID},\n)",
+      "note": "Shows how to pre-load user-specific facts before the first chat turn."
+    },
+    {
+      "label": "Retrieve relevant memories",
+      "snippet": "memories = client.agent_engines.retrieve_memories(\n    name=agent_engine_name,\n    scope={\"user_id\": user_id},\n    similarity_search_params={\n        \"search_query\": user_message,\n        \"top_k\": 10,\n    },\n)",
+      "note": "Uses semantic search to fetch memories relevant to the current user message."
+    },
+    {
+      "label": "Inject memory into prompt",
+      "snippet": "system_message = SystemMessage(\n    content=f\"\"\"You are a helpful assistant with perfect memory.\n\n    {memory_context}\n\n    Instructions:\n    - Use the context to personalize responses\"\"\"\n)",
+      "note": "Provides retrieved facts as system context for personalized Gemini responses."
+    },
+    {
+      "label": "Call Gemini with LangChain",
+      "snippet": "messages = [system_message] + state[\"messages\"]\nllm = ChatVertexAI(model=MODEL_NAME, project=PROJECT_ID, location=LOCATION)\nresponse = llm.invoke(messages)",
+      "note": "Uses ChatVertexAI to generate a response from the memory-augmented conversation state."
+    },
+    {
+      "label": "Store each turn",
+      "snippet": "client.agent_engines.generate_memories(\n    name=agent_engine_name,\n    direct_contents_source={\"events\": events},\n    scope={\"user_id\": user_id},\n    config={\"wait_for_completion\": True},\n)",
+      "note": "Persists user and model messages so later turns can use long-term memory."
+    },
+    {
+      "label": "Compile LangGraph flow",
+      "snippet": "graph_builder = StateGraph(State)\ngraph_builder.add_node(\"chatbot\", chatbot_with_memory)\ngraph_builder.add_edge(START, \"chatbot\")\ngraph_builder.add_edge(\"chatbot\", END)\ncompiled_graph = graph_builder.compile()",
+      "note": "Defines a single-node graph that processes each conversation turn."
+    }
+  ],
+  "when_to_use": "Use this pattern when building LangGraph agents that need user-scoped long-term memory across chat sessions.",
+  "gotchas": [
+    "The notebook requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "Colab users may need to run google.colab auth before using Google Cloud resources.",
+    "PROJECT_ID must be set directly or through GOOGLE_CLOUD_PROJECT.",
+    "LOCATION defaults to us-central1 from GOOGLE_CLOUD_REGION when not provided.",
+    "The package requirement includes google-cloud-aiplatform>=1.100.0.",
+    "User messages must be strings or the chatbot node raises ValueError.",
+    "The notebook deletes the Agent Engine only when delete_engine is True to avoid charges."
+  ],
+  "best_practices": [
+    "Scope memories by user_id so retrieved facts are user-specific.",
+    "Retrieve memories before generation and inject them into the system prompt.",
+    "Use semantic search with top_k to limit retrieved memories to relevant facts.",
+    "Store both user and model messages after each turn to continuously build memory.",
+    "Use wait_for_completion when generating memories so persistence completes before continuing.",
+    "Delete the Agent Engine after experiments to avoid charges."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "RAG & Grounding"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Agent Engine",
+    "LangGraph",
+    "LangChain",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/agent-engine/memory/get_started_with_memory_bank_langgraph.ipynb",
+  "title": "Get started with Vertex AI Memory Bank - LangGraph",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/agent-engine/memory/get_started_with_memory_bank_langgraph.ipynb",
+  "slug": "gemini-agent-engine-memory-get-started-with-memory-bank-langgraph",
+  "source_sha1": "ffccde1dde8a74136ad7709dadc480358e272751",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "langchain",
+    "langgraph",
+    "tool",
+    "vertexai"
+  ]
+}

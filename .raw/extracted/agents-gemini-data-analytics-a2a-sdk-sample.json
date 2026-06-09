@@ -1,0 +1,82 @@
+{
+  "one_liner": "Uses the A2A Python SDK to send synchronous-style requests to Gemini Data Analytics.",
+  "summary": "The notebook teaches how to authenticate to Google Cloud, install a2a-sdk, and build a high-level client for the DataA2Aservice endpoint. It constructs an A2A AgentCard for a Gemini Data Analytics tenant, sends a user query through the SDK, and prints streamed status, artifact, or message responses. The workflow assumes an existing project, location, and agent ID, and creates no cloud resources to clean up.",
+  "models": [],
+  "apis": [
+    "Conversational Analytics API",
+    "Gemini Data Analytics",
+    "BigQuery",
+    "Looker"
+  ],
+  "sdks": [
+    "a2a-sdk",
+    "google-auth",
+    "httpx",
+    "nest_asyncio",
+    "requests"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Authenticate and build tenant",
+      "snippet": "auth.authenticate_user()\ncreds, _ = default()\ncreds.refresh(Request())\naccess_token = creds.token\nTENANT = f\"projects/{PROJECT_ID}/locations/{LOCATION}/agents/{AGENT_ID}\"",
+      "note": "Gets a bearer token and formats the agent resource used by the A2A endpoint."
+    },
+    {
+      "label": "Configure A2A client",
+      "snippet": "httpx_client = httpx.AsyncClient(\n    headers={\"Authorization\": f\"Bearer {self.token}\"},\n    timeout=60.0\n)\nclient_config = A2AClientConfig(\n    streaming=True,\n    polling=True,\n    httpx_client=httpx_client,\n    supported_transports=[A2ATransport.http_json]\n)",
+      "note": "Uses authenticated HTTP+JSON transport with streaming and polling enabled."
+    },
+    {
+      "label": "Create agent card",
+      "snippet": "card = AgentCard(\n    url=f\"{self.endpoint}/v1beta/a2a/{TENANT}/\",\n    name=\"TargetAgent\",\n    description=\"Test Agent\",\n    version=\"1.0\",\n    preferred_transport=\"HTTP+JSON\",\n    capabilities=AgentCapabilities()\n)",
+      "note": "Points the SDK factory at the Gemini Data Analytics A2A tenant endpoint."
+    },
+    {
+      "label": "Send and handle responses",
+      "snippet": "message = A2AMessage(\n    message_id=str(uuid.uuid4()),\n    role=\"user\",\n    parts=[{\"text\": text}]\n)\nresponses = self.client.send_message(message)\nasync for response in responses:\n    print(response)",
+      "note": "Wraps a natural-language query as an A2A message and iterates streamed responses."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need a Python client to chat with an existing Gemini Data Analytics agent over the high-level A2A SDK.",
+  "gotchas": [
+    "The notebook labels Gemini Data Analytics as a Pre-GA product.",
+    "PROJECT_ID and AGENT_ID must be set for an existing agent tenant.",
+    "The example uses LOCATION=\"global\".",
+    "Authentication depends on google.colab.auth.authenticate_user().",
+    "The notebook says to restart the runtime if the a2a-sdk import fails after installation.",
+    "The code uses nest_asyncio.apply() before running async SDK calls from a notebook."
+  ],
+  "best_practices": [
+    "Use Google Cloud user authentication and refresh credentials before creating the client.",
+    "Pass the bearer token through an httpx.AsyncClient Authorization header.",
+    "Use the high-level a2a-sdk instead of manual stubs.",
+    "Enable streaming and polling in ClientConfig.",
+    "Use a UUID for each A2A message_id.",
+    "Include a cleanup section and note that no demo cloud resources were created."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "BigQuery",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "analytics",
+  "rel_path": "agents/gemini_data_analytics/a2a_sdk_sample.ipynb",
+  "title": "Gemini Data Analytics: A2A SDK API Sample",
+  "area": "agents",
+  "area_label": "Agents & ADK",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/agents/gemini_data_analytics/a2a_sdk_sample.ipynb",
+  "slug": "agents-gemini-data-analytics-a2a-sdk-sample",
+  "source_sha1": "e491e81ce7b2b53979a745b47d534deae9d3b8d2",
+  "signals": [
+    "adk",
+    "agent",
+    "bigquery",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

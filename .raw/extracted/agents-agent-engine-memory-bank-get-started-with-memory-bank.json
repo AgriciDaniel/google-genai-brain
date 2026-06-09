@@ -1,0 +1,100 @@
+{
+  "one_liner": "Builds a Vertex AI Memory Bank hotel concierge that stores and retrieves guest preferences across sessions.",
+  "summary": "This notebook teaches how to create a Vertex AI Agent Engine with Memory Bank configured for memory generation and similarity search. It walks through creating a guest session, appending conversation events, generating memories from that session, retrieving all memories by user scope, and using similarity search for targeted questions. It finishes by deleting the Agent Engine resource to avoid charges.",
+  "models": [
+    "text-embedding-005",
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Agent Engine",
+    "Vertex AI Memory Bank"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI client",
+      "snippet": "import vertexai\n\nPROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nclient = vertexai.Client(project=PROJECT_ID, location=LOCATION)",
+      "note": "Creates the client used for Agent Engine sessions and Memory Bank operations."
+    },
+    {
+      "label": "Configure Memory Bank",
+      "snippet": "basic_memory_config = MemoryBankConfig(\n    similarity_search_config=SimilaritySearchConfig(\n        embedding_model=f\"projects/{PROJECT_ID}/locations/{LOCATION}/publishers/google/models/text-embedding-005\"\n    ),\n    generation_config=GenerationConfig(\n        model=f\"projects/{PROJECT_ID}/locations/{LOCATION}/publishers/google/models/gemini-2.5-flash\"\n    ),\n)",
+      "note": "Sets the embedding model for semantic retrieval and the Gemini model for memory extraction."
+    },
+    {
+      "label": "Create Agent Engine",
+      "snippet": "agent_engine = client.agent_engines.create(\n    config={\"context_spec\": {\"memory_bank_config\": basic_memory_config}}\n)\nagent_engine_name = agent_engine.api_resource.name",
+      "note": "Provisions the Agent Engine container with Memory Bank capabilities."
+    },
+    {
+      "label": "Append session events",
+      "snippet": "client.agent_engines.sessions.events.append(\n    name=session_name,\n    author=guest_id,\n    invocation_id=str(invocation_id),\n    timestamp=datetime.datetime.now(tz=datetime.timezone.utc),\n    config={\"content\": {\"role\": turn[\"role\"], \"parts\": [{\"text\": turn[\"message\"]}]}}\n)",
+      "note": "Stores each conversation turn so Memory Bank can generate memories from the session."
+    },
+    {
+      "label": "Generate memories",
+      "snippet": "operation = client.agent_engines.memories.generate(\n    name=agent_engine_name,\n    vertex_session_source={\"session\": session_name},\n    config={\"wait_for_completion\": True},\n)",
+      "note": "Extracts and consolidates long-term memories from the stored conversation."
+    },
+    {
+      "label": "Retrieve by scope",
+      "snippet": "results = client.agent_engines.memories.retrieve(\n    name=agent_engine_name,\n    scope={\"user_id\": guest_id}\n)\nmemories = list(results)",
+      "note": "Fetches all memories associated with a specific guest profile."
+    },
+    {
+      "label": "Similarity search memories",
+      "snippet": "results = client.agent_engines.memories.retrieve(\n    name=agent_engine_name,\n    scope={\"user_id\": guest_id},\n    similarity_search_params={\n        \"search_query\": \"What are Emma's dietary restrictions?\",\n        \"top_k\": 3,\n    },\n)",
+      "note": "Retrieves only the most relevant memories for a specific natural-language question."
+    }
+  ],
+  "when_to_use": "Use this pattern when building personalized agents that need persistent user preferences and targeted memory recall across sessions.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "Colab authentication is needed when running in Google Colab.",
+    "Colab may require a runtime restart after installing google-cloud-aiplatform.",
+    "The notebook defaults to us-central1 when GOOGLE_CLOUD_REGION is not set.",
+    "wait_for_completion=True is blocking and the notebook notes production should usually run generation in the background.",
+    "Agent Engine resources should be deleted after the tutorial to avoid charges.",
+    "Vertex AI Agent Engine Session is optional because source conversations can also be provided directly in JSON format."
+  ],
+  "best_practices": [
+    "Use a stable user_id scope to retrieve memories for a specific guest.",
+    "Store the complete conversation in a session before generating memories.",
+    "Use scope-based retrieval for complete profiles or small memory sets.",
+    "Use similarity search for specific questions, many memories, fast targeted responses, or conversational context.",
+    "Delete the Agent Engine and memories after the tutorial to avoid charges.",
+    "Use typed Vertex AI SDK classes and aliases to keep configuration readable."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Embeddings & Vector Search"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Agent Engine",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "hospitality",
+  "rel_path": "agents/agent_engine/memory_bank/get_started_with_memory_bank.ipynb",
+  "title": "Get started with Vertex AI Memory Bank",
+  "area": "agents",
+  "area_label": "Agents & ADK",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/agents/agent_engine/memory_bank/get_started_with_memory_bank.ipynb",
+  "slug": "agents-agent-engine-memory-bank-get-started-with-memory-bank",
+  "source_sha1": "43a7181a64526135bb03fc376a4db0d65dafe9ef",
+  "signals": [
+    "agent",
+    "bigquery",
+    "embedding",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

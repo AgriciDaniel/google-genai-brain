@@ -1,0 +1,106 @@
+{
+  "one_liner": "Uses cURL to call Gemini 3.5 Flash on Vertex AI for text, chat, tools, multimodal, and JSON output.",
+  "summary": "This notebook teaches how to call the Vertex AI Gemini REST API directly with cURL. It walks through project setup, endpoint construction, text generation, streaming, model parameters, chat, function calling, multimodal image and video prompts, controlled JSON generation, Google Search grounding, and code execution.",
+  "models": [
+    "gemini-3.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage",
+    "Google Search"
+  ],
+  "sdks": [],
+  "key_code_patterns": [
+    {
+      "label": "REST endpoint setup",
+      "snippet": "MODEL_ID = \"gemini-3.5-flash\"\napi_host = \"aiplatform.googleapis.com\"\nif LOCATION != \"global\":\n    api_host = f\"{LOCATION}-aiplatform.googleapis.com\"\nAPI_ENDPOINT = f\"{api_host}/v1/projects/{PROJECT_ID}/locations/{LOCATION}/publishers/google/models/{MODEL_ID}\"",
+      "note": "Builds the Vertex AI model endpoint for global or regional locations."
+    },
+    {
+      "label": "Text generation",
+      "snippet": "curl -X POST \\\n  -H \"Authorization: Bearer $(gcloud auth print-access-token)\" \\\n  -H \"Content-Type: application/json\" \\\n  https://${API_ENDPOINT}:generateContent \\\n  -d '{\"contents\":{\"role\":\"USER\",\"parts\":{\"text\":\"Why is the sky blue?\"}}}'",
+      "note": "Shows the minimal REST request pattern for Gemini text output."
+    },
+    {
+      "label": "Streaming generation",
+      "snippet": "curl -X POST \\\n  -H \"Authorization: Bearer $(gcloud auth print-access-token)\" \\\n  -H \"Content-Type: application/json\" \\\n  https://${API_ENDPOINT}:streamGenerateContent \\\n  -d '{\"contents\":{\"role\":\"USER\",\"parts\":{\"text\":\"Why is the sky blue?\"}}}'",
+      "note": "Uses streamGenerateContent so response fragments can be processed before completion."
+    },
+    {
+      "label": "Function declarations",
+      "snippet": "\"tools\": [{\n  \"function_declarations\": [{\n    \"name\": \"find_theaters\",\n    \"description\": \"find theaters based on location and optionally movie title\",\n    \"parameters\": {\"type\": \"object\", \"properties\": {\"location\": {\"type\": \"string\"}}}\n  }]\n}]",
+      "note": "Passes function schemas so Gemini can return a functionCall."
+    },
+    {
+      "label": "Multimodal file input",
+      "snippet": "\"parts\": [\n  {\"text\": \"Describe this image\"},\n  {\"file_data\": {\n    \"mime_type\": \"image/png\",\n    \"file_uri\": \"gs://cloud-samples-data/generative-ai/image/320px-Felis_catus-cat_on_snow.jpg\"\n  }}\n]",
+      "note": "References Cloud Storage media with mime_type for image or video prompts."
+    },
+    {
+      "label": "Controlled JSON output",
+      "snippet": "\"generationConfig\": {\n  \"response_mime_type\": \"application/json\",\n  \"response_schema\": {\n    \"type\": \"object\",\n    \"properties\": {\"recipe_name\": {\"type\": \"string\"}}\n  }\n}",
+      "note": "Constrains model output to a declared JSON schema."
+    },
+    {
+      "label": "Google Search tool",
+      "snippet": "\"tools\": {\n  \"google_search\": {}\n},\n\"generationConfig\": {\n  \"response_modalities\": \"TEXT\"\n}",
+      "note": "Lets Gemini decide when to use Google Search and returns grounding metadata."
+    },
+    {
+      "label": "Code execution tool",
+      "snippet": "\"contents\": {\n  \"role\": \"user\",\n  \"parts\": {\"text\": \"Calculate 20th fibonacci number. Then find the nearest palindrome to it.\"}\n},\n\"tools\": [{\"code_execution\": {}}]",
+      "note": "Enables Gemini to generate and run Python code iteratively."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need direct REST or cURL examples for Gemini on Vertex AI without a client SDK.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "Colab requires google.colab auth.authenticate_user; Vertex AI Workbench does not.",
+    "Requests use gcloud auth print-access-token for bearer authentication.",
+    "The notebook installs jq to parse REST responses.",
+    "Cloud Storage files used in prompts must be in the same Google Cloud project sending the request.",
+    "Inline image input requires base64 encoding and the correct mime_type.",
+    "Base64 flags differ between macOS and Linux.",
+    "The tutorial uses billable Vertex AI components."
+  ],
+  "best_practices": [
+    "Set GOOGLE_CLOUD_PROJECT and GOOGLE_CLOUD_REGION before building the API endpoint.",
+    "Use the global aiplatform.googleapis.com host unless a regional location is configured.",
+    "Set generation parameters such as temperature, top_p, top_k, max_output_tokens, candidate_count, and stop_sequences deliberately.",
+    "Use safety_settings to configure harm blocking thresholds.",
+    "Specify role values for multi-turn chat content.",
+    "Provide explicit function names, descriptions, parameters, and required fields for function calling.",
+    "Specify mime_type for inline_data and file_data multimodal inputs.",
+    "Use response_schema with application/json for controlled generation."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Function Calling & Tools",
+    "Gemini Capabilities"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Cloud Storage",
+    "Grounding",
+    "Function Calling",
+    "Model Garden",
+    "Gemini"
+  ],
+  "difficulty": "intro",
+  "domain": "",
+  "rel_path": "gemini/getting-started/intro_gemini_curl.ipynb",
+  "title": "Getting Started with the Gemini API in Vertex AI with cURL / REST API",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/getting-started/intro_gemini_curl.ipynb",
+  "slug": "gemini-getting-started-intro-gemini-curl",
+  "source_sha1": "321446e75d7d0879fd231d3dd5a85317ed219d38",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "grounding",
+    "rag",
+    "tool"
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "one_liner": "Deploys a Managed Agents API World Cup analyst agent with GCS skills and multi-turn interactions.",
+  "summary": "This notebook demonstrates an end-to-end Managed Agents API workflow on Gemini Enterprise Agent Platform for analyzing 2026 World Cup data. It configures a Google Cloud project and skill bucket, checks AI Platform API and IAM prerequisites, uploads a World Cup analyst skill to Cloud Storage, creates an agent configuration, and launches a multi-turn chat harness through the Interactions API. The sample uses REST APIs for learning rather than the genai SDK.",
+  "models": [],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage",
+    "Google OAuth tokeninfo API",
+    "Managed Agents API",
+    "Interactions API"
+  ],
+  "sdks": [
+    "google-auth",
+    "google-cloud-storage",
+    "requests",
+    "ipywidgets",
+    "markdown"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Project and bucket configuration",
+      "snippet": "PROJECT_ID = \"\"\nSKILL_GCS_BUCKET = \"\"\nENDPOINT = \"https://aiplatform.googleapis.com\"\nLOCATION = \"global\"\n\nif not PROJECT_ID:\n    raise ValueError(\"PROJECT_ID is not set\")\nif not SKILL_GCS_BUCKET:\n    raise ValueError(\"SKILL_GCS_BUCKET is not set\")",
+      "note": "The workflow requires an explicit Google Cloud project and a GCS bucket for agent skills."
+    },
+    {
+      "label": "OAuth token management",
+      "snippet": "scopes = [\"https://www.googleapis.com/auth/cloud-platform\"]\ncredentials, _ = google.auth.default(scopes=scopes)\ncredentials.refresh(Request())\nself.token = credentials.token\nself.expiry = credentials.expiry.replace(tzinfo=timezone.utc)",
+      "note": "The Managed Agents REST calls rely on refreshed Google Cloud OAuth credentials."
+    },
+    {
+      "label": "Environment prerequisite checks",
+      "snippet": "api_name = \"aiplatform.googleapis.com\"\nresult = !gcloud services list --project={project_id} --enabled --filter=\"name:{api_name}\"\nsa_email = f\"service-{project_number}@gcp-sa-aiplatform.iam.gserviceaccount.com\"\nuser_roles_response = !gcloud projects get-iam-policy {project_id}",
+      "note": "The notebook validates API enablement and required AI Platform service agent and user roles before deployment."
+    },
+    {
+      "label": "Upload skill to Cloud Storage",
+      "snippet": "client = storage.Client()\nbucket = client.bucket(bucket_name)\nblob = bucket.blob(destination_blob_name)\nblob.upload_from_string(skill_content)\nprint(f\"Skill uploaded to gs://{bucket_name}/{destination_blob_name}\")",
+      "note": "The agent skill is stored in GCS as source-bound support for the deployed agent."
+    },
+    {
+      "label": "Start multi-turn interaction",
+      "snippet": "factory = AgentFactory(project_id=PROJECT_ID, endpoint=ENDPOINT, location=LOCATION)\nharness = AgentHarness(factory)\nharness.multi_turn_interact()",
+      "note": "The harness lists agents and environments, then starts or reconnects to a chat interaction."
+    }
+  ],
+  "when_to_use": "Use this pattern to prototype a managed agent that combines REST-based lifecycle control, Cloud Storage-backed skills, and multi-turn interactions.",
+  "gotchas": [
+    "The notebook uses preview APIs and states they are not intended for production applications.",
+    "The sample recommends running in an isolated development or testing project.",
+    "PROJECT_ID and SKILL_GCS_BUCKET must be set, and the bucket name must not include gs://.",
+    "aiplatform.googleapis.com must be enabled for the project.",
+    "The AI Platform service account needs roles/aiplatform.serviceAgent.",
+    "The authenticated user needs owner, aiplatform.admin, or aiplatform.user project-level access.",
+    "Email role verification depends on the token including the userinfo.email scope.",
+    "The notebook uses REST APIs rather than the genai SDK for learning purposes."
+  ],
+  "best_practices": [
+    "Validate project API enablement and IAM roles before creating the agent.",
+    "Mask access tokens in logs instead of printing full secrets.",
+    "Refresh OAuth tokens when missing or expired.",
+    "Use timezone-aware UTC expiry checks for credentials.",
+    "Keep agent skills in a configured Cloud Storage bucket or use the Google Cloud Skills Registry.",
+    "Clearly route domain-specific agent answers to prescribed sources in the skill instructions.",
+    "Reconnect to existing environments and interactions for multi-turn continuity."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Agent Engine",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "sports",
+  "rel_path": "agents/managed-agents/managed_agents_world_cup_analysis.ipynb",
+  "title": "Managed Agents API - Analyzing the 2026 World Cup",
+  "area": "agents",
+  "area_label": "Agents & ADK",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/agents/managed-agents/managed_agents_world_cup_analysis.ipynb",
+  "slug": "agents-managed-agents-managed-agents-world-cup-analysis",
+  "source_sha1": "37724e957b8770e32bfded2f6c33312effee3afc",
+  "signals": [
+    "agent",
+    "bigquery",
+    "function_call",
+    "gemini",
+    "rag",
+    "tool"
+  ]
+}

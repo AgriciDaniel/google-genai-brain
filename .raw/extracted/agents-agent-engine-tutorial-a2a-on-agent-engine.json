@@ -1,0 +1,106 @@
+{
+  "one_liner": "Builds, deploys, and queries an A2A Q&A agent on Vertex AI Agent Engine.",
+  "summary": "The notebook teaches how to wrap an ADK Gemini Q&A agent as an A2A-compliant agent with an Agent Card and AgentExecutor. It tests the agent locally, deploys it to Agent Engine with a staging bucket, then queries the managed endpoint via the Agent Platform SDK, the A2A SDK, and direct HTTP requests.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Agent Engine",
+    "Agent Platform API",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "a2a-sdk",
+    "google-cloud-aiplatform",
+    "google-adk",
+    "google-genai",
+    "httpx",
+    "starlette"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI client",
+      "snippet": "vertexai.init(\n    project=PROJECT_ID,\n    location=LOCATION,\n    staging_bucket=BUCKET_URI,\n    api_endpoint=ENDPOINT,\n)\nclient = vertexai.Client(\n    project=PROJECT_ID,\n    location=LOCATION,\n    http_options=types.HttpOptions(api_version=\"v1beta1\", base_url=f\"{ENDPOINT}/\"),\n)",
+      "note": "Configures project, region, staging bucket, and v1beta1 endpoint for Agent Engine operations."
+    },
+    {
+      "label": "Create ADK agent",
+      "snippet": "qna_agent = LlmAgent(\n    model=\"gemini-2.5-flash\",\n    name=\"qa_assistant\",\n    description=\"I answer questions using web search.\",\n    instruction=\"\"\"You are a helpful Q&A assistant...\"\"\",\n    tools=[google_search_tool.google_search],\n)",
+      "note": "Defines the Gemini-backed agent logic and gives it Google Search as a tool."
+    },
+    {
+      "label": "Create A2A agent card",
+      "snippet": "qna_agent_skill = a2a_types.AgentSkill(\n    id=\"web_qa\",\n    name=\"Web Q&A\",\n    description=\"Answer questions using current web search results\",\n    tags=[\"question-answering\", \"search\", \"research\"],\n    input_modes=[\"text/plain\"],\n    output_modes=[\"text/plain\"],\n)\nqna_agent_card = create_agent_card(\n    agent_name=\"Q&A Agent\",\n    description=\"A helpful assistant agent that can answer questions.\",\n    skills=[qna_agent_skill],\n)",
+      "note": "Advertises the agent capability, examples, and text input/output modes for A2A discovery."
+    },
+    {
+      "label": "Bridge A2A to ADK",
+      "snippet": "async def execute(self, context, event_queue):\n    query = context.get_user_input()\n    updater = TaskUpdater(event_queue, context.task_id, context.context_id)\n    await updater.start_work()\n    session = await self._get_or_create_session(context.context_id, user_id)\n    content = types.Content(role=\"user\", parts=[types.Part(text=query)])\n    async for event in self.runner.run_async(session_id=session.id, user_id=user_id, new_message=content):\n        if event.is_final_response():\n            await updater.add_artifact([a2a_types.Part(text=self._extract_answer(event))], name=\"answer\", last_chunk=True)\n            await updater.complete()",
+      "note": "Implements the AgentExecutor lifecycle: read A2A input, run ADK, emit an artifact, and complete the task."
+    },
+    {
+      "label": "Deploy to Agent Engine",
+      "snippet": "remote_a2a_agent = client.agent_engines.create(\n    agent=a2a_agent,\n    config={\n        \"display_name\": a2a_agent.agent_card.name,\n        \"requirements\": [\"a2a-sdk>=1.0.0\", \"google-cloud-aiplatform[agent_engines,adk]>=1.156.0\"],\n        \"staging_bucket\": BUCKET_URI,\n        \"min_instances\": 1,\n        \"max_instances\": 1,\n    },\n)",
+      "note": "Packages the local A2aAgent and deploys it as a managed Agent Engine endpoint."
+    },
+    {
+      "label": "Direct HTTP A2A call",
+      "snippet": "headers = {\n    \"Authorization\": f\"Bearer {get_bearer_token()}\",\n    \"Content-Type\": \"application/json\",\n    \"A2A-Version\": \"1.0\",\n}\npayload = {\"message\": {\"messageId\": f\"msg-{os.urandom(8).hex()}\", \"role\": \"ROLE_USER\", \"parts\": [{\"text\": \"Who is the current UN Secretary-General?\"}]}}\nresponse = httpx.post(f\"{remote_agent_card_url}/message:send\", json=payload, headers=headers)",
+      "note": "Shows the protocol-level request shape for clients without the Agent Platform or A2A Python SDK."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need to expose an ADK agent as an A2A-compliant managed endpoint on Agent Engine.",
+  "gotchas": [
+    "Requires a Google Cloud project with the Agent Platform API enabled.",
+    "Colab authentication is handled with google.colab.auth.authenticate_user, while direct HTTP uses Application Default Credentials with the cloud-platform scope.",
+    "A Cloud Storage staging bucket is required for deployment packaging.",
+    "The notebook uses v1beta1 http_options to access new, pre-release features.",
+    "create_agent_card is described as having current integration limitations: streaming is off and authenticated extended card support is on.",
+    "The remote task polling cells may need a few seconds and include retries for HTTP 400 responses.",
+    "The A2A client section includes a temporary workaround replacing test-agent-engine in returned interface URLs."
+  ],
+  "best_practices": [
+    "Test the A2A agent locally with set_up before deploying to Agent Engine.",
+    "Define an AgentSkill with id, name, description, tags, examples, input modes, and output modes.",
+    "Use context_id as the Vertex session_id to preserve continuity across A2A interactions.",
+    "Use VertexAiSessionService when GOOGLE_CLOUD_AGENT_ENGINE_ID is present and InMemorySessionService for local execution.",
+    "Return final answers as A2A artifacts and update task state through TaskUpdater.",
+    "Poll tasks until TASK_STATE_COMPLETED or TASK_STATE_FAILED before reading artifacts.",
+    "Cleanly provide multiple client paths: Agent Platform SDK, A2A SDK, and direct HTTP."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Function Calling & Tools"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vertex AI SDK",
+    "Agent Development Kit",
+    "Agent Engine",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "",
+  "rel_path": "agents/agent_engine/tutorial_a2a_on_agent_engine.ipynb",
+  "title": "Get started with A2A on Agent Engine",
+  "area": "agents",
+  "area_label": "Agents & ADK",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/agents/agent_engine/tutorial_a2a_on_agent_engine.ipynb",
+  "slug": "agents-agent-engine-tutorial-a2a-on-agent-engine",
+  "source_sha1": "f5b3fc84b8ed4152aa110661b1db30a67b43e833",
+  "signals": [
+    "adk",
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.adk",
+    "google.genai",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

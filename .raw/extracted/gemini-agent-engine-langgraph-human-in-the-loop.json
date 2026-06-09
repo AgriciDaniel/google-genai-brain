@@ -1,0 +1,112 @@
+{
+  "one_liner": "Builds, tests, deploys, and resumes a human-in-the-loop LangGraph agent on Vertex AI Agent Engine.",
+  "summary": "This notebook teaches how to create a LangGraph-based exchange-rate agent with a custom tool and an in-memory checkpointer. It demonstrates local querying, streaming state values and updates, interrupting before and after tool calls for human review, inspecting state history, time travel, replay, branching from a checkpoint, deploying to Agent Engine, remote testing, and cleanup.",
+  "models": [
+    "gemini-2.0-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Agent Engine",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "langchain",
+    "langgraph",
+    "requests"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = \"[your-project-id]\"\nLOCATION = \"us-central1\"\nSTAGING_BUCKET = \"gs://[your-staging-bucket]\"\n\nimport vertexai\nvertexai.init(project=PROJECT_ID, location=LOCATION, staging_bucket=STAGING_BUCKET)",
+      "note": "Sets the project, region, and staging bucket required before creating local or remote Agent Engine resources."
+    },
+    {
+      "label": "Define a callable tool",
+      "snippet": "def get_exchange_rate(currency_from=\"USD\", currency_to=\"EUR\", currency_date=\"latest\"):\n    response = requests.get(\n        f\"https://api.frankfurter.app/{currency_date}\",\n        params={\"from\": currency_from, \"to\": currency_to},\n    )\n    return response.json()",
+      "note": "Shows how a Python function can be exposed as an agent tool for external API access."
+    },
+    {
+      "label": "Create LangGraph agent",
+      "snippet": "agent = agent_engines.LanggraphAgent(\n    model=\"gemini-2.0-flash\",\n    tools=[get_exchange_rate],\n    model_kwargs={\"temperature\": 0, \"max_retries\": 6},\n    checkpointer_kwargs=None,\n    checkpointer_builder=checkpointer_builder,\n)",
+      "note": "Combines Gemini, tools, deterministic settings, retries, and checkpointing into a LangGraph agent."
+    },
+    {
+      "label": "Interrupt for review",
+      "snippet": "response = agent.query(\n    input=inputs,\n    interrupt_before=[\"tools\"],\n    interrupt_after=[\"tools\"],\n    config={\"configurable\": {\"thread_id\": \"human-in-the-loop-deepdive\"}},\n)",
+      "note": "Pauses execution before and after tool use so a human can inspect tool calls and tool results."
+    },
+    {
+      "label": "Resume execution",
+      "snippet": "response = agent.query(\n    input=None,\n    interrupt_before=[\"tools\"],\n    interrupt_after=[\"tools\"],\n    config={\"configurable\": {\"thread_id\": \"human-in-the-loop-deepdive\"}},\n)",
+      "note": "Uses input=None with the same thread configuration to continue from an interrupted checkpoint."
+    },
+    {
+      "label": "Branch from checkpoint",
+      "snippet": "last_message.tool_calls[0][\"args\"][\"currency_date\"] = \"2024-09-01\"\nbranch_config = agent.update_state(\n    config=state[\"config\"],\n    values={\"messages\": [last_message]},\n)",
+      "note": "Edits a prior tool call and creates a new branch for alternate execution from saved state."
+    },
+    {
+      "label": "Deploy remote agent",
+      "snippet": "remote_agent = agent_engines.create(\n    agent_engines.LanggraphAgent(\n        model=\"gemini-2.0-flash\",\n        tools=[get_exchange_rate],\n        model_kwargs={\"temperature\": 0, \"max_retries\": 6},\n        checkpointer_builder=checkpointer_builder,\n    ),\n    requirements=[\"google-cloud-aiplatform[agent_engines,langchain]\", \"requests\"],\n)",
+      "note": "Packages the LangGraph agent and dependencies for deployment as a remote Agent Engine instance."
+    }
+  ],
+  "when_to_use": "Use this pattern when an agent workflow needs auditable checkpoints, human review of tool calls, replay, branching, and deployment on Vertex AI Agent Engine.",
+  "gotchas": [
+    "The notebook requires google-cloud-aiplatform with agent_engines and langchain extras plus requests, followed by a runtime restart.",
+    "Colab authentication is only run when google.colab is present.",
+    "A Google Cloud project must exist and the Vertex AI API must be enabled before initialization.",
+    "The notebook uses us-central1 and a gs:// staging bucket for Vertex AI initialization.",
+    "The checkpointer shown is in-memory, so persistence is suitable for demonstration rather than durable storage.",
+    "Thread IDs in config are required to resume, stream, inspect history, replay, and branch a specific execution.",
+    "The external Frankfurter API is called by the tool and must be reachable.",
+    "The deployed Agent Engine instance should be deleted to avoid unexpected charges."
+  ],
+  "best_practices": [
+    "Initialize Vertex AI with project, location, and staging bucket before using Agent Engine.",
+    "Set temperature to 0 for deterministic tool-review examples.",
+    "Use max_retries for model calls in the LanggraphAgent configuration.",
+    "Call agent.set_up() before local testing.",
+    "Use interrupt_before and interrupt_after around tools for human oversight.",
+    "Use get_state_history and get_state for auditing and checkpoint inspection.",
+    "Use update_state to branch from a past state instead of modifying only the latest conversation.",
+    "Pass explicit requirements when deploying the remote agent.",
+    "Delete the remote agent after experimentation to avoid unexpected charges."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Function Calling & Tools"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Agent Engine",
+    "LangGraph",
+    "LangChain",
+    "Function Calling",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "finance",
+  "rel_path": "gemini/agent-engine/langgraph_human_in_the_loop.ipynb",
+  "title": "Building and Deploying a Human-in-the-Loop LangGraph Application with Agent Engine on Vertex AI",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/agent-engine/langgraph_human_in_the_loop.ipynb",
+  "slug": "gemini-agent-engine-langgraph-human-in-the-loop",
+  "source_sha1": "140f8290fd4940d527d098e59e53a12ec4cdf4d6",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "langchain",
+    "langgraph",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

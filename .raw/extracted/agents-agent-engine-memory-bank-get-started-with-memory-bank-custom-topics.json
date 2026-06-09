@@ -1,0 +1,108 @@
+{
+  "one_liner": "Customizes Vertex AI Memory Bank topics for a financial advisor assistant and compares default vs custom extraction.",
+  "summary": "This notebook teaches how to configure Vertex AI Memory Bank with default managed topics, then replace generic extraction with domain-specific financial memory topics. It creates Agent Engine resources, records a financial advisor conversation in sessions, generates and retrieves memories, and compares default extraction against custom topics. It also introduces few-shot examples to show the extraction model the desired financial memory granularity.",
+  "models": [
+    "text-embedding-005",
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI API",
+    "Vertex AI Agent Engine",
+    "Vertex AI Memory Bank"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI client",
+      "snippet": "import vertexai\n\nclient = vertexai.Client(\n    project=PROJECT_ID,\n    location=LOCATION,\n)",
+      "note": "Sets the project and region used by all Agent Engine, session, and memory operations."
+    },
+    {
+      "label": "Configure Memory Bank models",
+      "snippet": "default_memory_config = MemoryBankConfig(\n    similarity_search_config=SimilaritySearchConfig(\n        embedding_model=f\"projects/{PROJECT_ID}/locations/{LOCATION}/publishers/google/models/text-embedding-005\"\n    ),\n    generation_config=GenerationConfig(\n        model=f\"projects/{PROJECT_ID}/locations/{LOCATION}/publishers/google/models/gemini-2.5-flash\"\n    ),\n)",
+      "note": "Uses an embedding model for similarity search and Gemini 2.5 Flash for memory extraction."
+    },
+    {
+      "label": "Define custom memory topics",
+      "snippet": "custom_financial_topics = [\n    MemoryTopic(\n        custom_memory_topic=CustomMemoryTopic(\n            label=\"investment_goals\",\n            description=\"Extract the client's specific financial objectives and goals.\"\n        )\n    )\n]",
+      "note": "Custom labels and detailed descriptions teach Memory Bank what domain-specific facts to extract."
+    },
+    {
+      "label": "Attach customization config",
+      "snippet": "financial_customization = CustomizationConfig(\n    memory_topics=custom_financial_topics\n)\n\ncustom_memory_config = MemoryBankConfig(\n    similarity_search_config=SimilaritySearchConfig(embedding_model=embedding_model),\n    generation_config=GenerationConfig(model=generation_model),\n    customization_configs=[financial_customization],\n)",
+      "note": "Adds custom financial topics to the Memory Bank configuration used by Agent Engine."
+    },
+    {
+      "label": "Create Agent Engine",
+      "snippet": "custom_agent_engine = client.agent_engines.create(\n    config={\"context_spec\": {\"memory_bank_config\": custom_memory_config}}\n)\n\ncustom_engine_name = custom_agent_engine.api_resource.name",
+      "note": "Provisions an Agent Engine resource backed by the configured Memory Bank."
+    },
+    {
+      "label": "Create session and append events",
+      "snippet": "session = client.agent_engines.sessions.create(\n    name=custom_engine_name,\n    user_id=client_id,\n    config={\"display_name\": f\"Custom topics session for {client_id}\"},\n)\n\nclient.agent_engines.sessions.events.append(\n    name=session.response.name,\n    author=client_id,\n    invocation_id=\"0\",\n    timestamp=datetime.datetime.now(tz=datetime.timezone.utc),\n    config={\"content\": {\"role\": \"user\", \"parts\": [{\"text\": message}]}}\n)",
+      "note": "Stores ordered conversation turns with required author, invocation_id, timestamp, and content fields."
+    },
+    {
+      "label": "Generate and retrieve memories",
+      "snippet": "operation = client.agent_engines.memories.generate(\n    name=custom_engine_name,\n    vertex_session_source={\"session\": custom_session_name},\n    config={\"wait_for_completion\": True},\n)\n\nresults = client.agent_engines.memories.retrieve(\n    name=custom_engine_name,\n    scope={\"user_id\": client_id},\n)",
+      "note": "Runs memory extraction from a session and retrieves memories scoped to a user."
+    },
+    {
+      "label": "Few-shot extraction examples",
+      "snippet": "GenerateMemoriesExample(\n    conversation_source=ConversationSource(events=[...]),\n    generated_memories=[\n        ExampleGeneratedMemory(\n            fact=\"Client has conservative risk tolerance - cannot accept major risks due to near retirement timeline\"\n        )\n    ],\n)",
+      "note": "Shows the model the expected memory facts and level of granularity for financial conversations."
+    }
+  ],
+  "when_to_use": "Use this pattern when a domain agent needs precise long-term memory extraction beyond Memory Bank's default managed topics.",
+  "gotchas": [
+    "Vertex AI SDK version 1.111.0 or higher is required for all Memory Bank features.",
+    "Colab users may need to authenticate with google.colab.auth.authenticate_user().",
+    "A Google Cloud project must exist and the Vertex AI API must be enabled.",
+    "PROJECT_ID and LOCATION must be set, with the notebook defaulting LOCATION to us-central1.",
+    "Session events require author, invocation_id, timestamp, and content fields.",
+    "wait_for_completion=True blocks until memory generation finishes; the notebook notes production may use asynchronous generation.",
+    "The few-shot section uses Content and Part objects in examples, so those types must be available in the runtime."
+  ],
+  "best_practices": [
+    "Create a baseline with default managed topics before adding custom topics.",
+    "Use the same conversation for default and custom engines to make the comparison apples-to-apples.",
+    "Keep custom topics focused on separate domain dimensions to reduce overlap and improve precision.",
+    "Write detailed topic descriptions with examples and exclusions for what belongs in other topics.",
+    "Use realistic few-shot conversations that show the desired memory extraction style.",
+    "Provide 2-5 few-shot examples per domain, according to the notebook's stated guidance.",
+    "Use the same user_id across sessions when preserving client identity matters.",
+    "Retrieve full memory details with memories.get when displaying generated memories."
+  ],
+  "concepts": [
+    "Agent Engine",
+    "Applied Use Cases",
+    "Getting Started"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Agent Engine",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "finance",
+  "rel_path": "agents/agent_engine/memory_bank/get_started_with_memory_bank_custom_topics.ipynb",
+  "title": "Customizing Memory Topics",
+  "area": "agents",
+  "area_label": "Agents & ADK",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/agents/agent_engine/memory_bank/get_started_with_memory_bank_custom_topics.ipynb",
+  "slug": "agents-agent-engine-memory-bank-get-started-with-memory-bank-custom-topics",
+  "source_sha1": "66a6dcb6e87570a56c61e3d11e7ed389159dde9c",
+  "signals": [
+    "agent",
+    "bigquery",
+    "embedding",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

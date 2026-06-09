@@ -1,0 +1,118 @@
+{
+  "one_liner": "Introduces Gemini 2.5 Pro on Vertex AI using the Google Gen AI SDK for text, multimodal, tools, and reasoning.",
+  "summary": "This notebook teaches how to call Gemini 2.5 Pro with the Google Gen AI SDK on Vertex AI. It walks through setup, text generation, thinking configuration, streaming, system instructions, safety settings, chat, async calls, multimodal inputs, controlled JSON output, token counting, grounding with Google Search, function calling, and code execution.",
+  "models": [
+    "gemini-2.5-pro"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Gemini API",
+    "Google Search"
+  ],
+  "sdks": [
+    "google-genai",
+    "pydantic"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create Vertex AI GenAI client",
+      "snippet": "from google import genai\n\nclient = genai.Client(\n    enterprise=True,\n    project=PROJECT_ID,\n    location=\"global\",\n)",
+      "note": "Initializes the Google Gen AI SDK client for Vertex AI project-based authentication."
+    },
+    {
+      "label": "Generate text",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"What's the largest planet in our solar system?\"\n)\n\nprint(response.text)",
+      "note": "Shows the basic Gemini request pattern and reading generated text from the response."
+    },
+    {
+      "label": "Configure thinking",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"How many R's are in the word strawberry?\",\n    config=GenerateContentConfig(\n        thinking_config=ThinkingConfig(thinking_budget=1024)\n    ),\n)",
+      "note": "Demonstrates controlling reasoning token budget for quality and latency tradeoffs."
+    },
+    {
+      "label": "Stream thoughts and answer",
+      "snippet": "for chunk in client.models.generate_content_stream(\n    model=MODEL_ID,\n    contents=prompt,\n    config=GenerateContentConfig(\n        thinking_config=ThinkingConfig(\n            thinking_budget=1024,\n            include_thoughts=True,\n        )\n    ),\n):\n    for part in chunk.candidates[0].content.parts:\n        print(part.text)",
+      "note": "Shows streaming generation with summarized thought parts and final answer parts."
+    },
+    {
+      "label": "Multimodal URI input",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=[\n        Part.from_uri(file_uri=image_file_url, mime_type=\"image/png\"),\n        \"What's the area of the overlapping region?\",\n    ],\n)",
+      "note": "Uses Part.from_uri to combine image input with a text prompt."
+    },
+    {
+      "label": "Controlled JSON output",
+      "snippet": "class Recipe(BaseModel):\n    name: str\n    description: str\n    ingredients: list[str]\n\nresponse = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"List a few popular cookie recipes.\",\n    config=GenerateContentConfig(\n        response_mime_type=\"application/json\",\n        response_schema=Recipe,\n    ),\n)",
+      "note": "Constrains model output to a Pydantic schema and accesses parsed results."
+    },
+    {
+      "label": "Ground with Google Search",
+      "snippet": "google_search_tool = Tool(google_search=GoogleSearch())\n\nresponse = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"What is the current temperature in Austin, TX?\",\n    config=GenerateContentConfig(tools=[google_search_tool]),\n)",
+      "note": "Adds Google Search as a tool so Gemini can ground answers in runtime web results."
+    },
+    {
+      "label": "Function calling",
+      "snippet": "def get_current_weather(location: str) -> str:\n    return weather_map.get(location, \"unknown\")\n\nresponse = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"What is the weather like in San Francisco?\",\n    config=GenerateContentConfig(\n        tools=[get_current_weather],\n        temperature=0,\n    ),\n)",
+      "note": "Demonstrates automatic Python function calling from a model request."
+    },
+    {
+      "label": "Code execution tool",
+      "snippet": "code_execution_tool = Tool(code_execution=ToolCodeExecution())\n\nresponse = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"Calculate 20th fibonacci number.\",\n    config=GenerateContentConfig(\n        tools=[code_execution_tool],\n        temperature=0,\n    ),\n)",
+      "note": "Lets Gemini generate and execute Python code to solve code-based reasoning tasks."
+    }
+  ],
+  "when_to_use": "Use this pattern to quickly learn and prototype Gemini 2.5 Pro features on Vertex AI with the Google Gen AI SDK.",
+  "gotchas": [
+    "Requires google-genai installation.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "Project-based setup requires enabling the Vertex AI API.",
+    "Notebook uses LOCATION = \"global\".",
+    "Authentication uses either a Google Cloud project or Vertex AI API key, but the tutorial uses a Google Cloud project.",
+    "Thinking budget defaults up to 8192 tokens; explicit supported range shown is 128 to 32768 tokens.",
+    "Safety settings are stated as OFF by default with default block thresholds BLOCK_NONE.",
+    "Public URL input requires the URL to be publicly accessible.",
+    "For remaining examples, the notebook sets thinking_budget=128 to reduce latency."
+  ],
+  "best_practices": [
+    "Use a Google Cloud Project for authentication for most users.",
+    "Set thinking_budget to control quality and speed of response.",
+    "Inspect usage_metadata token counts when evaluating thinking budget behavior.",
+    "Use include_thoughts only when summarized thoughts are needed.",
+    "Use lower thinking budget for examples that do not need extra reasoning to reduce latency.",
+    "Use system_instruction to steer model behavior and guidelines.",
+    "Check finish_reason and safety_ratings when safety filters may block a response.",
+    "Use response_schema and response_mime_type for controlled JSON output.",
+    "Use count_tokens before sending requests when input token size matters.",
+    "Set temperature=0 for deterministic tool-calling examples."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Gemini Capabilities",
+    "Function Calling & Tools"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Grounding",
+    "Function Calling",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/getting-started/intro_gemini_2_5_pro.ipynb",
+  "title": "Intro to Gemini 2.5 Pro",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/getting-started/intro_gemini_2_5_pro.ipynb",
+  "slug": "gemini-getting-started-intro-gemini-2-5-pro",
+  "source_sha1": "0a28d1638d528523e727f14c6a0bfabdc3e18928",
+  "signals": [
+    "agent",
+    "bigquery",
+    "function_call",
+    "gemini",
+    "google.genai",
+    "grounding",
+    "rag",
+    "tool"
+  ]
+}

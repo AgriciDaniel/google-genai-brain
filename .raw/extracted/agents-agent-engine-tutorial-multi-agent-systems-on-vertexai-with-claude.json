@@ -1,0 +1,104 @@
+{
+  "one_liner": "Builds a Vertex AI Agent Engine multi-agent market analysis system with Gemini, Claude, ADK, A2A, and MCP.",
+  "summary": "The notebook teaches how to build a multi-agent trading analysis platform with a Bear Agent for risk analysis, a Bull Agent for opportunity analysis, and an ADK orchestrator. It demonstrates local testing, MCP tool creation, A2A agent cards and executors, and packaging agents for Vertex AI Agent Engine deployment.",
+  "models": [
+    "gemini-2.5-flash",
+    "vertex_ai/claude-sonnet-4-5@20250929"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Agent Engine",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "google-adk",
+    "google-genai",
+    "a2a-sdk",
+    "pydantic-ai",
+    "fastmcp",
+    "litellm",
+    "vertexai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Vertex AI environment setup",
+      "snippet": "PROJECT_ID = \"[your-project-id]\"\nLOCATION = \"us-central1\"\nBUCKET_URI = f\"gs://{PROJECT_ID}-agent\"\nos.environ[\"GOOGLE_CLOUD_PROJECT\"] = PROJECT_ID\nos.environ[\"GOOGLE_CLOUD_LOCATION\"] = LOCATION\nos.environ[\"GOOGLE_GENAI_USE_VERTEXAI\"] = \"TRUE\"\nclient = vertexai.Client(project=PROJECT_ID, location=LOCATION)",
+      "note": "Configures project, region, Vertex AI mode, and deployment artifact storage."
+    },
+    {
+      "label": "MCP tool definition",
+      "snippet": "bear_mcp = FastMCP(\"bear-agent-tools\")\n\n@bear_mcp.tool()\nasync def risk_scanner(symbol: str) -> str:\n    prices = market_generator.generate_price_series(symbol, days=30)\n    current_price = prices[-1][\"close\"]\n    return f\"RISK ANALYSIS FOR {symbol}\\nCurrent Price: ${current_price}\"",
+      "note": "Exposes async market-analysis functions as MCP tools agents can call."
+    },
+    {
+      "label": "Pydantic AI Bear Agent",
+      "snippet": "provider = GoogleProvider(vertexai=True)\nmodel = GoogleModel(\"gemini-2.5-flash\", provider=provider)\n\nbear_agent = Agent(\n    model=model,\n    system_prompt=bear_system_prompt,\n    tools=[risk_scanner, divergence_detector, exit_signal_monitor],\n    retries=2,\n)",
+      "note": "Builds a risk-focused agent using Gemini on Vertex AI with local MCP-backed tools."
+    },
+    {
+      "label": "ADK Bull Agent with Claude",
+      "snippet": "litellm.vertex_project = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nlitellm.vertex_location = \"global\"\n\nbull_agent = LlmAgent(\n    name=\"bull_agent\",\n    model=LiteLlm(\"vertex_ai/claude-sonnet-4-5@20250929\"),\n    tools=[find_breakout_patterns, momentum_screener, entry_signal_detector],\n)",
+      "note": "Shows ADK using LiteLLM routing to call Claude Sonnet on Vertex AI."
+    },
+    {
+      "label": "A2A executor lifecycle",
+      "snippet": "class BearAgentExecutor(AgentExecutor):\n    async def execute(self, context, event_queue):\n        query = context.get_user_input()\n        updater = TaskUpdater(event_queue, context.task_id, context.context_id)\n        await updater.submit()\n        await updater.start_work()\n        result = await self.agent.run(query)\n        await updater.add_artifact([TextPart(text=result.output)], name=\"risk_analysis\")\n        await updater.complete()",
+      "note": "Bridges agent execution into A2A task status updates and artifacts."
+    }
+  ],
+  "when_to_use": "Use this pattern when deploying specialized agents that collaborate through A2A and use MCP tools on Vertex AI Agent Engine.",
+  "gotchas": [
+    "Requires a Google Cloud project with the Vertex AI API enabled.",
+    "Requires permissions to deploy agents to Vertex AI Agent Engine.",
+    "The notebook sets LOCATION to us-central1 for Vertex AI setup but uses global for LiteLLM Claude routing.",
+    "Colab authentication is only run when google.colab is present.",
+    "nest_asyncio is applied for async execution inside Jupyter notebooks.",
+    "Bear Agent deployment uses lazy initialization to avoid pickling issues.",
+    "Cancellation is not supported in BearAgentExecutor.",
+    "The notebook notes an io.UnsupportedOperation issue in Colab and skips a workaround."
+  ],
+  "best_practices": [
+    "Test Bear and Bull agents locally before deployment.",
+    "Use environment variables for ADK and Vertex AI project configuration.",
+    "Define A2A agent cards with skills, descriptions, tags, and examples for discovery.",
+    "Package MCP tools as importable Python modules with a stdio server entry point.",
+    "Use lazy initialization for deployed agents to avoid pickling issues.",
+    "Use TaskUpdater to submit, start, update, complete, or fail A2A tasks."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Function Calling & Tools"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vertex AI SDK",
+    "Agent Development Kit",
+    "Agent Engine",
+    "Model Context Protocol",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "finance",
+  "rel_path": "agents/agent_engine/tutorial_multi_agent_systems_on_vertexai_with_claude.ipynb",
+  "title": "Building multi-agent systems with Vertex AI and Claude",
+  "area": "agents",
+  "area_label": "Agents & ADK",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/agents/agent_engine/tutorial_multi_agent_systems_on_vertexai_with_claude.ipynb",
+  "slug": "agents-agent-engine-tutorial-multi-agent-systems-on-vertexai-with-claude",
+  "source_sha1": "ed39d7fdf1a6b2d462540a0d2674b35f5c8d1471",
+  "signals": [
+    "adk",
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.adk",
+    "google.genai",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "one_liner": "Integrates Vertex AI Memory Bank with CrewAI agents for persistent long-term conversational memory.",
+  "summary": "This notebook teaches how to provision a Vertex AI Agent Engine and use its Memory Bank as external long-term memory for CrewAI. It implements a custom CrewAI Storage class that saves events with generate_memories and retrieves user-scoped facts with retrieve_memories. The workflow configures Gemini 2.5 Flash, creates a personal assistant agent, runs a chat loop, verifies stored memories, and deletes the Agent Engine resource.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Agent Engine",
+    "Vertex AI Memory Bank"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "crewai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI and CrewAI environment",
+      "snippet": "PROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nos.environ[\"DEFAULT_VERTEXAI_PROJECT\"] = PROJECT_ID\nos.environ[\"DEFAULT_VERTEXAI_LOCATION\"] = LOCATION\nMODEL_NAME = \"gemini-2.5-flash\"\nclient = vertexai.Client(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the Google Cloud project, region, model, and Vertex AI client used by Agent Engine and CrewAI."
+    },
+    {
+      "label": "Create Agent Engine backend",
+      "snippet": "agent_engine = client.agent_engines.create()\nprint(agent_engine.api_resource.name)",
+      "note": "Creates the Agent Engine instance that provides Memory Bank APIs."
+    },
+    {
+      "label": "Save memory through CrewAI storage",
+      "snippet": "event = {\n    \"content\": {\n        \"parts\": [{\"text\": value}],\n        \"role\": metadata.get(\"role\", \"user\"),\n    }\n}\nclient.agent_engines.generate_memories(\n    name=self.agent_engine_name,\n    direct_contents_source={\"events\": [event]},\n    scope={\"user_id\": user_id},\n    config={\"wait_for_completion\": True},\n)",
+      "note": "Translates CrewAI memory saves into Vertex AI Memory Bank memory generation."
+    },
+    {
+      "label": "Search user-scoped memories",
+      "snippet": "retrieved_memories = client.agent_engines.retrieve_memories(\n    name=self.agent_engine_name,\n    scope={\"user_id\": user_id},\n    similarity_search_params={\"search_query\": query, \"top_k\": limit},\n)",
+      "note": "Uses semantic search over memories scoped to a specific user."
+    },
+    {
+      "label": "Attach external memory to a crew",
+      "snippet": "storage = VertexAIMemoryBankStorage(\n    project=PROJECT_ID,\n    location=LOCATION,\n    agent_engine_name=agent_engine.api_resource.name,\n    default_user_id=USER_ID,\n)\nmemory = ExternalMemory(storage=storage)\ncrew = Crew(agents=[agent], tasks=[task], external_memory=memory)",
+      "note": "Connects the custom Memory Bank storage to CrewAI's external memory interface."
+    }
+  ],
+  "when_to_use": "Use this pattern when CrewAI agents need persistent, user-scoped memory across multiple conversations.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "The notebook expects PROJECT_ID from the form input or GOOGLE_CLOUD_PROJECT environment variable.",
+    "CrewAI LLM setup loads service account credentials from SERVICE_ACCOUNT_FILE and requires Vertex AI User permission.",
+    "Default location is us-central1 unless GOOGLE_CLOUD_REGION is set.",
+    "The notebook deletes the Agent Engine at cleanup only when delete_engine is true."
+  ],
+  "best_practices": [
+    "Validate project, location, and Agent Engine name before using custom storage.",
+    "Scope memories by user_id to keep user memory separated.",
+    "Use wait_for_completion when generating memories before retrieval is expected.",
+    "Create a new Vertex AI client per storage operation for async event loop management.",
+    "Delete the Agent Engine resource after the tutorial to avoid ongoing charges."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Agent Engine",
+    "CrewAI",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/agent-engine/memory/get_started_with_memory_bank_crewai.ipynb",
+  "title": "Get started with Vertex AI Memory Bank - CrewAI",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/agent-engine/memory/get_started_with_memory_bank_crewai.ipynb",
+  "slug": "gemini-agent-engine-memory-get-started-with-memory-bank-crewai",
+  "source_sha1": "4302724904e6113dfb460ffe97aa28a5a84661fa",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

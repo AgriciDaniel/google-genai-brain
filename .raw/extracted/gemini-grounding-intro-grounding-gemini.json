@@ -1,0 +1,101 @@
+{
+  "one_liner": "Shows how to ground Gemini 3.5 Flash responses with Search, Enterprise Web Search, Maps, and Vertex AI Search.",
+  "summary": "This notebook teaches grounding in Vertex AI to reduce hallucinations and add citations from runtime sources. It compares ungrounded Gemini responses with responses grounded in Google Search, Enterprise Web Search, Google Maps, and a Vertex AI Search app backed by custom Cymbal Bank documents. It also demonstrates grounded multimodal generation, grounded chat sessions, and citation display from grounding metadata.",
+  "models": [
+    "gemini-3.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Search",
+    "Google Search",
+    "Enterprise Web Search",
+    "Google Maps",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create enterprise GenAI client",
+      "snippet": "from google import genai\n\nclient = genai.Client(\n    enterprise=True,\n    project=PROJECT_ID,\n    location=LOCATION,\n)",
+      "note": "Uses the Google Gen AI SDK against Vertex AI with a project and location."
+    },
+    {
+      "label": "Ground with Google Search",
+      "snippet": "google_search_tool = Tool(google_search=GoogleSearch())\n\nresponse = client.models.generate_content(\n    model=MODEL_ID,\n    contents=PROMPT,\n    config=GenerateContentConfig(tools=[google_search_tool]),\n)",
+      "note": "Adds Google Search as a grounding tool so Gemini answers from current web results."
+    },
+    {
+      "label": "Ground multimodal input",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=[\n        Part.from_uri(file_uri=\"gs://github-repo/generative-ai/gemini/grounding/paris.jpg\", mime_type=\"image/jpeg\"),\n        PROMPT,\n    ],\n    config=GenerateContentConfig(tools=[google_search_tool]),\n)",
+      "note": "Combines an image from Cloud Storage with Search grounding for location-aware answers."
+    },
+    {
+      "label": "Ground with Vertex AI Search",
+      "snippet": "vertex_ai_search_tool = Tool(\n    retrieval=Retrieval(\n        vertex_ai_search=VertexAISearch(engine=VERTEX_AI_SEARCH_ENGINE_NAME)\n    )\n)\n\nresponse = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"What is the company culture like?\",\n    config=GenerateContentConfig(tools=[vertex_ai_search_tool]),\n)",
+      "note": "Retrieves from a Vertex AI Search app before Gemini answers from private documents."
+    },
+    {
+      "label": "Ground chat sessions",
+      "snippet": "chat = client.chats.create(\n    model=MODEL_ID,\n    config=GenerateContentConfig(tools=[Tool(google_search=GoogleSearch())]),\n)\nresponse = chat.send_message(PROMPT)\nresponse = chat.send_message(PROMPT_FOLLOWUP)",
+      "note": "Keeps grounding enabled across a multi-turn Gemini chat."
+    },
+    {
+      "label": "Render grounding citations",
+      "snippet": "candidate = response.candidates[0] if response.candidates else None\nmetadata = getattr(candidate, \"grounding_metadata\", None)\nfor support in metadata.grounding_supports or []:\n    parts.append(\" \" + \"\".join(f\"[{i + 1}]\" for i in support.grounding_chunk_indices))",
+      "note": "Reads grounding metadata to show citations, chunks, queries, and source links."
+    }
+  ],
+  "when_to_use": "Use this pattern when Gemini must answer with current web, map, or private enterprise-search context and show grounding sources.",
+  "gotchas": [
+    "Project billing must be enabled and Vertex AI plus Vertex AI Search APIs must be enabled.",
+    "Local execution requires the Cloud SDK; Colab requires explicit authentication.",
+    "LOCATION defaults to global, and Enterprise Web Search is available in US and EU multi-regions.",
+    "Google Search grounding in production requires a Google Search entry point.",
+    "Enterprise Web Search is positioned for regulated industries because it avoids customer query logging and supports VPC SC and in-region ML processing.",
+    "The Vertex AI Search data store must be in the same project used for Gemini.",
+    "A Vertex AI Search data store and a search app are both required; using only a data store can return errors.",
+    "Data ingestion must finish before Vertex AI Search grounding returns useful results."
+  ],
+  "best_practices": [
+    "Compare ungrounded and grounded responses to show the effect of grounding.",
+    "Use grounding metadata to display citations, grounding chunks, search queries, and retrieval queries.",
+    "Use Enterprise Web Search for web grounding when compliance requirements make Google Search logging unsuitable.",
+    "Use Vertex AI Search for internal documents that are not available on the public internet.",
+    "Delete projects, data stores, and disable APIs after the tutorial to avoid charges."
+  ],
+  "concepts": [
+    "RAG & Grounding",
+    "Vertex AI Search",
+    "Gemini Capabilities"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vertex AI Search",
+    "Grounding",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "finance",
+  "rel_path": "gemini/grounding/intro-grounding-gemini.ipynb",
+  "title": "Intro to Grounding with Gemini in Vertex AI",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/grounding/intro-grounding-gemini.ipynb",
+  "slug": "gemini-grounding-intro-grounding-gemini",
+  "source_sha1": "e9f45e5cc53471eae94ec92b95a6e8d1dfe313ac",
+  "signals": [
+    "agent",
+    "bigquery",
+    "discoveryengine",
+    "gemini",
+    "google.genai",
+    "grounding",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

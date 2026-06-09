@@ -1,0 +1,106 @@
+{
+  "one_liner": "Deploys a Reddit MCP tool agent to Vertex AI Agent Engine with custom install scripts.",
+  "summary": "This notebook teaches how to build a Reddit assistant agent with ADK, connect it to an MCP server over stdio, and test it locally with an ADK Runner. It then packages the agent as a ModuleAgent, uses a custom installation script to install mcp-reddit during the Agent Engine build, deploys it with agent_engines.create, tests the remote app with the same chat loop, and cleans up the Agent Engine and Cloud Storage bucket.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Agent Engine",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform[agent_engines,adk]",
+    "google-adk",
+    "google-genai",
+    "vertexai",
+    "aiofiles"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Vertex AI setup",
+      "snippet": "PROJECT_ID = os.environ.get('GOOGLE_CLOUD_PROJECT')\nLOCATION = os.environ.get('GOOGLE_CLOUD_REGION', 'us-central1')\nBUCKET_URI = f'gs://{BUCKET_NAME}'\n! gsutil mb -l {LOCATION} -p {PROJECT_ID} {BUCKET_URI}\nos.environ['GOOGLE_GENAI_USE_VERTEXAI'] = 'TRUE'\nos.environ['GOOGLE_CLOUD_PROJECT'] = PROJECT_ID\nos.environ['GOOGLE_CLOUD_LOCATION'] = LOCATION\nvertexai.init(project=PROJECT_ID, location=LOCATION, staging_bucket=BUCKET_URI)",
+      "note": "Sets the project, region, staging bucket, and ADK Vertex AI mode before building or deploying the agent."
+    },
+    {
+      "label": "Custom MCP installer",
+      "snippet": "install_local_mcp_file = '''#!/bin/bash\nset -e\napt-get update\napt-get install -y curl\ncurl -LsSf https://astral.sh/uv/install.sh | sh\nexport PATH=\"$HOME/.local/bin:$PATH\"\nuv pip install \"git+https://github.com/adhikasp/mcp-reddit.git\" --system\n'''\nwith open('installation_scripts/install_local_mcp.sh', 'w') as f:\n    f.write(install_local_mcp_file)",
+      "note": "Creates the shell script that installs uv and the mcp-reddit server for local and Agent Engine runtime use."
+    },
+    {
+      "label": "ADK MCP agent",
+      "snippet": "root_agent = LlmAgent(\n    model='gemini-2.5-flash',\n    name='reddit_assistant_agent',\n    instruction='Help the user fetch reddit info.',\n    tools=[MCPToolset(\n        connection_params=StdioConnectionParams(\n            server_params=StdioServerParameters(command='mcp-reddit')),\n        errlog=errlog,\n    )],\n)",
+      "note": "Connects the Gemini-backed ADK agent to the MCP Reddit server through stdio."
+    },
+    {
+      "label": "Local ADK test",
+      "snippet": "session_service = InMemorySessionService()\nsession = await session_service.create_session(app_name='MyRunnerApp', user_id=user_id)\nerrlog = await aiofiles.open('error.log', 'w+')\nroot_agent = create_agent(errlog)\nrunner = Runner(agent=root_agent, app_name='MyRunnerApp', session_service=session_service)\nchat_loop(runner, user_id, session.id)\nawait errlog.close()",
+      "note": "Uses in-memory sessions and an async error log file to test the MCP-backed agent before deployment."
+    },
+    {
+      "label": "ModuleAgent deployment",
+      "snippet": "remote_app = agent_engines.create(\n    display_name='reddit_assistant_agent',\n    agent_engine=agent_engines.ModuleAgent(module_name='root_agent', agent_name='agent_app'),\n    requirements=['google-cloud-aiplatform[agent_engines,adk]>=1.101.0'],\n    extra_packages=['root_agent.py', 'installation_scripts/install_local_mcp.sh'],\n    env_vars={'PROJECT_ID': PROJECT_ID, 'LOCATION': LOCATION,\n              'REDDIT_CLIENT_ID': REDDIT_CLIENT_ID},\n    build_options={'installation': ['installation_scripts/install_local_mcp.sh']},\n)",
+      "note": "Packages the module, dependencies, credentials, and installer so Agent Engine can build and host the MCP-enabled app."
+    },
+    {
+      "label": "Unified chat loop",
+      "snippet": "if isinstance(app, (AdkApp, AgentEngine)):\n    session = app.create_session(user_id=user_id)\n    query_fn = lambda msg: app.stream_query(user_id=user_id, session_id=session_id, message=msg)\nelif isinstance(app, Runner):\n    query_fn = lambda msg: app.run(\n        user_id=user_id,\n        session_id=session_id,\n        new_message=types.Content(role='user', parts=[types.Part(text=msg)]),\n    )",
+      "note": "Lets the same interactive test harness work against local Runner instances and remote Agent Engine apps."
+    }
+  ],
+  "when_to_use": "Use this pattern when an ADK agent needs an MCP server or other nonstandard runtime dependency installed during Vertex AI Agent Engine deployment.",
+  "gotchas": [
+    "The notebook says to restart the Colab or notebook kernel after installing google-cloud-aiplatform[agent_engines,adk] and aiofiles.",
+    "Vertex AI API must be enabled, and PROJECT_ID, LOCATION, and a Cloud Storage staging bucket must be configured before initialization.",
+    "Colab authentication uses google.colab.auth.authenticate_user only when running in Colab.",
+    "Reddit access needs a client ID, client secret, and refresh token; the notebook warns not to hardcode secrets.",
+    "The Colab fileno error is handled by redirecting the MCP tool error stream to an aiofiles async file handle.",
+    "Since ADK 1.0.0, MCPToolset has non-pickleable state, so deployment uses a separate root_agent.py and ModuleAgent.",
+    "The custom installer must be included in extra_packages and referenced under build_options.installation.",
+    "The notebook deletes the Agent Engine and Cloud Storage bucket to avoid ongoing charges."
+  ],
+  "best_practices": [
+    "Test the agent locally with InMemorySessionService and Runner before deploying to Agent Engine.",
+    "Use environment variables for Google Cloud settings and Reddit credentials.",
+    "Use one chat_loop abstraction for local Runner and remote AgentEngine or AdkApp testing.",
+    "Close the aiofiles error log in a finally block after local testing.",
+    "Wrap the deployed ADK app in root_agent.py and reference it with ModuleAgent when MCPToolset is used.",
+    "Register session and streaming operations on the ModuleAgent for remote interaction.",
+    "Clean up the deployed Agent Engine and Cloud Storage bucket after the tutorial."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Function Calling & Tools"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vertex AI SDK",
+    "Agent Development Kit",
+    "Agent Engine",
+    "Model Context Protocol",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "social media",
+  "rel_path": "agents/agent_engine/tutorial_mcp_on_agent_engine.ipynb",
+  "title": "MCP on Vertex AI Agent Engine with custom installation scripts",
+  "area": "agents",
+  "area_label": "Agents & ADK",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/agents/agent_engine/tutorial_mcp_on_agent_engine.ipynb",
+  "slug": "agents-agent-engine-tutorial-mcp-on-agent-engine",
+  "source_sha1": "983444b26d3477324a81df9ccc39fff426d94868",
+  "signals": [
+    "adk",
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.adk",
+    "google.genai",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

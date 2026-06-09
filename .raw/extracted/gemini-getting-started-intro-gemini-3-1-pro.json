@@ -1,0 +1,111 @@
+{
+  "one_liner": "Quickstart for Gemini 3.1 Pro on Vertex AI with Google Gen AI SDK API features.",
+  "summary": "This notebook teaches how to authenticate to Vertex AI, create a Google Gen AI SDK client, and call the Gemini 3.1 Pro preview model. It demonstrates generation, streaming, thinking levels, media resolution, thought summaries, chat, safety settings, async requests, multimodal inputs, structured output, grounding, code execution, URL context, function calling, and token counting.",
+  "models": [
+    "gemini-3.1-pro-preview"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage",
+    "Google Search"
+  ],
+  "sdks": [
+    "google-genai",
+    "pydantic"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Vertex AI client",
+      "snippet": "PROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = \"global\"\nclient = genai.Client(\n    enterprise=True,\n    project=PROJECT_ID,\n    location=LOCATION,\n)",
+      "note": "Initializes Google Gen AI SDK access through a Google Cloud project on Vertex AI."
+    },
+    {
+      "label": "Thinking level",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"How does AI work?\",\n    config=types.GenerateContentConfig(\n        thinking_config=types.ThinkingConfig(\n            thinking_level=types.ThinkingLevel.LOW\n        )\n    ),\n)",
+      "note": "Uses low thinking level for faster, lower-latency responses when deep reasoning is not required."
+    },
+    {
+      "label": "Per-part media resolution",
+      "snippet": "types.Part(\n    file_data=types.FileData(\n        file_uri=\"gs://cloud-samples-data/generative-ai/image/a-man-and-a-dog.png\",\n        mime_type=\"image/jpeg\",\n    ),\n    media_resolution=types.PartMediaResolution(\n        level=types.PartMediaResolutionLevel.MEDIA_RESOLUTION_HIGH\n    ),\n)",
+      "note": "Controls token and latency trade-offs for individual image or video inputs."
+    },
+    {
+      "label": "Manual function calling history",
+      "snippet": "history = [\n    types.Content(role=\"user\", parts=[types.Part(text=prompt)]),\n    response.candidates[0].content,\n    types.Content(\n        role=\"tool\",\n        parts=[types.Part.from_function_response(\n            name=function_call.name,\n            response=function_response_data,\n        )],\n    ),\n]",
+      "note": "Preserves the model response content so thought signatures remain attached across turns."
+    },
+    {
+      "label": "Streaming function arguments",
+      "snippet": "for chunk in client.models.generate_content_stream(\n    model=MODEL_ID,\n    contents=\"What's the weather in London and New York?\",\n    config=types.GenerateContentConfig(\n        tools=[get_weather_tool],\n        tool_config=types.ToolConfig(\n            function_calling_config=types.FunctionCallingConfig(\n                stream_function_call_arguments=True,\n            )\n        ),\n    ),\n):\n    function_call = chunk.function_calls[0]",
+      "note": "Enables partial function call argument streaming during tool use."
+    },
+    {
+      "label": "Structured output",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"Give me information for the United States.\",\n    config=types.GenerateContentConfig(\n        response_mime_type=\"application/json\",\n        response_schema=CountryInfo,\n    ),\n)\nprint(response.parsed)",
+      "note": "Constrains responses to JSON using a Pydantic schema and reads the parsed object."
+    },
+    {
+      "label": "Grounded search tool",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"Where will the next FIFA World Cup be held?\",\n    config=types.GenerateContentConfig(\n        tools=[types.Tool(google_search=types.GoogleSearch())],\n    ),\n)",
+      "note": "Uses Google Search as a tool so responses can include grounding metadata and citations."
+    }
+  ],
+  "when_to_use": "Use this pattern to evaluate Gemini 3.1 Pro features on Vertex AI before building chat, tool-use, multimodal, or grounded generation workflows.",
+  "gotchas": [
+    "Enable the Vertex AI API before using the Google Cloud project flow.",
+    "Colab users must run auth.authenticate_user().",
+    "The notebook uses LOCATION = \"global\".",
+    "If thinking_level is omitted, Gemini 3.1 Pro defaults to high.",
+    "A thinking token budget of 0 returns an error.",
+    "Do not send thinking_level and legacy thinking_budget in the same request; it returns a 400 error.",
+    "Thinking cannot be turned off for Gemini 3.1 Pro.",
+    "Media resolution increases token usage and latency; long videos or documents may need low resolution.",
+    "Raw API clients must return thought_signature in the exact part where it was received or function calling can return a 400 error.",
+    "For Gemini 3, the notebook recommends keeping temperature at its default value of 1.0.",
+    "A blocked safety response can have response.text as None and finish_reason as SAFETY."
+  ],
+  "best_practices": [
+    "Use Google Gen AI SDK chat history or append the full model response so thought signatures are handled automatically.",
+    "Set thinking_level to low for simple instruction following or chat when lower latency is desired.",
+    "Use high thinking level for non-trivial reasoning tasks such as concurrency-safe code generation.",
+    "Set media_resolution per media part when different images or videos need different detail levels.",
+    "Lower media resolution for very long inputs to manage token count.",
+    "Use safety_settings for harmful content categories and inspect finish_reason and safety_ratings.",
+    "Use response_mime_type=\"application/json\" with response_schema for structured output.",
+    "Use from_uri for Cloud Storage, web, YouTube, PDF, audio, and HTML inputs, and from_bytes for local files.",
+    "Use Google Search grounding metadata to print citations and sources.",
+    "Use count_tokens and compute_tokens to inspect token usage."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Gemini Capabilities",
+    "Function Calling & Tools"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Cloud Storage",
+    "Gemini",
+    "Function Calling",
+    "Grounding"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/getting-started/intro_gemini_3_1_pro.ipynb",
+  "title": "Intro to Gemini 3.1 Pro",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/getting-started/intro_gemini_3_1_pro.ipynb",
+  "slug": "gemini-getting-started-intro-gemini-3-1-pro",
+  "source_sha1": "4f9aee8ed59954969d0954b73a3839fa9970a93e",
+  "signals": [
+    "agent",
+    "bigquery",
+    "function_call",
+    "gemini",
+    "google.genai",
+    "grounding",
+    "rag",
+    "tool"
+  ]
+}

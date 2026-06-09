@@ -1,0 +1,75 @@
+{
+  "one_liner": "Generates 30-second 48 kHz WAV music clips from text prompts with Lyria 2 on Vertex AI.",
+  "summary": "This notebook teaches how to call Google's Lyria 2 music generation model through a Vertex AI prediction endpoint. It authenticates with Application Default Credentials, builds a REST request with prompts and parameters, decodes base64 WAV output, and plays generated audio in the notebook. The examples demonstrate genre, mood, tempo, instrumentation, negative prompts, sample counts, and seed-based deterministic generation.",
+  "models": [
+    "lyria-002"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Agent Platform API"
+  ],
+  "sdks": [
+    "google.auth",
+    "requests",
+    "IPython.display"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Authenticated REST call",
+      "snippet": "creds, project = google.auth.default()\nauth_req = google.auth.transport.requests.Request()\ncreds.refresh(auth_req)\nheaders = {\n    \"Authorization\": f\"Bearer {creds.token}\",\n    \"Content-Type\": \"application/json\",\n}\nresponse = requests.post(api_endpoint, headers=headers, json=data)\nresponse.raise_for_status()",
+      "note": "Shows how the notebook obtains an access token and calls the prediction endpoint directly."
+    },
+    {
+      "label": "Lyria predict endpoint",
+      "snippet": "music_model = (\n    f\"https://us-central1-aiplatform.googleapis.com/v1/\"\n    f\"projects/{PROJECT_ID}/locations/us-central1/\"\n    \"publishers/google/models/lyria-002:predict\"\n)",
+      "note": "Defines the regional Vertex AI endpoint for the Lyria 2 model."
+    },
+    {
+      "label": "Music generation request",
+      "snippet": "req = {\"instances\": [request], \"parameters\": {}}\nresp = send_request_to_google_api(music_model, req)\nreturn resp[\"predictions\"]",
+      "note": "Wraps prompt settings into the predict request shape expected by the model."
+    },
+    {
+      "label": "Decode and play audio",
+      "snippet": "bytes_b64 = dict(pred)[\"bytesBase64Encoded\"]\ndecoded_audio_data = base64.b64decode(bytes_b64)\naudio = Audio(decoded_audio_data, rate=48000, autoplay=False)\ndisplay(audio)",
+      "note": "Converts model output from base64 into playable 48 kHz audio in the notebook."
+    }
+  ],
+  "when_to_use": "Use this pattern when generating short music clips from text prompts with Lyria 2 through Vertex AI REST predictions.",
+  "gotchas": [
+    "Requires an existing Google Cloud project.",
+    "The Agent Platform API must be enabled through aiplatform.googleapis.com.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "The endpoint is hard-coded to us-central1.",
+    "seed and sample_count cannot be set in the same request.",
+    "Generated clips are described as 30 second WAV audio at a 48 kHz sample rate."
+  ],
+  "best_practices": [
+    "Use detailed prompts describing style, mood, tempo, rhythm, and instrumentation.",
+    "Use negative_prompt to specify audio qualities to exclude.",
+    "Use seed for deterministic generation when not using sample_count.",
+    "Decode bytesBase64Encoded output before playing the audio.",
+    "Rely on response.raise_for_status() to surface failed API calls."
+  ],
+  "concepts": [
+    "Audio & Speech"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Lyria"
+  ],
+  "difficulty": "intro",
+  "domain": "media",
+  "rel_path": "audio/music/getting-started/lyria2_music_generation.ipynb",
+  "title": "Lyria 2 Music Generation",
+  "area": "audio",
+  "area_label": "Audio",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/audio/music/getting-started/lyria2_music_generation.ipynb",
+  "slug": "audio-music-getting-started-lyria2-music-generation",
+  "source_sha1": "2d70a70a82e7f62cd765e9acdb4a1fddbec83b06",
+  "signals": [
+    "agent",
+    "bigquery",
+    "rag"
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "one_liner": "Shows Gemini multimodal function calling with images, video, audio, PDFs, and chat using Google Gen AI SDK.",
+  "summary": "This notebook teaches how to define function declarations, package them as tools, and send multimodal inputs to Gemini through Vertex AI. It demonstrates image, video, audio, and PDF function-call prediction, then extracts function names and arguments from responses. The image example executes a Wikipedia lookup and returns the tool response to Gemini for a final natural-language answer, while the chat example shows repeated image-based function-call predictions.",
+  "models": [
+    "gemini-3.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Gemini API",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai",
+    "wikipedia"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI client",
+      "snippet": "from google import genai\n\nclient = genai.Client(\n    vertexai=True,\n    project=PROJECT_ID,\n    location=\"global\",\n)",
+      "note": "Connects the Google Gen AI SDK to Vertex AI for Gemini requests."
+    },
+    {
+      "label": "Declare a callable function",
+      "snippet": "get_wildlife_region = FunctionDeclaration(\n    name=\"get_wildlife_region\",\n    description=\"Look up the region where an animal can be found\",\n    parameters={\"type\": \"object\", \"properties\": {\"animal\": {\"type\": \"string\"}}},\n)\nimage_tool = Tool(function_declarations=[get_wildlife_region])",
+      "note": "Defines the schema Gemini must use when predicting function calls."
+    },
+    {
+      "label": "Call Gemini with multimodal input",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=[\n        Part.from_uri(file_uri=\"gs://.../multi-color-bird.jpg\", mime_type=\"image/jpeg\"),\n        \"What is the typical habitat or region where this animal lives?\",\n    ],\n    config=GenerateContentConfig(temperature=0, tools=[image_tool]),\n)",
+      "note": "Shows single-call multimodal function-call prediction from an image and prompt."
+    },
+    {
+      "label": "Extract function call arguments",
+      "snippet": "function_name = response.function_calls[0].name\nfunction_args = dict(response.function_calls[0].args.items())",
+      "note": "Turns Gemini's structured function-call prediction into executable application data."
+    },
+    {
+      "label": "Return tool response to Gemini",
+      "snippet": "Content(\n    role=\"tool\",\n    parts=[Part.from_function_response(\n        name=function_name,\n        response={\"content\": api_response},\n    )],\n)",
+      "note": "Feeds external API results back to Gemini so it can generate a final answer."
+    },
+    {
+      "label": "Create multimodal chat with tools",
+      "snippet": "chat = client.chats.create(\n    model=MODEL_ID,\n    config=GenerateContentConfig(temperature=0, tools=[chat_tool]),\n)\nresponse = chat.send_message([Part.from_uri(file_uri=\"gs://.../baby-fox.jpg\", mime_type=\"image/jpeg\"), prompt])",
+      "note": "Demonstrates tool-enabled chat turns grounded in repeated image inputs."
+    }
+  ],
+  "when_to_use": "Use this pattern when Gemini must inspect media inputs and produce structured function calls for downstream APIs or systems.",
+  "gotchas": [
+    "Requires a Google Cloud project with the Vertex AI API enabled.",
+    "Colab requires explicit auth.authenticate_user(); Vertex AI Workbench does not require that Colab-only step.",
+    "The notebook uses billable Vertex AI components.",
+    "PROJECT_ID must be set directly or via GOOGLE_CLOUD_PROJECT.",
+    "LOCATION is set to global.",
+    "Media files are loaded from gs:// Cloud Storage URIs with explicit MIME types.",
+    "Only the image example executes an external API call and returns the result to Gemini; other examples stop at predicted calls."
+  ],
+  "best_practices": [
+    "Use FunctionDeclaration parameters to constrain predicted function arguments to a JSON schema.",
+    "Group function declarations into Tool objects before passing them to Gemini.",
+    "Set temperature=0 for deterministic function-call prediction examples.",
+    "Use Part.from_uri with the correct MIME type for image, video, audio, and PDF inputs.",
+    "Save the model response content when returning a later tool response with the thought signature.",
+    "Send tool results back as Content(role=\"tool\") with Part.from_function_response."
+  ],
+  "concepts": [
+    "Function Calling & Tools",
+    "Gemini Capabilities"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Cloud Storage",
+    "Function Calling",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/function-calling/multimodal_function_calling.ipynb",
+  "title": "Multimodal Function Calling with the Gemini API & Python SDK",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/function-calling/multimodal_function_calling.ipynb",
+  "slug": "gemini-function-calling-multimodal-function-calling",
+  "source_sha1": "3014c7247c67a1c5bd86090e7f1f37c31cadf08e",
+  "signals": [
+    "bigquery",
+    "function_call",
+    "gemini",
+    "google.genai",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

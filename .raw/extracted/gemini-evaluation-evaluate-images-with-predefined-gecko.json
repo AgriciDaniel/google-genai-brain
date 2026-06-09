@@ -1,0 +1,83 @@
+{
+  "one_liner": "Evaluates text-to-image outputs with Vertex AI predefined Gecko image rubrics.",
+  "summary": "The notebook teaches how to use the Vertex AI evaluation service to run predefined Gecko for image generation evaluation. It builds a pandas dataset of prompts and image responses stored as Cloud Storage URIs, generates Gecko text-to-image rubrics from the prompts, then evaluates the image responses with those rubrics.",
+  "models": [],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "pandas"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI client",
+      "snippet": "from vertexai import Client, types\n\nPROJECT_ID = \"\"\nLOCATION = \"us-central1\"\nclient = Client(project=PROJECT_ID, location=LOCATION)",
+      "note": "Creates the Vertex AI client used for rubric generation and evaluation."
+    },
+    {
+      "label": "Build evaluation dataset",
+      "snippet": "eval_dataset = pd.DataFrame({\n    \"prompt\": prompts,\n    \"response\": responses,\n})",
+      "note": "Pairs each text prompt with a model response containing image file_data."
+    },
+    {
+      "label": "Reference image responses",
+      "snippet": "{\n    \"parts\": [{\n        \"file_data\": {\n            \"mime_type\": \"image/png\",\n            \"file_uri\": \"gs://cloud-samples-data/generative-ai/evaluation/images/coffee.png\",\n        }\n    }],\n    \"role\": \"model\",\n}",
+      "note": "Formats image outputs as model-role responses with Cloud Storage file URIs."
+    },
+    {
+      "label": "Generate Gecko rubrics",
+      "snippet": "data_with_rubrics = client.evals.generate_rubrics(\n    src=eval_dataset,\n    rubric_group_name=\"gecko_image_rubrics\",\n    predefined_spec_name=types.RubricMetric.GECKO_TEXT2IMAGE,\n)",
+      "note": "Uses the predefined Gecko text-to-image spec to generate prompt-specific rubrics."
+    },
+    {
+      "label": "Evaluate with rubrics",
+      "snippet": "eval_result = client.evals.evaluate(\n    dataset=data_with_rubrics,\n    metrics=[types.RubricMetric.GECKO_TEXT2IMAGE],\n)",
+      "note": "Runs the generated rubrics against image responses and returns evaluation results."
+    }
+  ],
+  "when_to_use": "Use this pattern to score generated images against text prompts with prompt-specific Gecko rubrics in Vertex AI.",
+  "gotchas": [
+    "Requires google-cloud-aiplatform[evaluation]>=1.122.0.",
+    "Requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "The notebook sets LOCATION to us-central1.",
+    "The tutorial uses billable Vertex AI components.",
+    "Image responses must be provided in the expected parts/file_data structure with mime_type and file_uri."
+  ],
+  "best_practices": [
+    "Generate rubrics from the user prompts before evaluating responses.",
+    "Use counterexample prompts with the same images to demonstrate high and low quality evaluations.",
+    "Inspect generated questions and validator reliability when analyzing quality.",
+    "Manually add questions when desired for an application.",
+    "Review Vertex AI pricing and estimate costs before running evaluation."
+  ],
+  "concepts": [
+    "Evaluation",
+    "Vision",
+    "Image & Video Generation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Cloud Storage"
+  ],
+  "difficulty": "intermediate",
+  "domain": "media",
+  "rel_path": "gemini/evaluation/evaluate_images_with_predefined_gecko.ipynb",
+  "title": "Evaluate images with predefined Gecko",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/evaluation/evaluate_images_with_predefined_gecko.ipynb",
+  "slug": "gemini-evaluation-evaluate-images-with-predefined-gecko",
+  "source_sha1": "00a8288650ad78df331e58ac8cf2bc599685a108",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "one_liner": "Synthesizes Gemini-TTS speech with Cloud Text-to-Speech and Agent Platform APIs.",
+  "summary": "This notebook teaches how to use Gemini-TTS voices for single-speaker, multi-speaker, and streamed text-to-speech synthesis. It demonstrates setup, authentication, voice and locale selection, prompt-driven style control, expressive tags, dialogue synthesis, safety filter relaxation, and Agent Platform generation. The workflow compares Cloud Text-to-Speech API and Agent Platform API paths and plays or writes generated audio.",
+  "models": [
+    "gemini-3.1-flash-tts-preview",
+    "gemini-2.5-flash-tts"
+  ],
+  "apis": [
+    "Cloud Text-to-Speech API",
+    "Agent Platform API"
+  ],
+  "sdks": [
+    "google-cloud-texttospeech",
+    "google-genai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Text-to-Speech client",
+      "snippet": "API_ENDPOINT = \"texttospeech.googleapis.com\"\nclient = texttospeech.TextToSpeechClient(\n    client_options=ClientOptions(api_endpoint=API_ENDPOINT)\n)",
+      "note": "Creates a Cloud Text-to-Speech client, optionally using a regional endpoint."
+    },
+    {
+      "label": "Prompted single-speaker synthesis",
+      "snippet": "voice = texttospeech.VoiceSelectionParams(\n    name=VOICE, language_code=LANGUAGE_CODE, model_name=MODEL\n)\nresponse = client.synthesize_speech(\n    input=texttospeech.SynthesisInput(text=TEXT, prompt=PROMPT),\n    voice=voice,\n    audio_config=texttospeech.AudioConfig(audio_encoding=texttospeech.AudioEncoding.MP3),\n)",
+      "note": "Shows how prompts steer emotion, tone, pace, and delivery for Gemini-TTS."
+    },
+    {
+      "label": "Multi-speaker dialogue",
+      "snippet": "multi_speaker_voice_config = texttospeech.MultiSpeakerVoiceConfig(\n    speaker_voice_configs=[\n        texttospeech.MultispeakerPrebuiltVoice(speaker_alias=\"Zizu\", speaker_id=\"Fenrir\"),\n        texttospeech.MultispeakerPrebuiltVoice(speaker_alias=\"Gary\", speaker_id=\"Orus\"),\n    ]\n)",
+      "note": "Maps speaker aliases to prebuilt voices for dialogue synthesis."
+    },
+    {
+      "label": "Streaming synthesis",
+      "snippet": "def request_generator():\n    yield config_request\n    yield texttospeech.StreamingSynthesizeRequest(\n        input=texttospeech.StreamingSynthesisInput(text=TEXT, prompt=PROMPT)\n    )\nstreaming_responses = client.streaming_synthesize(request_generator())",
+      "note": "Streams audio chunks back as soon as they are ready for real-time use cases."
+    },
+    {
+      "label": "Agent Platform TTS",
+      "snippet": "client = genai.Client(enterprise=True, project=PROJECT_ID, location=LOCATION)\nresponse = client.models.generate_content(\n    model=\"gemini-2.5-flash-tts\",\n    contents=TEXT,\n    config=types.GenerateContentConfig(speech_config=types.SpeechConfig(...)),\n)",
+      "note": "Uses Google GenAI SDK enterprise mode to synthesize speech through Agent Platform."
+    }
+  ],
+  "when_to_use": "Use this pattern when building prompt-steerable speech synthesis with Gemini-TTS voices, including dialogue or low-latency audio streaming.",
+  "gotchas": [
+    "google-cloud-texttospeech version 2.31.0 or newer is required for Gemini-TTS fields.",
+    "A Google Cloud project is required and the Text-to-Speech API must be enabled.",
+    "The notebook sets ADC quota project and runs application-default login.",
+    "Regional availability should be checked in Gemini-TTS documentation.",
+    "Agent Platform API returns PCM 16-bit 24k audio without WAV headers, so client-side conversion may be needed.",
+    "Cloud Text-to-Speech supports bidirectional streaming, while Agent Platform supports single request and multiple responses.",
+    "relax_safety_filters is only enabled for accounts with monthly invoiced billing.",
+    "ffmpeg installation is handled separately for Linux and macOS."
+  ],
+  "best_practices": [
+    "Choose Cloud Text-to-Speech API when specific output encodings or bidirectional streaming are needed.",
+    "Choose Agent Platform API when already using Gemini-TTS from AI Studio or other Agent Platform models.",
+    "Use natural-language prompts to steer style, accent, pace, tone, and emotional expression.",
+    "Use multi_speaker_voice_config to assign speaker aliases to specific voices.",
+    "Stream audio chunks immediately to the frontend in real-time applications.",
+    "Check available voices, locales, and regional availability in the Gemini-TTS documentation."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Audio & Speech",
+    "Gemini Capabilities"
+  ],
+  "entities": [
+    "Google GenAI SDK",
+    "Chirp",
+    "Gemini"
+  ],
+  "difficulty": "intro",
+  "domain": "",
+  "rel_path": "audio/speech/getting-started/get_started_with_gemini_tts_voices.ipynb",
+  "title": "Get started with Gemini-TTS voices using Text-to-Speech",
+  "area": "audio",
+  "area_label": "Audio",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/audio/speech/getting-started/get_started_with_gemini_tts_voices.ipynb",
+  "slug": "audio-speech-getting-started-get-started-with-gemini-tts-voices",
+  "source_sha1": "0f2ec3a61c31a9c3e9c67052aa3917507879f6f5",
+  "signals": [
+    "agent",
+    "bigquery",
+    "chirp",
+    "gemini",
+    "google.genai",
+    "rag"
+  ]
+}

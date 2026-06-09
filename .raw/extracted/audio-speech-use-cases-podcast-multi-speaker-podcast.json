@@ -1,0 +1,89 @@
+{
+  "one_liner": "Generates a two-speaker podcast from a PDF using Gemini JSON output and Text-to-Speech MP3 synthesis.",
+  "summary": "This notebook teaches how to use Gemini API in Vertex AI to turn PDF content into a structured two-speaker podcast script. It loads a PDF URI, prompts Gemini 2.0 Flash with controlled JSON generation, parses the dialogue array, then uses Text-to-Speech MultiSpeakerMarkup with a studio multi-speaker voice to synthesize an MP3. The workflow includes Colab authentication, Google Cloud project setup, regional Text-to-Speech endpoint selection, and playback in the notebook.",
+  "models": [
+    "gemini-2.0-flash-001"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Text-to-Speech API",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai",
+    "google-cloud-texttospeech"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create Vertex AI Gemini client",
+      "snippet": "from google import genai\n\nclient = genai.Client(\n    enterprise=True,\n    project=PROJECT_ID,\n    location=VERTEXAI_LOCATION,\n)",
+      "note": "Connects the Google GenAI SDK to Vertex AI using the selected project and region."
+    },
+    {
+      "label": "Generate controlled JSON dialogue",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=[prompt, Part.from_uri(file_uri=file_uri, mime_type=\"application/pdf\")],\n    config=GenerateContentConfig(\n        response_mime_type=\"application/json\",\n        response_schema=response_schema,\n    ),\n)",
+      "note": "Uses a PDF input and response schema so Gemini returns parseable dialogue data."
+    },
+    {
+      "label": "Parse dialogue safely",
+      "snippet": "try:\n    generated_json = json.loads(response.text)\n    return generated_json[\"dialogue\"]\nexcept (json.JSONDecodeError, KeyError):\n    return []",
+      "note": "Handles malformed or missing JSON fields before calling speech synthesis."
+    },
+    {
+      "label": "Synthesize multi-speaker audio",
+      "snippet": "multi_speaker_markup = texttospeech.MultiSpeakerMarkup(\n    turns=[texttospeech.MultiSpeakerMarkup.Turn(\n        text=turn[\"line\"], speaker=turn[\"speaker\"]\n    ) for turn in dialogue]\n)",
+      "note": "Maps Gemini dialogue turns into Text-to-Speech multi-speaker markup."
+    },
+    {
+      "label": "Use regional Text-to-Speech endpoint",
+      "snippet": "tts_client = texttospeech.TextToSpeechClient(\n    client_options=ClientOptions(\n        api_endpoint=f\"{TTS_LOCATION}-texttospeech.googleapis.com\"\n    )\n)",
+      "note": "Configures Text-to-Speech for the selected location such as us."
+    }
+  ],
+  "when_to_use": "Use this pattern to convert PDF content into a short multi-speaker audio podcast with structured Gemini output and Text-to-Speech synthesis.",
+  "gotchas": [
+    "Multi-speaker dialogue generation in Text-to-Speech is only available to allowlisted projects.",
+    "Vertex AI API must be enabled for the Google Cloud project.",
+    "Colab requires explicit Google Cloud authentication.",
+    "Application default credentials and quota project are configured with gcloud commands.",
+    "Text-to-Speech availability depends on supported regions and endpoints.",
+    "The sample PDF URI is a Cloud Storage path, and replacement PDFs must be publicly accessible if using a URL.",
+    "The notebook restarts the runtime after installing packages."
+  ],
+  "best_practices": [
+    "Use controlled generation with response_mime_type set to application/json and a response_schema.",
+    "Parse Gemini output with json.loads and handle JSONDecodeError and KeyError.",
+    "Skip audio synthesis when no dialogue is generated.",
+    "Use a regional Text-to-Speech API endpoint based on TTS_LOCATION.",
+    "Keep speaker labels constrained to R and S for MultiSpeakerMarkup turns."
+  ],
+  "concepts": [
+    "Audio & Speech",
+    "Gemini Capabilities",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "media",
+  "rel_path": "audio/speech/use-cases/podcast/multi-speaker-podcast.ipynb",
+  "title": "Create a Multi-Speaker Podcast with Gemini 2.0 & Text-to-Speech",
+  "area": "audio",
+  "area_label": "Audio",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/audio/speech/use-cases/podcast/multi-speaker-podcast.ipynb",
+  "slug": "audio-speech-use-cases-podcast-multi-speaker-podcast",
+  "source_sha1": "974f411c1c49e92bcd50a7dfd9fe4afb493f6039",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.genai",
+    "langgraph",
+    "rag",
+    "vertexai"
+  ]
+}

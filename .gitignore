@@ -1,7 +1,11 @@
-# The repo clone is large and re-cloneable; extracted JSON is regenerable.
+# The repo clone is large and re-cloneable.
 .raw/generative-ai/
-.raw/extracted/
+# Codex extractions + concept distillations ARE tracked (expensive to regenerate,
+# enable deterministic rebuild without codex). Only ignore transient artifacts:
+.raw/text/
 .raw/jobs/
+.raw/demo/
+.raw/verification_input.json
 *.pyc
 __pycache__/
 .DS_Store

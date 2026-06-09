@@ -1,0 +1,93 @@
+{
+  "one_liner": "Ranks Gemini answers with Vertex AI pairwise and pointwise evaluation explanations.",
+  "summary": "This notebook shows how to generate multiple Gemini responses through the Google GenAI SDK on Vertex AI, then choose the best answer using Vertex AI Gen AI Evaluation. It builds pairwise AutoSXS comparisons for question-answering quality, runs pointwise question-answering quality and groundedness metrics on the selected answer, and returns human-readable explanations. The workflow also tracks evaluation runs under a Vertex AI experiment and deletes the experiment during cleanup.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Gemini API in Vertex AI",
+    "Vertex Gen AI Evaluation Service"
+  ],
+  "sdks": [
+    "google-genai",
+    "google-cloud-aiplatform",
+    "vertexai",
+    "pandas",
+    "nest_asyncio",
+    "bigframes"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Generate multiple Gemini candidates",
+      "snippet": "client = genai.Client(vertexai=True, project=PROJECT_ID, location=LOCATION)\nresponses = [\n    candidate.content.parts[0].text\n    for candidate in client.models.generate_content(\n        model=\"gemini-2.5-flash\",\n        contents=prompt_qa,\n        config=types.GenerateContentConfig(\n            temperature=0.4, max_output_tokens=512, candidate_count=3\n        ),\n    ).candidates\n]",
+      "note": "Creates several slightly decorrelated answers in one Gemini call for later ranking."
+    },
+    {
+      "label": "Pairwise evaluation dataset",
+      "snippet": "eval_dataset = pd.DataFrame({\n    \"instruction\": [instructions],\n    \"context\": [context],\n    \"response\": [candidate],\n    \"baseline_model_response\": [baseline],\n})\neval_task = EvalTask(\n    dataset=eval_dataset,\n    metrics=[MetricPromptTemplateExamples.Pairwise.QUESTION_ANSWERING_QUALITY],\n    experiment=experiment_name,\n)",
+      "note": "Formats baseline and candidate responses for AutoSXS-style question-answering quality comparison."
+    },
+    {
+      "label": "Retrieve pairwise choice and explanation",
+      "snippet": "results = eval_task.evaluate(\n    prompt_template=\"{instruction} \\n {context}\",\n    experiment_run_name=\"gemini-qa-pairwise-\" + str(uuid.uuid4()),\n)\nresult = results.metrics_table[[\n    \"pairwise_question_answering_quality/pairwise_choice\",\n    \"pairwise_question_answering_quality/explanation\",\n]].to_dict(\"records\")[0]",
+      "note": "Extracts both the winning side and the human-readable rationale from evaluation results."
+    },
+    {
+      "label": "Pointwise quality and groundedness",
+      "snippet": "eval_task = EvalTask(\n    dataset=eval_dataset,\n    metrics=[\n        MetricPromptTemplateExamples.Pointwise.QUESTION_ANSWERING_QUALITY,\n        MetricPromptTemplateExamples.Pointwise.GROUNDEDNESS,\n    ],\n    experiment=experiment_name,\n)\nresults = eval_task.evaluate(\n    prompt_template=\"{instruction} \\n {context}\",\n    experiment_run_name=\"gemini-qa-pointwise-\" + str(uuid.uuid4()),\n)",
+      "note": "Scores selected answers individually and returns explainable QA quality and groundedness metrics."
+    },
+    {
+      "label": "Rank then explain best response",
+      "snippet": "cmp_f = partial(pairwise_greater, instruction, context, PROJECT_ID, LOCATION, experiment_name)\ncmp_greater = partial(greater, cmp_f)\npairwise_best_response = max(responses, key=functools.cmp_to_key(cmp_greater))\npointwise_metric = pointwise_eval(instruction, context, [pairwise_best_response])",
+      "note": "Combines pairwise selection with pointwise evaluation for a best-answer-plus-metrics workflow."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need to generate several LLM answers and return the best one with evaluation-backed explanations.",
+  "gotchas": [
+    "Requires Google Cloud project ID and Vertex AI location values before running.",
+    "Notebook sets LOCATION to us-central1.",
+    "Colab requires auth.authenticate_user(); Vertex AI Workbench does not require that step.",
+    "Notebook recommends restarting the runtime after installing upgraded packages.",
+    "Uses billable Vertex AI components.",
+    "Evaluation runs are stored under the qa-quality experiment unless cleaned up.",
+    "The demonstrated workflow is text-only, though the overview says it can extend to other modalities when evaluation exists."
+  ],
+  "best_practices": [
+    "Generate multiple candidate responses before ranking for quality.",
+    "Use pairwise evaluation to select the best response among candidates.",
+    "Use pointwise evaluation to report quality and groundedness explanations for the selected response.",
+    "Use a prompt template that includes both instruction and context during evaluation.",
+    "Use unique experiment_run_name values with uuid.uuid4().",
+    "Clean up the Vertex AI experiment when finished."
+  ],
+  "concepts": [
+    "Evaluation",
+    "Gemini Capabilities"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vertex AI SDK",
+    "Gen AI Evaluation Service",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/evaluation/evaltask_approach/enhancing_quality_and_explainability_with_eval.ipynb",
+  "title": "Enhancing quality and explainability with Vertex AI Evaluation",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/evaluation/evaltask_approach/enhancing_quality_and_explainability_with_eval.ipynb",
+  "slug": "gemini-evaluation-evaltask-approach-enhancing-quality-and-explainability-with-eval",
+  "source_sha1": "6136334d33526f1b85fe4e68b103479927133be0",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "google.genai",
+    "tool",
+    "vertexai"
+  ]
+}

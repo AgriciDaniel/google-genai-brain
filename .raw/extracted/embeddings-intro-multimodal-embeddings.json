@@ -1,0 +1,122 @@
+{
+  "one_liner": "Generates Gemini multimodal embeddings and applies them to search, similarity, PDFs, and RAG.",
+  "summary": "This notebook teaches how to use Gemini Embedding 2 through the Google GenAI SDK to embed text, images, audio, video, and PDFs. It demonstrates batch text embedding, dimensionality truncation, multimodal aggregation, cosine or dot-product similarity, product and video search, PDF similarity analysis, and task-specific retrieval embeddings for a simple RAG flow. It finishes by retrieving the best matching document passage and using Gemini to generate an answer grounded in that passage.",
+  "models": [
+    "gemini-embedding-2",
+    "gemini-3.5-flash"
+  ],
+  "apis": [
+    "Agent Platform API",
+    "Multimodal Embeddings API",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai",
+    "numpy",
+    "pandas",
+    "seaborn",
+    "scikit-learn",
+    "pymupdf",
+    "matplotlib",
+    "IPython"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create enterprise client",
+      "snippet": "from google import genai\n\nclient = genai.Client(\n    enterprise=True,\n    project=PROJECT_ID,\n    location=\"global\",\n)",
+      "note": "Configures the Google GenAI SDK client for Agent Platform with a project and location."
+    },
+    {
+      "label": "Batch text embeddings",
+      "snippet": "response = client.models.embed_content(\n    model=\"gemini-embedding-2\",\n    contents=[\n        \"How do I get a driver's license?\",\n        \"How do I renew my driver's license?\",\n    ],\n)\nembeddings = [e.values for e in response.embeddings]",
+      "note": "Embeds multiple text prompts in one API call for efficiency."
+    },
+    {
+      "label": "Truncate embedding dimensionality",
+      "snippet": "response = client.models.embed_content(\n    model=\"gemini-embedding-2\",\n    contents=[\"Hello world\"],\n    config=EmbedContentConfig(output_dimensionality=768),\n)",
+      "note": "Uses output_dimensionality to reduce vector size from the 3072-dimensional default."
+    },
+    {
+      "label": "Embed local image bytes",
+      "snippet": "with open(\"cookies.png\", \"rb\") as f:\n    image_bytes = f.read()\n\nresponse = client.models.embed_content(\n    model=MODEL_ID,\n    contents=[Part.from_bytes(data=image_bytes, mime_type=\"image/png\")],\n)",
+      "note": "Shows how to send image bytes with an explicit MIME type."
+    },
+    {
+      "label": "Aggregate text and image",
+      "snippet": "response = client.models.embed_content(\n    model=MODEL_ID,\n    contents=[Content(parts=[\n        Part(text=\"An image of cookies\"),\n        Part.from_bytes(data=image_bytes, mime_type=\"image/png\"),\n    ])],\n)",
+      "note": "A single Content object with multiple parts produces one aggregated embedding."
+    },
+    {
+      "label": "Embed media from URI",
+      "snippet": "response = client.models.embed_content(\n    model=MODEL_ID,\n    contents=[Part.from_uri(\n        file_uri=AUDIO_URL,\n        mime_type=\"audio/wav\",\n    )],\n)",
+      "note": "Embeds Cloud Storage-hosted audio or video by URI instead of local bytes."
+    },
+    {
+      "label": "Truncate and embed PDF",
+      "snippet": "def truncate_pdf_bytes(file_path, max_pages=6):\n    with pymupdf.open(file_path) as doc:\n        if doc.page_count <= max_pages:\n            return doc.tobytes()\n        doc.select(range(max_pages))\n        return doc.tobytes(garbage=3, deflate=True)\n\npdf_bytes = truncate_pdf_bytes(\"sample.pdf\")",
+      "note": "Handles the notebook's six-page PDF limit before embedding a document."
+    },
+    {
+      "label": "Vector search with dot product",
+      "snippet": "embeddings_matrix = np.stack(df[\"image_embeddings\"].values)\ndf[\"score\"] = embeddings_matrix @ query_emb\ntop_results = df.nlargest(top_n, \"score\")",
+      "note": "Ranks precomputed embeddings against a query embedding using vectorized dot product."
+    },
+    {
+      "label": "Task-specific RAG embeddings",
+      "snippet": "doc_emb = client.models.embed_content(\n    model=MODEL_ID,\n    contents=doc,\n    config=EmbedContentConfig(task_type=\"RETRIEVAL_DOCUMENT\"),\n)\nquery_emb = client.models.embed_content(\n    model=MODEL_ID,\n    contents=query,\n    config=EmbedContentConfig(task_type=\"RETRIEVAL_QUERY\"),\n)",
+      "note": "Uses retrieval-specific task types for document and query embeddings in a RAG workflow."
+    }
+  ],
+  "when_to_use": "Use this pattern when building semantic search, multimodal similarity, or RAG over text, images, audio, video, and PDFs with Gemini embeddings.",
+  "gotchas": [
+    "Google Colab requires google.colab.auth.authenticate_user().",
+    "A Google Cloud project is required and the Agent Platform API must be enabled.",
+    "The client is initialized with location set to global.",
+    "Default embedding size is 3072 dimensions unless output_dimensionality is specified.",
+    "Text supports up to 8192 tokens.",
+    "Image requests allow a maximum of 6 PNG or JPEG images.",
+    "PDF embedding supports a maximum of 6 pages, so longer PDFs must be truncated.",
+    "Audio is limited to 80 seconds and MP3 or WAV formats.",
+    "Video is limited to 128 seconds and MP4 or MOV formats.",
+    "The video example parses embedding strings with eval.",
+    "Query embeddings must use a dimensionality compatible with the precomputed embeddings being searched."
+  ],
+  "best_practices": [
+    "Embed multiple text prompts in one API call for efficiency.",
+    "Use output_dimensionality to reduce storage cost and improve search speed when lower dimensions are acceptable.",
+    "Choose input structure deliberately: one Content object aggregates parts into one embedding, while multiple contents return separate embeddings.",
+    "Create post-level multimodal representations by aggregating separate embeddings, for example by averaging.",
+    "Truncate PDFs before embedding when they exceed the six-page limit.",
+    "Use vectorized dot product or cosine similarity for efficient ranking and similarity analysis.",
+    "Use RETRIEVAL_QUERY and RETRIEVAL_DOCUMENT task types for search and RAG systems.",
+    "In the generation prompt, instruct the model to answer only from the retrieved source text."
+  ],
+  "concepts": [
+    "Embeddings & Vector Search",
+    "RAG & Grounding",
+    "Gemini Capabilities"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "embeddings/intro_multimodal_embeddings.ipynb",
+  "title": "Introduction to Gemini Multimodal Embeddings",
+  "area": "embeddings",
+  "area_label": "Embeddings & Vector Search",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/embeddings/intro_multimodal_embeddings.ipynb",
+  "slug": "embeddings-intro-multimodal-embeddings",
+  "source_sha1": "6996c57e675e03e4e474d76af411e8702b3d14b8",
+  "signals": [
+    "agent",
+    "bigquery",
+    "embedding",
+    "gemini",
+    "google.genai",
+    "rag"
+  ]
+}

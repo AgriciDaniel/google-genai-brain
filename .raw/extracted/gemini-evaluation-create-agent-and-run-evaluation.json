@@ -1,0 +1,100 @@
+{
+  "one_liner": "Creates, deploys, runs, and evaluates an ecommerce ADK agent on Vertex AI Agent Engine.",
+  "summary": "This notebook teaches how to define a simple ecommerce Agent Development Kit agent with tool functions, deploy it to Agent Engine, and run inference on a prompt dataset. It then demonstrates Gen AI Agent Evaluation using both a persisted Evaluation Management Service run and an optional local evaluation flow.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Agent Engine",
+    "Cloud Storage",
+    "Gen AI Eval SDK"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "google-adk",
+    "google-genai",
+    "vertexai",
+    "pandas",
+    "google-cloud-storage"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Configure Vertex AI and GenAI client",
+      "snippet": "vertexai.init(project=PROJECT_ID, location=LOCATION)\nclient = Client(\n    project=PROJECT_ID,\n    location=LOCATION,\n    http_options=genai_types.HttpOptions(api_version=\"v1beta1\"),\n)",
+      "note": "Initializes Vertex AI and a Gen AI client for Agent Engine and evaluation APIs."
+    },
+    {
+      "label": "Define ADK agent with tools",
+      "snippet": "ecommerce_agent = Agent(\n    model=\"gemini-2.5-flash\",\n    name=\"ecommerce_agent\",\n    instruction=\"You are an ecommerce expert\",\n    tools=[search_products, get_product_details, add_to_cart],\n)",
+      "note": "Combines a Gemini model, developer instruction, and Python tool functions into an ADK agent."
+    },
+    {
+      "label": "Deploy to Agent Engine",
+      "snippet": "app = vertexai.agent_engines.AdkApp(agent=ecommerce_agent)\nagent_engine = client.agent_engines.create(\n    agent=app,\n    config={\"staging_bucket\": STAGING_BUCKET,\n            \"requirements\": [\"google-cloud-aiplatform[adk,agent_engines]\"]},\n)",
+      "note": "Packages the ADK app and deploys it with a staging bucket and runtime requirements."
+    },
+    {
+      "label": "Run inference for evaluation data",
+      "snippet": "agent_dataset_with_inference = client.evals.run_inference(\n    agent=agent_engine_resource_name,\n    src=ecommerce_dataset,\n)",
+      "note": "Adds real agent responses and intermediate events to the evaluation dataset."
+    },
+    {
+      "label": "Create persisted evaluation run",
+      "snippet": "evaluation_run = client.evals.create_evaluation_run(\n    dataset=agent_dataset_with_inference,\n    agent_info=ecommerce_agent_info,\n    metrics=[types.RubricMetric.FINAL_RESPONSE_QUALITY,\n             types.RubricMetric.TOOL_USE_QUALITY],\n    dest=GCS_DEST,\n)",
+      "note": "Runs managed Gen AI Agent Evaluation and persists results for later access."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need to evaluate a deployed ADK agent with rubric metrics and inspect response quality, tool use, hallucination, and safety.",
+  "gotchas": [
+    "Vertex AI API must be enabled for the project.",
+    "PROJECT_ID, LOCATION, and GCS_DEST must be provided or set through environment variables.",
+    "A Cloud Storage bucket is required for staging and persisted evaluation output.",
+    "Agent Engine deployment may take up to 10 minutes.",
+    "The notebook uses v1beta1 HTTP options for the Gen AI client.",
+    "Session inputs are required for traces."
+  ],
+  "best_practices": [
+    "Create a small agent-specific evaluation dataset before running evaluation.",
+    "Run inference first so the dataset contains response and intermediate_events columns.",
+    "Use AgentInfo.load_from_agent with the agent definition and deployed resource name.",
+    "Persist managed evaluation results to Cloud Storage when results need to be retrieved later.",
+    "Poll evaluation runs until they reach SUCCEEDED, FAILED, or CANCELLED before displaying final results."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Evaluation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vertex AI SDK",
+    "Agent Development Kit",
+    "Agent Engine",
+    "Cloud Storage",
+    "Gemini",
+    "Gen AI Evaluation Service"
+  ],
+  "difficulty": "intermediate",
+  "domain": "retail",
+  "rel_path": "gemini/evaluation/create_agent_and_run_evaluation.ipynb",
+  "title": "Create & Deploy Agent and Run Gen AI Agent Evaluation",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/evaluation/create_agent_and_run_evaluation.ipynb",
+  "slug": "gemini-evaluation-create-agent-and-run-evaluation",
+  "source_sha1": "28bb125fb37123cfa14c98c421c34c1e1dd0c492",
+  "signals": [
+    "adk",
+    "agent",
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "google.adk",
+    "google.genai",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

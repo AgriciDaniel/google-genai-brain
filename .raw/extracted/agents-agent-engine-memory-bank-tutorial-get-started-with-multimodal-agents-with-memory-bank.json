@@ -1,0 +1,101 @@
+{
+  "one_liner": "Builds and deploys a multimodal ADK trip planner using Vertex AI Agent Engine Memory Bank.",
+  "summary": "The notebook teaches how to configure Vertex AI Agent Engine Memory Bank with managed and custom travel topics, then generate memories from audio, image, and video inputs. It builds an ADK LlmAgent with a memory preload tool and a custom trip budget FunctionTool, tests memory recall across sessions, and deploys the agent to Vertex AI Agent Engine. It also demonstrates explicit session consolidation into Memory Bank for both local and deployed agent flows.",
+  "models": [
+    "gemini-embedding-001",
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Agent Engine",
+    "Vertex AI Memory Bank",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "google-adk",
+    "google-genai",
+    "vertexai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Memory Bank configuration",
+      "snippet": "memory_bank_config = {\n    \"customization_configs\": [{\"memory_topics\": travel_topics}],\n    \"similarity_search_config\": {\"embedding_model\": f\"projects/{PROJECT_ID}/locations/{LOCATION}/publishers/google/models/gemini-embedding-001\"},\n    \"generation_config\": {\"model\": f\"projects/{PROJECT_ID}/locations/{LOCATION}/publishers/google/models/gemini-2.5-flash\"},\n}",
+      "note": "Defines custom memory topics plus embedding and generation models for Memory Bank."
+    },
+    {
+      "label": "Generate multimodal memories",
+      "snippet": "response = self.client.agent_engines.memories.generate(\n    name=self.agent_engine_name,\n    direct_contents_source={\"events\": events},\n    scope={\"user_id\": user_id},\n    config={\"wait_for_completion\": True},\n)",
+      "note": "Sends text plus file_data events to Memory Bank and scopes extracted memories to a user."
+    },
+    {
+      "label": "ADK agent with memory and tool",
+      "snippet": "trip_planner_agent = LlmAgent(\n    model=\"gemini-2.5-flash\",\n    name=\"TripPlanner\",\n    instruction=instruction,\n    tools=[tools.preload_memory_tool.PreloadMemoryTool(), budget_tool],\n)",
+      "note": "Combines automatic memory retrieval with a custom FunctionTool for trip budget estimates."
+    },
+    {
+      "label": "Persist session to Memory Bank",
+      "snippet": "final_session_state = await session_service.get_session(\n    app_name=APP_NAME, user_id=USER_ID, session_id=session.id\n)\nawait memory_bank_service.add_session_to_memory(final_session_state)",
+      "note": "Consolidates a multimodal conversation into long-term Memory Bank storage."
+    },
+    {
+      "label": "Deploy ADK agent",
+      "snippet": "remote_mm_adk_agent = client.agent_engines.create(\n    agent=trip_planner_agent,\n    config={\n        \"context_spec\": {\"memory_bank_config\": memory_bank_config},\n        \"requirements\": requirements,\n        \"staging_bucket\": BUCKET_URI,\n    },\n)",
+      "note": "Packages the local ADK agent and deploys it as a Vertex AI Agent Engine endpoint."
+    }
+  ],
+  "when_to_use": "Use this pattern to build a deployed ADK agent that remembers user-specific multimodal context across sessions.",
+  "gotchas": [
+    "Vertex AI Memory Bank is in Preview.",
+    "A Google Cloud project with the Vertex AI API enabled is required.",
+    "Colab requires explicit user authentication.",
+    "The notebook creates a Cloud Storage staging bucket with gsutil.",
+    "PROJECT_ID, LOCATION, BUCKET_NAME, GOOGLE_CLOUD_PROJECT, GOOGLE_CLOUD_LOCATION, and GOOGLE_GENAI_USE_VERTEXAI must be configured.",
+    "Image, video, and audio helpers reject unsupported file extensions.",
+    "Memory persistence requires explicit add_session_to_memory after local or remote conversations.",
+    "Agent Engine deployment uses a staging bucket and can take a few minutes while building infrastructure."
+  ],
+  "best_practices": [
+    "Use managed topics for common memory categories and custom topics for domain-specific memory extraction.",
+    "Provide text context alongside file_data so multimodal memories are grounded in user intent.",
+    "Scope generated memories with user_id.",
+    "Use PreloadMemoryTool so relevant memories are fetched at the start of a conversation turn.",
+    "Instruct the agent not to make up facts when memories are unavailable.",
+    "Clean up Agent Engine resources after the tutorial to avoid costs."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Gemini Capabilities"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vertex AI SDK",
+    "Agent Development Kit",
+    "Agent Engine",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "travel",
+  "rel_path": "agents/agent_engine/memory_bank/tutorial_get_started_with_multimodal_agents_with_memory_bank.ipynb",
+  "title": "Building a Multimodal Trip Planner with ADK on Vertex AI Agent Engine Memory Bank",
+  "area": "agents",
+  "area_label": "Agents & ADK",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/agents/agent_engine/memory_bank/tutorial_get_started_with_multimodal_agents_with_memory_bank.ipynb",
+  "slug": "agents-agent-engine-memory-bank-tutorial-get-started-with-multimodal-agents-with-memory-bank",
+  "source_sha1": "6aa84f9b0f4a66ee93e14cf778e8f1da873c26d4",
+  "signals": [
+    "adk",
+    "agent",
+    "bigquery",
+    "embedding",
+    "gemini",
+    "google.adk",
+    "google.genai",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "one_liner": "Evaluates gemini-2.5-flash responses with Vertex AI Gen AI Eval Service using a default quality rubric.",
+  "summary": "This notebook teaches the quickest workflow for evaluating a single generative model with the Vertex AI SDK for Gen AI Eval Service. It installs the evaluation-enabled Vertex AI SDK, authenticates in Colab, configures project and location, builds a small prompt DataFrame, runs inference with gemini-2.5-flash, then evaluates the generated responses using the default GENERAL_QUALITY adaptive rubric-based metric.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI"
+  ],
+  "sdks": [
+    "vertexai",
+    "pandas"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create Vertex AI client",
+      "snippet": "from vertexai import Client, types\nclient = Client(project=PROJECT_ID, location=LOCATION)",
+      "note": "Initializes the Vertex AI SDK client for evaluation workflows."
+    },
+    {
+      "label": "Build evaluation prompts",
+      "snippet": "eval_df = pd.DataFrame({\n    \"prompt\": [\n        \"Explain software 'technical debt' using a concise analogy of planting a garden.\",\n        \"Write a Python function to find the nth Fibonacci number using recursion with memoization, but without using any imports.\"\n    ]\n})",
+      "note": "Uses a pandas DataFrame as the evaluation source data."
+    },
+    {
+      "label": "Run model inference",
+      "snippet": "eval_dataset = client.evals.run_inference(\n    model=\"gemini-2.5-flash\",\n    src=eval_df,\n)\neval_dataset.show()",
+      "note": "Generates model responses from the prompt dataset before evaluation."
+    },
+    {
+      "label": "Evaluate generated responses",
+      "snippet": "eval_result = client.evals.evaluate(dataset=eval_dataset)\neval_result.show()",
+      "note": "Runs the default GENERAL_QUALITY adaptive rubric-based evaluation."
+    }
+  ],
+  "when_to_use": "Use this pattern for a quick first evaluation of one Gemini model on a small prompt dataset in Vertex AI.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "Uses billable Vertex AI components.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "The notebook installs google-cloud-aiplatform[evaluation]>=1.111.0 with force reinstall.",
+    "Defaults to LOCATION us-central1 unless GOOGLE_CLOUD_REGION is set.",
+    "PROJECT_ID falls back to GOOGLE_CLOUD_PROJECT when not provided."
+  ],
+  "best_practices": [
+    "Enable the Vertex AI API before using the SDK.",
+    "Use environment variables for PROJECT_ID and LOCATION defaults.",
+    "Generate responses with run_inference() before calling evaluate().",
+    "Use the SDK's automatic handling of common data formats to avoid manual conversions.",
+    "Inspect intermediate and final results with show()."
+  ],
+  "concepts": [
+    "Evaluation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Gen AI Evaluation Service",
+    "Gemini"
+  ],
+  "difficulty": "intro",
+  "domain": "",
+  "rel_path": "gemini/evaluation/quick_start_gen_ai_eval.ipynb",
+  "title": "Getting Started: Quick Gen AI Evaluation",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/evaluation/quick_start_gen_ai_eval.ipynb",
+  "slug": "gemini-evaluation-quick-start-gen-ai-eval",
+  "source_sha1": "90260a332b564d9ce9c26b7c84c588cfcdbc1156",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "vertexai"
+  ]
+}

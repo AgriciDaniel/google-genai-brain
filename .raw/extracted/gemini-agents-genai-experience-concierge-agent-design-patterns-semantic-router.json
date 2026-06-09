@@ -1,0 +1,91 @@
+{
+  "one_liner": "Builds a LangGraph semantic router that sends retail queries to mocked Gemini expert assistants.",
+  "summary": "The notebook teaches a semantic router agent pattern for dynamically selecting one expert assistant based on user intent. It uses Gemini through the Google GenAI SDK on Vertex AI to classify each query into retail search, customer support, or unsupported, then routes through LangGraph nodes. The workflow defines typed state, structured router output, streaming expert responses, post-processing, graph compilation, and a test conversation with shared session history.",
+  "models": [
+    "gemini-3.5-flash"
+  ],
+  "apis": [
+    "Vertex AI"
+  ],
+  "sdks": [
+    "google-genai",
+    "langgraph",
+    "langgraph-checkpoint",
+    "langchain_core",
+    "pydantic",
+    "IPython"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Vertex GenAI client",
+      "snippet": "client = genai.Client(\n    vertexai=True,\n    project=agent_config.project,\n    location=agent_config.region,\n)",
+      "note": "Initializes Gemini access through Vertex AI with project and region from agent config."
+    },
+    {
+      "label": "Structured router classification",
+      "snippet": "response = await client.aio.models.generate_content(\n    model=agent_config.router_model_name,\n    contents=contents,\n    config=genai_types.GenerateContentConfig(\n        response_mime_type=\"application/json\",\n        response_schema=RouterClassification,\n    ),\n)\nrouter_classification = RouterClassification.model_validate_json(response.text)",
+      "note": "Forces the router to return a typed JSON classification before selecting the next node."
+    },
+    {
+      "label": "LangGraph routing command",
+      "snippet": "match router_classification.target:\n    case RouterTarget.retail_search:\n        next_node = RETAIL_NODE_NAME\n    case RouterTarget.customer_service:\n        next_node = CUSTOMER_SERVICE_NODE_NAME\n    case RouterTarget.unsupported:\n        next_node = POST_PROCESS_NODE_NAME\nreturn lg_types.Command(update=GraphSession(current_turn=current_turn), goto=next_node)",
+      "note": "Maps classifier output to the graph transition for retail, customer service, or fallback handling."
+    },
+    {
+      "label": "Streaming expert response",
+      "snippet": "response = await client.aio.models.generate_content_stream(\n    model=agent_config.chat_model_name,\n    contents=contents,\n    config=genai_types.GenerateContentConfig(\n        temperature=0.2,\n        seed=0,\n        system_instruction=RETAIL_SYSTEM_PROMPT,\n    ),\n)\nasync for chunk in response:\n    stream_writer({\"text\": chunk.text})",
+      "note": "Streams Gemini response chunks from a selected mocked sub-agent into LangGraph custom output."
+    },
+    {
+      "label": "Memory-backed graph",
+      "snippet": "state_graph = graph.StateGraph(state_schema=GraphSession)\nstate_graph.add_node(ROUTER_NODE_NAME, ainvoke_router)\nstate_graph.add_node(RETAIL_NODE_NAME, ainvoke_retail_search)\nstate_graph.add_node(CUSTOMER_SERVICE_NODE_NAME, ainvoke_customer_service)\nstate_graph.set_entry_point(ROUTER_NODE_NAME)\ncompiled_graph = state_graph.compile(memory_checkpoint.MemorySaver())",
+      "note": "Builds the stateful agent graph and keeps thread-scoped conversation state in memory."
+    }
+  ],
+  "when_to_use": "Use this pattern when one conversational interface must route user turns to different specialized agent backends by intent.",
+  "gotchas": [
+    "Requires Google Cloud project ID and a Vertex AI region; defaults to GOOGLE_CLOUD_PROJECT when unset.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "The notebook says to restart the runtime after installing langgraph, langgraph-checkpoint, and google-genai.",
+    "The retail and customer service assistants are mocked Gemini calls and are allowed to make up Cymbal information for demo purposes.",
+    "Router context is limited by MAX_TURN_HISTORY, set to 3 in the notebook."
+  ],
+  "best_practices": [
+    "Use a structured Pydantic schema for router output instead of parsing free-form text.",
+    "Keep router temperature low and seed fixed for more deterministic classification.",
+    "Store user and model messages per turn so later calls can include conversation history.",
+    "Route unsupported inputs to a fallback response instead of an expert node.",
+    "Use LangGraph MemorySaver with thread_id to preserve session-specific state."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Gemini Capabilities",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "LangGraph",
+    "Gemini",
+    "Cloud Run"
+  ],
+  "difficulty": "intermediate",
+  "domain": "retail",
+  "rel_path": "gemini/agents/genai-experience-concierge/agent-design-patterns/semantic-router.ipynb",
+  "title": "Semantic Router Agent",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/agents/genai-experience-concierge/agent-design-patterns/semantic-router.ipynb",
+  "slug": "gemini-agents-genai-experience-concierge-agent-design-patterns-semantic-router",
+  "source_sha1": "e6b9660e9fd0d12bde8c2942760fa7a3f10292e7",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.genai",
+    "langchain",
+    "langgraph",
+    "rag",
+    "vertexai"
+  ]
+}

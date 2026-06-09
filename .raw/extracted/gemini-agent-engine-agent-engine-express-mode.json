@@ -1,0 +1,91 @@
+{
+  "one_liner": "Build, test, deploy, and query a Gemini ADK currency agent on Vertex AI Agent Engine Express Mode.",
+  "summary": "This notebook teaches how to use Vertex AI Express Mode with Agent Engine and ADK to create a simple Gemini agent, add a currency exchange tool, and test it locally. It then writes source files, deploys the ADK app to Agent Engine from source, streams queries to the remote agent, and inspects stored session events.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Agent Engine",
+    "Vertex AI Session Service",
+    "Vertex AI Memory Bank"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "google-adk"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Express Mode",
+      "snippet": "import vertexai\nfrom vertexai import agent_engines\n\nvertexai.init(api_key=express_mode_api_key)\nmodel = \"gemini-2.5-flash\"",
+      "note": "Uses an Express Mode API key to access Vertex AI services and Gemini."
+    },
+    {
+      "label": "Create ADK agent app",
+      "snippet": "from google.adk.agents import Agent\nfrom google.adk.apps import App\n\nagent = Agent(model=model, name=\"currency_exchange_agent\")\napp = agent_engines.AdkApp(\n    app=App(name=\"currency_exchange_app\", root_agent=agent)\n)",
+      "note": "Wraps an ADK Agent in AdkApp for local Agent Engine-style interaction."
+    },
+    {
+      "label": "Add a Python tool",
+      "snippet": "def get_exchange_rate(currency_from=\"USD\", currency_to=\"EUR\", currency_date=\"latest\"):\n    import requests\n    response = requests.get(\n        f\"https://api.frankfurter.app/{currency_date}\",\n        params={\"from\": currency_from, \"to\": currency_to},\n    )\n    return response.json()\n\nagent = Agent(model=model, name=\"currency_exchange_agent\", tools=[get_exchange_rate])",
+      "note": "Shows how a callable tool gives the agent live currency exchange data."
+    },
+    {
+      "label": "Deploy from source",
+      "snippet": "client = vertexai.Client(api_key=express_mode_api_key)\nremote_agent = client.agent_engines.create(config={\n    \"source_packages\": [\"test\"],\n    \"entrypoint_module\": \"test.my_agent\",\n    \"entrypoint_object\": \"adk_app\",\n    \"requirements_file\": \"test/requirements.txt\",\n    \"agent_framework\": \"google-adk\",\n})",
+      "note": "Deploys local ADK source files to Vertex AI Agent Engine."
+    },
+    {
+      "label": "Stream remote queries",
+      "snippet": "async for item in remote_agent.async_stream_query(\n    message=\"What is the exchange rate between USD and Korean Won on 2025-09-25?\",\n    user_id=\"user1\",\n):\n    print(item)",
+      "note": "Uses the deployed agent's async streaming method for conversations."
+    }
+  ],
+  "when_to_use": "Use this pattern to prototype and deploy an ADK tool-using Gemini agent on Vertex AI Agent Engine with Express Mode API key access.",
+  "gotchas": [
+    "Requires signing up for Vertex AI Express Mode and pasting an API key.",
+    "The notebook installs google-cloud-aiplatform with agent_engines support before use.",
+    "The deployed source package must include a requirements file and an entrypoint object.",
+    "The exchange-rate tool depends on the external frankfurter.app API.",
+    "Express Mode model access and rate limits are linked to the documented Express Mode availability."
+  ],
+  "best_practices": [
+    "Test the tool function directly before adding it to the agent.",
+    "Test the ADK agent locally before deploying it to Agent Engine.",
+    "Declare class_methods for the deployed async streaming and session methods.",
+    "Use source based deployment with source_packages, entrypoint_module, entrypoint_object, and requirements_file.",
+    "Inspect session events after remote conversations to view stored conversation history."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Function Calling & Tools"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Agent Development Kit",
+    "Agent Engine",
+    "Function Calling",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "finance",
+  "rel_path": "gemini/agent-engine/agent_engine_express_mode.ipynb",
+  "title": "Vertex AI Agent Engine in Express Mode",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/agent-engine/agent_engine_express_mode.ipynb",
+  "slug": "gemini-agent-engine-agent-engine-express-mode",
+  "source_sha1": "e48edfaa7c74e9230be7a5dfd09be0da35b9b767",
+  "signals": [
+    "adk",
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.adk",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

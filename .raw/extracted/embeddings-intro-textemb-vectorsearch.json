@@ -1,0 +1,112 @@
+{
+  "one_liner": "Builds text embeddings from Stack Overflow titles and serves semantic search with Vector Search.",
+  "summary": "This notebook teaches embeddings, dot-product similarity, and approximate nearest neighbor search using Google Cloud services. It loads Stack Overflow questions from BigQuery, embeds titles with gemini-embedding-001 through the Google Gen AI SDK, writes embeddings to Cloud Storage as JSONL, builds and deploys a Vector Search index, then queries nearest neighbors. It also explains cleanup, quota pacing, endpoint security, and production tradeoffs versus RAG and hybrid search.",
+  "models": [
+    "gemini-embedding-001"
+  ],
+  "apis": [
+    "Agent Platform Embeddings for Text",
+    "Agent Platform Vector Search",
+    "BigQuery",
+    "Cloud Storage",
+    "Compute Engine",
+    "Agent Platform Workbench"
+  ],
+  "sdks": [
+    "google-genai",
+    "google-cloud-aiplatform",
+    "google-cloud-storage",
+    "google-cloud-bigquery",
+    "numpy",
+    "tqdm"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Gen AI client",
+      "snippet": "client = genai.Client(\n    vertexai=True,\n    project=PROJECT_ID,\n    location=LOCATION,\n)",
+      "note": "Uses the Google Gen AI SDK against Vertex AI-hosted Agent Platform models."
+    },
+    {
+      "label": "Batch embedding wrapper",
+      "snippet": "def get_embeddings_wrapper(texts: list[str]) -> list[list[float]]:\n    embeddings = []\n    for i in tqdm.tqdm(range(0, len(texts), BATCH_SIZE)):\n        time.sleep(1)\n        response = client.models.embed_content(\n            model=TEXT_EMBEDDING_MODEL_ID,\n            contents=texts[i : i + BATCH_SIZE],\n            config=genai.types.EmbedContentConfig(output_dimensionality=768),\n        )\n        embeddings += [e.values for e in response.embeddings]\n    return embeddings",
+      "note": "Batches up to 5 texts and sleeps between calls to avoid request quota errors."
+    },
+    {
+      "label": "Local dot-product similarity",
+      "snippet": "embs = np.array(df.embedding.to_list())\nsimilarities = np.dot(embs[key], embs.T)\nsorted_questions = sorted(\n    zip(df.title, similarities), key=lambda x: x[1], reverse=True\n)[:20]",
+      "note": "Demonstrates the distance metric used for this embedding model before using Vector Search."
+    },
+    {
+      "label": "Export embeddings to JSONL",
+      "snippet": "jsonl_string = df[[\"id\", \"embedding\"]].to_json(\n    orient=\"records\", lines=True\n)\nwith open(\"questions.json\", \"w\") as f:\n    f.write(jsonl_string)\n! gsutil mb -l $LOCATION -p {PROJECT_ID} {BUCKET_URI}\n! gsutil cp questions.json {BUCKET_URI}",
+      "note": "Prepares the id and embedding columns in the JSONL format required by Vector Search."
+    },
+    {
+      "label": "Create Vector Search index",
+      "snippet": "my_index = aiplatform.MatchingEngineIndex.create_tree_ah_index(\n    display_name=f\"embvs-tutorial-index-{UID}\",\n    contents_delta_uri=BUCKET_URI,\n    dimensions=768,\n    approximate_neighbors_count=20,\n    distance_measure_type=\"DOT_PRODUCT_DISTANCE\",\n)",
+      "note": "Builds a Tree-AH index using the embedding dimensionality and dot-product distance."
+    },
+    {
+      "label": "Deploy and query index",
+      "snippet": "my_index_endpoint = aiplatform.MatchingEngineIndexEndpoint.create(\n    display_name=f\"embvs-tutorial-index-endpoint-{UID}\",\n    public_endpoint_enabled=True,\n)\nmy_index_endpoint.deploy_index(index=my_index, deployed_index_id=DEPLOYED_INDEX_ID)\nresponse = my_index_endpoint.find_neighbors(\n    deployed_index_id=DEPLOYED_INDEX_ID,\n    queries=test_embeddings,\n    num_neighbors=20,\n)",
+      "note": "Creates a secured public endpoint, deploys the index, and retrieves nearest neighbors."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need low-latency semantic search over business text using managed embeddings and Vector Search.",
+  "gotchas": [
+    "A Google Cloud project linked to billing is required outside Qwiklab.",
+    "The notebook enables compute.googleapis.com, aiplatform.googleapis.com, storage.googleapis.com, and bigquery.googleapis.com.",
+    "The default compute service account needs Agent Platform User, BigQuery User, and Storage Admin roles.",
+    "Colab requires explicit user authentication; Agent Platform Workbench is pre-authenticated.",
+    "The embeddings API accepts up to 5 texts per call in this notebook and may hit request-per-minute quotas without pacing.",
+    "The notebook uses 768-dimensional embeddings and DOT_PRODUCT_DISTANCE.",
+    "Index creation can take minutes or about 50 minutes or more depending on dataset size.",
+    "First index deployment can take around 25 minutes, and Colab runtimes may disconnect during long waits.",
+    "Indexes, index endpoints, Cloud Storage buckets, and Workbench instances can incur costs if not deleted."
+  ],
+  "best_practices": [
+    "Limit tutorial data size from the 23 million row Stack Overflow table before loading into memory.",
+    "Batch embedding requests and add delay to avoid quota errors.",
+    "Use dot product for similarity with the Google embedding model shown.",
+    "Store Vector Search input as JSONL with id and embedding fields.",
+    "Match index dimensions to the embedding output dimensionality.",
+    "Use public endpoints unless VPC access is specifically required; access remains protected by IAM.",
+    "Reuse existing indexes and endpoints after runtime loss instead of recreating them.",
+    "Delete index endpoints, indexes, and Cloud Storage buckets after the tutorial to avoid unexpected costs."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Embeddings & Vector Search",
+    "RAG & Grounding"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vertex AI SDK",
+    "BigQuery",
+    "Vector Search",
+    "Cloud Storage",
+    "Grounding"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "embeddings/intro-textemb-vectorsearch.ipynb",
+  "title": "Getting Started with Text Embeddings + Agent Platform Vector Search",
+  "area": "embeddings",
+  "area_label": "Embeddings & Vector Search",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/embeddings/intro-textemb-vectorsearch.ipynb",
+  "slug": "embeddings-intro-textemb-vectorsearch",
+  "source_sha1": "b0b45fcf03783ced335c685d6bfe72405e3a9114",
+  "signals": [
+    "agent",
+    "bigquery",
+    "embedding",
+    "gemini",
+    "google.cloud.aiplatform",
+    "grounding",
+    "langchain",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

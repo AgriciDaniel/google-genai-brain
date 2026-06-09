@@ -1,0 +1,93 @@
+{
+  "one_liner": "Shows how to manage and interact with Managed Agents on Agent Platform using REST and cURL.",
+  "summary": "The notebook teaches the Managed Agents API control plane for creating, listing, getting, updating, and deleting custom agents. It also demonstrates the Interactions API data plane for streaming conversations with the foundational base agent and a custom agent. The workflow covers authentication, project validation, remote environments, GCS-mounted skills, built-in tools, and cleanup.",
+  "models": [
+    "antigravity-preview-05-2026"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Agent Platform API",
+    "Managed Agents API",
+    "Interactions API",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "requests",
+    "IPython",
+    "gcloud",
+    "curl"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Project setup and token",
+      "snippet": "PROJECT_ID = os.getenv(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = \"global\"\nENDPOINT = \"https://aiplatform.googleapis.com\"\nTOKEN = subprocess.check_output([\n    \"gcloud\", \"auth\", \"print-access-token\"\n]).decode().strip()",
+      "note": "Sets the project, global location, Vertex AI endpoint, and bearer token required for REST calls."
+    },
+    {
+      "label": "Validate project",
+      "snippet": "token = !gcloud auth application-default print-access-token\n!gcloud services list --project={project_id} --enabled \\\n  --filter=\"name:aiplatform.googleapis.com\"\n!gcloud projects get-iam-policy {project_id} \\\n  --flatten=\"bindings[].members\"",
+      "note": "Checks ADC, API enablement, service agent role, and user IAM access before provisioning agents."
+    },
+    {
+      "label": "Create managed agent",
+      "snippet": "requests.post(\n  f\"{ENDPOINT}/v1beta1/projects/{PROJECT_ID}/locations/{LOCATION}/agents\",\n  headers={\"Authorization\": f\"Bearer {token[0]}\"},\n  data=json.dumps({\n    \"id\": AGENT_ID,\n    \"base_agent\": \"antigravity-preview-05-2026\",\n    \"tools\": [{\"type\": \"code_execution\"}, {\"type\": \"filesystem\"}]\n  })\n)",
+      "note": "Creates a reusable custom agent from a base agent with system instructions and tools."
+    },
+    {
+      "label": "Mount GCS skills",
+      "snippet": "\"base_environment\": {\n  \"type\": \"remote\",\n  \"sources\": [{\n    \"type\": \"gcs\",\n    \"source\": GCS_BUCKET,\n    \"target\": \".agent/skills\"\n  }]\n}",
+      "note": "Mounts a Cloud Storage path into the remote agent environment for skill use."
+    },
+    {
+      "label": "Stream interaction",
+      "snippet": "curl -X POST \\\n  \"https://aiplatform.googleapis.com/v1beta1/projects/$PROJECT_ID/locations/$LOCATION/interactions\" \\\n  -H \"Authorization: Bearer $TOKEN\" \\\n  -H \"Api-Revision: 2026-05-20\" \\\n  -d @interaction_payload.json",
+      "note": "Calls the Interactions API with streaming, background execution, and persisted state."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need to prototype managed, stateful Agent Platform agents through REST before relying on SDK support.",
+  "gotchas": [
+    "Managed Agents API is in Preview and schemas may change.",
+    "Notebook recommends isolated development or testing projects, not production applications.",
+    "Requires Agent Platform API enabled on the Google Cloud project.",
+    "Requires access tokens or ADC and suitable IAM roles such as owner, aiplatform.admin, or aiplatform.user.",
+    "Uses LOCATION set to global.",
+    "Interactions calls include Api-Revision: 2026-05-20.",
+    "The quick reference states agent update is not yet available in the Python SDK and uses REST API.",
+    "Cleanup section references client.agents even though the notebook primarily uses requests and curl."
+  ],
+  "best_practices": [
+    "Validate authentication, API enablement, service agent role, and user IAM access before creating agents.",
+    "Use a targeted system_instruction to tailor custom agent behavior.",
+    "Delete custom agent configurations when no longer needed to keep the project clean.",
+    "Use update_mask when patching mutable agent fields.",
+    "Mount Cloud Storage sources into a remote environment instead of embedding skill content in requests.",
+    "Use streaming interactions for runtime conversations when incremental events are needed."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Function Calling & Tools"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Agent Engine",
+    "Cloud Storage",
+    "Function Calling"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "agents/managed-agents/intro_managed_agents_curl.ipynb",
+  "title": "Intro to Managed Agents API on Agent Platform (cURL)",
+  "area": "agents",
+  "area_label": "Agents & ADK",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/agents/managed-agents/intro_managed_agents_curl.ipynb",
+  "slug": "agents-managed-agents-intro-managed-agents-curl",
+  "source_sha1": "486594ebd47127cd1977b4cde3544536ae6eb286",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "rag",
+    "tool"
+  ]
+}

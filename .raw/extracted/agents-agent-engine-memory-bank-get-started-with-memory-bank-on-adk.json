@@ -1,0 +1,115 @@
+{
+  "one_liner": "Build ADK agents that generate, retrieve, preload, and customize Agent Engine Memory Bank memories.",
+  "summary": "This notebook teaches how ADK memory services work with a simple Gemini-backed LlmAgent. It compares InMemoryMemoryService with VertexAiMemoryBankService, generates memories from sessions and event slices, retrieves them through ADK and the Agent Engine SDK, and wires memory into agents with PreloadMemoryTool, LoadMemoryTool, and callbacks. It also shows Memory Bank customization with managed topics, custom topics, and TTL settings, then deletes the Agent Engine resource.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Agent Platform API",
+    "Agent Engine Memory Bank"
+  ],
+  "sdks": [
+    "google-adk",
+    "google-cloud-aiplatform",
+    "vertexai",
+    "google-genai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI and ADK env",
+      "snippet": "PROJECT = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nclient = vertexai.Client(project=PROJECT, location=LOCATION)\nos.environ[\"GOOGLE_GENAI_USE_VERTEXAI\"] = \"TRUE\"\nos.environ[\"GOOGLE_CLOUD_PROJECT\"] = PROJECT\nos.environ[\"GOOGLE_CLOUD_LOCATION\"] = LOCATION",
+      "note": "ADK is configured to use Vertex AI for Gemini calls in the selected project and region."
+    },
+    {
+      "label": "Create ADK runner",
+      "snippet": "agent = LlmAgent(\n    model=\"gemini-2.5-flash\",\n    name=\"Generic_QA_Agent\",\n    instruction=\"Answer the user's questions\",\n)\nsession_service = InMemorySessionService()\nrunner = Runner(agent=agent, app_name=APP_NAME, session_service=session_service)",
+      "note": "The Runner binds the agent to an app name and session service that stores conversation history."
+    },
+    {
+      "label": "Create Memory Bank service",
+      "snippet": "agent_engine = client.agent_engines.create(config={\n    \"context_spec\": {\"memory_bank_config\": {\"generation_config\": {\n        \"model\": f\"projects/{PROJECT}/locations/{LOCATION}/publishers/google/models/gemini-2.5-flash\"\n    }}}\n})\nmemory_bank_service = VertexAiMemoryBankService(\n    agent_engine_id=agent_engine.api_resource.name.split(\"/\")[-1],\n    project=PROJECT,\n    location=LOCATION,\n)",
+      "note": "VertexAiMemoryBankService connects ADK memory APIs to an Agent Engine Memory Bank instance."
+    },
+    {
+      "label": "Incremental memory generation",
+      "snippet": "await memory_bank_service.add_events_to_memory(\n    app_name=APP_NAME,\n    user_id=USER_ID,\n    events=recommendations_session.events,\n)\nawait memory_bank_service.search_memory(\n    app_name=APP_NAME,\n    user_id=USER_ID,\n    query=\"What should I get my mom for mother's day\",\n)",
+      "note": "add_events_to_memory streams selected events and avoids repeatedly processing the full session."
+    },
+    {
+      "label": "Retrieve with Agent Engine SDK",
+      "snippet": "response = client.agent_engines.memories.retrieve(\n    name=agent_engine.api_resource.name,\n    scope={\"app_name\": APP_NAME, \"user_id\": USER_ID},\n    similarity_search_params={\n        \"search_query\": \"what should I get my niece for her birthday?\"\n    },\n)\nlist(response)",
+      "note": "Direct SDK retrieval can list scoped memories or use similarity search."
+    },
+    {
+      "label": "Preload memories into prompts",
+      "snippet": "agent = LlmAgent(\n    model=MODEL,\n    name=\"Generic_QA_Agent\",\n    instruction=\"Answer the user's questions\",\n    tools=[PreloadMemoryTool()],\n)\nrunner = Runner(\n    agent=agent,\n    app_name=APP_NAME,\n    session_service=session_service,\n    memory_service=memory_bank_service,\n)",
+      "note": "PreloadMemoryTool fetches memories before the model call and appends them to system instructions."
+    },
+    {
+      "label": "Customize managed topics",
+      "snippet": "user_preferences_config = {\n    \"scope_keys\": [\"user_id\"],\n    \"memory_topics\": [{\"managed_memory_topic\": {\n        \"managed_topic_enum\": \"USER_PREFERENCES\"\n    }}],\n}\nclient.agent_engines.update(\n    name=agent_engine.api_resource.name,\n    config={\"context_spec\": {\"memory_bank_config\": {\n        \"customization_configs\": [user_preferences_config]\n    }}},\n)",
+      "note": "Memory Bank extraction can be limited to selected managed memory topics."
+    },
+    {
+      "label": "Set Memory Bank TTL",
+      "snippet": "client.agent_engines.update(\n    name=agent_engine.api_resource.name,\n    config={\"context_spec\": {\"memory_bank_config\": {\n        \"ttl_config\": {\"default_ttl\": f\"{60 * 60 * 24 * 30}s\"}\n    }}},\n)",
+      "note": "TTL configuration controls expiration for generated, created, or updated memories."
+    }
+  ],
+  "when_to_use": "Use this pattern when building ADK agents that need long-term, scoped user memory across sessions on Vertex AI Agent Engine.",
+  "gotchas": [
+    "Agent Platform API must be enabled for the Google Cloud project.",
+    "Colab requires auth.authenticate_user(); local development needs Application Default Credentials.",
+    "ADK uses async APIs; standard Python scripts need async functions and asyncio.run().",
+    "VertexAiMemoryBankService add_events_to_memory is non-blocking, so memories may not be available immediately.",
+    "InMemoryMemoryService persists raw dialogue in memory, while VertexAiMemoryBankService only persists meaningful extracted memories.",
+    "Memory Bank scope dictionaries isolate memories; changing scope keys hides prior memories.",
+    "Processing entire sessions repeatedly can be costly as session history grows.",
+    "The notebook uses us-central1 as the default region when GOOGLE_CLOUD_REGION is unset."
+  ],
+  "best_practices": [
+    "Use add_events_to_memory for production agents to stream recent events incrementally.",
+    "Use add_session_to_memory at the end of a session when processing the whole session is acceptable.",
+    "Provide both a memory tool on the Agent and a memory service on the Runner when using built-in ADK memory tools.",
+    "Use callbacks to automate memory generation after turns.",
+    "Use Agent Engine SDK generate with wait_for_completion when blocking memory generation is required.",
+    "Customize memory topics so Memory Bank persists only meaningful information for the application.",
+    "Configure TTL to avoid retaining memories longer than needed.",
+    "Delete Agent Engine resources when finished to avoid unexpected costs."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "RAG & Grounding"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vertex AI SDK",
+    "Agent Development Kit",
+    "Agent Engine",
+    "Grounding",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "",
+  "rel_path": "agents/agent_engine/memory_bank/get_started_with_memory_bank_on_adk.ipynb",
+  "title": "Get started with Memory Bank on ADK",
+  "area": "agents",
+  "area_label": "Agents & ADK",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/agents/agent_engine/memory_bank/get_started_with_memory_bank_on_adk.ipynb",
+  "slug": "agents-agent-engine-memory-bank-get-started-with-memory-bank-on-adk",
+  "source_sha1": "ff1265e497098d163d44f2ae7439520ee141274d",
+  "signals": [
+    "adk",
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.adk",
+    "google.genai",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "one_liner": "Queries a local or Cloud Run LangGraph RemoteGraph agent and displays streamed agent outputs and state.",
+  "summary": "This notebook demonstrates how to connect to a deployed LangGraph agent server with the standard RemoteGraph client. It configures a local or Cloud Run agent endpoint, streams node updates and custom text chunks, formats heterogeneous agent events, and inspects session state and history.",
+  "models": [],
+  "apis": [
+    "Cloud Run"
+  ],
+  "sdks": [
+    "langgraph"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create RemoteGraph client",
+      "snippet": "agent_name = \"task-planner\"\nagent_url = f\"http://127.0.0.1:3000/{agent_name}\"\nid_token = None\n\ngraph = remote.RemoteGraph(\n    agent_name,\n    url=agent_url,\n    headers={\"Authorization\": f\"Bearer {id_token}\"} if id_token else {},\n)",
+      "note": "Configures a remote LangGraph client for either local development or an authenticated deployed endpoint."
+    },
+    {
+      "label": "Stream node updates",
+      "snippet": "for chunk in graph.stream(\n    input={\"current_turn\": {\"user_input\": \"hi\"}},\n    config={\"configurable\": {\"thread_id\": test_thread}},\n    stream_mode=\"updates\",\n):\n    print(chunk)",
+      "note": "Shows how to stream graph node updates for a specific conversation thread."
+    },
+    {
+      "label": "Stream custom chunks",
+      "snippet": "for stream_mode, chunk in graph.stream(\n    input={\"current_turn\": {\"user_input\": \"what products does Cymbal Retail sell?\"}},\n    config={\"configurable\": {\"thread_id\": test_thread}},\n    stream_mode=[\"updates\", \"custom\"],\n):\n    if stream_mode == \"custom\":\n        current_source, text = handle_chunk(chunk, task_idx)",
+      "note": "Uses LangGraph custom stream mode to consume text, classifications, function calls, plans, task results, and errors."
+    },
+    {
+      "label": "Inspect graph state",
+      "snippet": "snapshot = graph.get_state(\n    config={\"configurable\": {\"thread_id\": test_thread}}\n)\n\nsnapshot_list = list(\n    graph.get_state_history(config={\"configurable\": {\"thread_id\": test_thread}})\n)",
+      "note": "Retrieves current and historical state snapshots for the same thread id."
+    }
+  ],
+  "when_to_use": "Use this pattern when building or testing a frontend or client that needs to call a hosted LangGraph agent and handle streamed events.",
+  "gotchas": [
+    "The notebook defaults to a local server at http://127.0.0.1:3000/{agent_name}.",
+    "A deployed Cloud Run endpoint may require an identity token from gcloud auth print-identity-token.",
+    "The custom chunk handler is described as useful for demo purposes but not very practical in practice.",
+    "The stream handling assumes custom chunks are dictionaries."
+  ],
+  "best_practices": [
+    "Use a unique thread_id to keep each test session isolated.",
+    "Pass an Authorization bearer header only when an id_token is available.",
+    "Handle multiple chunk shapes explicitly, including text, responses, guardrail classifications, router classifications, function calls, function responses, plans, executed tasks, errors, and unhandled keys.",
+    "Use get_state and get_state_history to inspect the remote agent session after streaming."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Function Calling & Tools"
+  ],
+  "entities": [
+    "LangGraph",
+    "Cloud Run",
+    "Function Calling",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "retail",
+  "rel_path": "gemini/agents/genai-experience-concierge/langgraph-demo/backend/notebooks/langgraph-remote-agent.ipynb",
+  "title": "Query a Remote LangGraph Agent Server",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/agents/genai-experience-concierge/langgraph-demo/backend/notebooks/langgraph-remote-agent.ipynb",
+  "slug": "gemini-agents-genai-experience-concierge-langgraph-demo-backend-notebooks-langgraph-remote-agent",
+  "source_sha1": "36c3de8b5990555c271993bf728d19e622f69e53",
+  "signals": [
+    "agent",
+    "bigquery",
+    "function_call",
+    "gemini",
+    "langgraph",
+    "rag"
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "one_liner": "Builds a Vertex AI Pipeline to batch-evaluate RAG Q&A outputs with Rapid Eval API and Dataflow ML.",
+  "summary": "This notebook teaches how to evaluate generated RAG question-answering responses at batch scale using Vertex AI Pipelines, Dataflow ML, and the Vertex AI Rapid Eval API. It prepares a JSONL evaluation dataset, validates required columns, runs an Apache Beam Dataflow job to call Rapid Eval metrics, aggregates score statistics, and retrieves row-level plus summary results from the completed pipeline.",
+  "models": [],
+  "apis": [
+    "Vertex AI",
+    "Dataflow",
+    "Vertex AI Rapid Eval API",
+    "Vertex AI Pipelines",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "google-cloud-pipeline-components",
+    "kfp",
+    "apache-beam",
+    "pandas",
+    "plotly",
+    "etils"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "from google.cloud import aiplatform\n\naiplatform.init(\n    project=PROJECT_ID,\n    location=REGION,\n    staging_bucket=BUCKET_URI,\n)",
+      "note": "Configures the project, region, and staging bucket used by Vertex AI Pipelines."
+    },
+    {
+      "label": "Validate JSONL eval data",
+      "snippet": "eval_df = pd.read_json(input_dataset_path, lines=True)\ninvalid_indices = validate_dataframe(eval_df, num_processes=max_processes)\nvalid_eval_df = eval_df.drop(index=invalid_indices)\nvalid_eval_df.to_json(valid_eval_dataset_file_path, orient=\"records\", lines=True)",
+      "note": "Ensures required RAG fields are present and typed before remote evaluation runs."
+    },
+    {
+      "label": "Run Dataflow from pipeline",
+      "snippet": "dataflow_python_op = DataflowPythonJobOp(\n    project=project_id,\n    location=location,\n    python_module_path=python_file_path,\n    temp_location=temp_location,\n    requirements_file_path=requirements_file_path,\n    args=prepare_args_op.outputs[\"args\"],\n)",
+      "note": "Submits the Apache Beam evaluation module as a Dataflow job inside Vertex AI Pipelines."
+    },
+    {
+      "label": "Compile and run pipeline",
+      "snippet": "compiler.Compiler().compile(\n    pipeline_func=pipeline,\n    package_path=str(PIPELINE_PATH) + \"/eval_pipeline.json\",\n)\npipeline_job = aiplatform.PipelineJob(\n    display_name=\"evaluate_rag_batch_eval\",\n    template_path=str(PIPELINE_PATH / \"eval_pipeline.json\"),\n    parameter_values=pipeline_params,\n    pipeline_root=str(PIPELINE_ROOT_URI),\n    enable_caching=False,\n)\npipeline_job.run()",
+      "note": "Turns the KFP DSL workflow into a Vertex AI Pipeline job and executes it."
+    },
+    {
+      "label": "Aggregate Rapid Eval metrics",
+      "snippet": "score_columns = [col for col in eval_result_df.columns if col.endswith(\"_score\")]\nmetrics[f\"{col}_mean\"] = round(float(mean), 3)\nmetrics[f\"{col}_std\"] = round(float(std_dev), 3)\noutput_eval_summary_metrics.log_metric(key, value)",
+      "note": "Computes mean and standard deviation for Rapid Eval score columns and logs pipeline metrics."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need a repeatable Vertex AI Pipeline for batch evaluation of RAG Q&A predictions with Rapid Eval metrics.",
+  "gotchas": [
+    "Vertex AI API must be enabled for the Google Cloud project.",
+    "A Cloud Storage bucket is required for datasets, source files, pipeline artifacts, and temporary files.",
+    "The service account needs Vertex AI User, Storage Object Admin, Dataflow Worker, and Dataflow Developer roles.",
+    "Colab requires authentication and runtime restart after installing packages.",
+    "The evaluation dataset must be JSONL with instruction, context, and prediction columns.",
+    "The pipeline run is stated to require about 15 minutes."
+  ],
+  "best_practices": [
+    "Validate the evaluation dataset before starting remote evaluation.",
+    "Store pipeline data, source modules, requirements, outputs, and temporary files in Cloud Storage paths.",
+    "Package the Apache Beam module with requirements.txt and setup.py for Dataflow workers.",
+    "Use WaitGcpResourcesOp after DataflowPythonJobOp before reading output artifacts.",
+    "Retrieve both row-level metrics and aggregated summary metrics after pipeline completion.",
+    "Provide cleanup flags for deleting the bucket, pipeline jobs, and local tutorial directory."
+  ],
+  "concepts": [
+    "Evaluation",
+    "RAG & Grounding",
+    "MLOps & Deployment"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Cloud Storage",
+    "Grounding"
+  ],
+  "difficulty": "advanced",
+  "domain": "food",
+  "rel_path": "gemini/evaluation/evaltask_approach/evaluate_rag_batch_pipeline.ipynb",
+  "title": "Evaluate generated answers from Retrieval-Augmented Generation (RAG) using Rapid Evaluation and Dataflow ML with Vertex AI pipelines",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/evaluation/evaltask_approach/evaluate_rag_batch_pipeline.ipynb",
+  "slug": "gemini-evaluation-evaltask-approach-evaluate-rag-batch-pipeline",
+  "source_sha1": "8fc5c39051d266785e4587723c4946589f88f478",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "rag",
+    "rapid_eval",
+    "tool",
+    "vertexai"
+  ]
+}

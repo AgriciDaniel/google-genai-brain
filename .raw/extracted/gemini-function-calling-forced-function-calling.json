@@ -1,0 +1,99 @@
+{
+  "one_liner": "Shows how to force, allow, or disable Gemini function calls with tool configurations.",
+  "summary": "This notebook teaches forced function calling in Gemini using the Google GenAI SDK on Vertex AI. It defines an arXiv search function declaration, compares AUTO, ANY, and NONE function calling modes, executes a real arXiv search when Gemini emits a function call, and sends the tool response back to Gemini for a final answer.",
+  "models": [
+    "gemini-3.5-flash"
+  ],
+  "apis": [
+    "Vertex AI"
+  ],
+  "sdks": [
+    "google-genai",
+    "arxiv"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create Vertex AI GenAI client",
+      "snippet": "from google import genai\n\nclient = genai.Client(\n    enterprise=True,\n    project=PROJECT_ID,\n    location=\"global\",\n)",
+      "note": "Initializes the Google GenAI SDK client against a Google Cloud project and Vertex AI location."
+    },
+    {
+      "label": "Declare a function tool",
+      "snippet": "search_arxiv = FunctionDeclaration(\n    name=\"search_arxiv\",\n    description=\"Search for articles and publications in arXiv\",\n    parameters=Schema(\n        type=Type.OBJECT,\n        properties={\"query\": Schema(type=Type.STRING)},\n    ),\n)\nsearch_tool = Tool(function_declarations=[search_arxiv])",
+      "note": "Gives Gemini a typed function schema it can call with structured arguments."
+    },
+    {
+      "label": "Default AUTO mode",
+      "snippet": "config.tool_config = ToolConfig(\n    function_calling_config=FunctionCallingConfig(\n        mode=FunctionCallingConfigMode.AUTO,\n    )\n)\nresponse = client.models.generate_content(\n    model=MODEL_ID,\n    contents=prompt,\n    config=config,\n)",
+      "note": "Lets Gemini decide between a natural language answer and a function call."
+    },
+    {
+      "label": "Force a specific function",
+      "snippet": "config.tool_config = ToolConfig(\n    function_calling_config=FunctionCallingConfig(\n        mode=FunctionCallingConfigMode.ANY,\n        allowed_function_names=[\"search_arxiv\"],\n    )\n)\nresponse = client.models.generate_content(\n    model=MODEL_ID,\n    contents=prompt,\n    config=config,\n)",
+      "note": "Uses ANY mode and allowed_function_names to force Gemini to emit a call to search_arxiv."
+    },
+    {
+      "label": "Execute tool and return result",
+      "snippet": "if response.function_calls[0].name == \"search_arxiv\":\n    search = arxiv.Search(\n        query=params[\"query\"], max_results=3,\n        sort_by=arxiv.SortCriterion.Relevance,\n    )\n    results = str(list(arxiv.Client().results(search)))",
+      "note": "Validates the function name, calls arXiv with Gemini-generated arguments, and stores results for the model."
+    },
+    {
+      "label": "Send function response back",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=[\n        prompt,\n        model_response_content,\n        Content(role=\"tool\", parts=[Part.from_function_response(\n            name=\"search_arxiv\", response={\"content\": results}\n        )]),\n    ],\n    config=config,\n)",
+      "note": "Completes the tool-calling loop by passing the tool response back to Gemini for a final grounded answer."
+    },
+    {
+      "label": "Disable function calling",
+      "snippet": "config.tool_config = ToolConfig(\n    function_calling_config=FunctionCallingConfig(\n        mode=FunctionCallingConfigMode.NONE,\n    )\n)",
+      "note": "Instructs Gemini to behave as if no tools or function declarations were provided."
+    }
+  ],
+  "when_to_use": "Use this pattern when an application needs Gemini to call a required tool, restrict calls to approved functions, or explicitly disable tool use.",
+  "gotchas": [
+    "Requires an existing Google Cloud project and the Vertex AI API enabled.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "The notebook sets LOCATION to global.",
+    "Model and model version support for forced function calling and tool configurations must be checked in the Gemini Function Calling documentation.",
+    "ANY mode forces a function call; if allowed_function_names is empty, any provided function can be called.",
+    "NONE mode returns natural language without calling tools, even when the prompt asks for arXiv papers.",
+    "The final tool-response request includes model_response_content saved for thought signature.",
+    "The arXiv search depends on the external arxiv package and arXiv service."
+  ],
+  "best_practices": [
+    "Use typed FunctionDeclaration parameters with Schema and Type values.",
+    "Set temperature=0 for deterministic function-calling examples.",
+    "Use AUTO when the model should decide whether a tool is needed.",
+    "Use ANY with allowed_function_names to force a specific function or subset of functions.",
+    "Check response.function_calls[0].name before executing the external function.",
+    "Clear config.tool_config before sending the tool response back for the final answer.",
+    "Use NONE when tools are defined but should not be used for a request."
+  ],
+  "concepts": [
+    "Function Calling & Tools",
+    "Gemini Capabilities"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Function Calling",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "scientific research",
+  "rel_path": "gemini/function-calling/forced_function_calling.ipynb",
+  "title": "Forced Function Calling with Tool Configurations in Gemini",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/function-calling/forced_function_calling.ipynb",
+  "slug": "gemini-function-calling-forced-function-calling",
+  "source_sha1": "bf71f84b5a51ff0f3691aec9c1caee2cb72b4ec8",
+  "signals": [
+    "agent",
+    "bigquery",
+    "function_call",
+    "gemini",
+    "google.genai",
+    "rag",
+    "tool"
+  ]
+}

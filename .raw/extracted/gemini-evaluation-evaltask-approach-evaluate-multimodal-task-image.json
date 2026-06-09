@@ -1,0 +1,87 @@
+{
+  "one_liner": "Evaluates image-grounded car damage labels with Vertex AI EvalTask and a Gemini custom autorater.",
+  "summary": "This notebook teaches an experimental approach for evaluating a multimodal image task with the Vertex AI Python SDK for Gen AI Evaluation Service. It builds a car insurance assessment dataset with conversations, Cloud Storage image URIs, generated labels, and references, then defines a CustomMetric that uses gemini-2.5-flash as an autorater. The workflow runs EvalTask with exact_match and the custom coherence metric, displays summary and row-level results, and optionally deletes the experiment.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Gen AI Evaluation Service",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform[evaluation]",
+    "google-genai",
+    "vertexai",
+    "pandas"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets project and region before using Vertex AI evaluation."
+    },
+    {
+      "label": "Structured Gemini autorater",
+      "snippet": "client = genai.Client(vertexai=True, project=PROJECT_ID, location=LOCATION)\nresponse = client.models.generate_content(\n    model=\"gemini-2.5-flash\",\n    contents=metric_prompt,\n    config=types.GenerateContentConfig(\n        response_mime_type=\"application/json\",\n        response_schema={\"type\": \"OBJECT\", \"properties\": {\"score\": {\"type\": \"NUMBER\"}, \"explanation\": {\"type\": \"STRING\"}}},\n    ),\n)\nreturn response.parsed",
+      "note": "Uses Gemini on Vertex AI with JSON schema output for metric scoring."
+    },
+    {
+      "label": "Multimodal metric prompt",
+      "snippet": "image_file = types.Part.from_uri(\n    file_uri=image_of_car_accident,\n    mime_type=\"image/jpeg\",\n)\nevaluation_prompt = [\n    eval_instruction_template,\n    \"CONVERSATION: \", conversation,\n    \"IMAGE: \", image_file,\n    \"GENERATED RESPONSE: \", response,\n]",
+      "note": "Passes conversation text, a Cloud Storage image URI, and generated response into the autorater."
+    },
+    {
+      "label": "Custom EvalTask metric",
+      "snippet": "custom_coherence_metric = CustomMetric(\n    name=\"custom_coherence\",\n    metric_function=custom_coherence_fn,\n)\nmetrics = [\"exact_match\", custom_coherence_metric]\neval_task = EvalTask(dataset=eval_dataset, metrics=metrics, experiment=experiment_name)\neval_result = eval_task.evaluate()",
+      "note": "Combines a built-in exact match metric with a locally defined multimodal coherence metric."
+    }
+  ],
+  "when_to_use": "Use this pattern to evaluate multimodal model outputs where text context, image evidence, and generated labels must be judged together.",
+  "gotchas": [
+    "The notebook requires installing google-cloud-aiplatform[evaluation] and google-genai, then restarting the runtime.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "A Google Cloud project with the Vertex AI API enabled is required.",
+    "LOCATION defaults to us-central1 when GOOGLE_CLOUD_REGION is unset.",
+    "The notebook states the multimodal evaluation result depends on the autorater's ability to handle multimodal inputs and criteria.",
+    "The image inputs are gs:// Cloud Storage URIs with mime_type image/jpeg.",
+    "The custom autorater disables blocking for several safety categories in the GenerateContentConfig."
+  ],
+  "best_practices": [
+    "Use a structured response schema with score and explanation for autorater outputs.",
+    "Define a clear metric definition, criteria, rating rubric, and evaluation steps in the custom metric prompt.",
+    "Include both summary metrics and row-based metrics when reviewing evaluation results.",
+    "Inspect sampled explanations to validate the evaluation behavior.",
+    "Clean up the Vertex AI experiment when it is no longer needed."
+  ],
+  "concepts": [
+    "Evaluation",
+    "Vision",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vertex AI SDK",
+    "Cloud Storage",
+    "Gemini",
+    "Gen AI Evaluation Service"
+  ],
+  "difficulty": "intermediate",
+  "domain": "insurance",
+  "rel_path": "gemini/evaluation/evaltask_approach/evaluate_multimodal_task_image.ipynb",
+  "title": "Evaluating multimodal task",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/evaluation/evaltask_approach/evaluate_multimodal_task_image.ipynb",
+  "slug": "gemini-evaluation-evaltask-approach-evaluate-multimodal-task-image",
+  "source_sha1": "d9a2040e877472aa0e719fee2cfc6c45ed5ff2d6",
+  "signals": [
+    "agent",
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "google.genai",
+    "vertexai"
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "one_liner": "Calls Gemini Data Analytics DataA2AService over HTTP for agent cards, messages, artifacts, and cancellation.",
+  "summary": "This notebook teaches how to authenticate to Google Cloud and call the Gemini Data Analytics A2A interface with standard HTTP requests. The workflow builds the A2A tenant URL, retrieves the Agent Card, sends blocking and nonblocking messages, polls task status, extracts artifacts or direct message content, and cancels active tasks.",
+  "models": [],
+  "apis": [
+    "Conversational Analytics API",
+    "Gemini Data Analytics",
+    "DataA2AService",
+    "A2A HTTP API",
+    "BigQuery",
+    "Looker"
+  ],
+  "sdks": [
+    "requests",
+    "google.auth",
+    "google.colab"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Bearer token authentication",
+      "snippet": "auth.authenticate_user()\ncreds, _ = default()\ncreds.refresh(Request())\naccess_token = creds.token\nHEADERS = {\n  \"Authorization\": f\"Bearer {access_token}\",\n  \"Content-Type\": \"application/json\",\n}",
+      "note": "Uses Colab user auth and a refreshed Google Cloud token for direct HTTP calls."
+    },
+    {
+      "label": "A2A tenant URL",
+      "snippet": "ENDPOINT = \"https://geminidataanalytics.googleapis.com\"\nTENANT = f\"projects/{PROJECT_ID}/locations/{LOCATION}/agents/{AGENT_ID}\"\nBASE_URL = f\"{ENDPOINT}/v1beta/a2a/{TENANT}/v1\"\nurl = f\"{BASE_URL}/card\"\nresponse = requests.get(url, headers=HEADERS, timeout=30)",
+      "note": "Constructs the service path for a specific Gemini Data Analytics agent and verifies connectivity with the Agent Card."
+    },
+    {
+      "label": "Async message and polling",
+      "snippet": "payload = {\n  \"tenant\": TENANT,\n  \"message\": {\"message_id\": f\"msg-{uuid.uuid4()}\", \"role\": \"ROLE_USER\", \"content\": [{\"text\": query}]},\n  \"configuration\": {\"blocking\": False},\n}\ntask_id = requests.post(url, headers=HEADERS, json=payload, timeout=30).json().get(\"task\", {}).get(\"id\")\ntask = requests.get(f\"{BASE_URL}/tasks/{task_id}\", headers=HEADERS, timeout=30).json()",
+      "note": "Starts long-running analysis work without blocking and reads task status through the tasks endpoint."
+    },
+    {
+      "label": "Artifact extraction",
+      "snippet": "payload[\"configuration\"] = {\"blocking\": True}\nres_json = requests.post(url, headers=HEADERS, json=payload, timeout=120).json()\nartifacts = res_json.get(\"task\", {}).get(\"artifacts\", [])\nfor art in artifacts:\n  name = art.get(\"name\", \"Unnamed\")\n  for part in art.get(\"parts\", []):\n    if \"text\" in part:\n      print(part[\"text\"][:500])",
+      "note": "Shows how completed agent tasks can return structured outputs, files, references, or text parts."
+    },
+    {
+      "label": "Task cancellation",
+      "snippet": "def cancel_task(task_id):\n  url = f\"{BASE_URL}/tasks/{task_id}:cancel\"\n  response = requests.post(url, headers=HEADERS, timeout=30)\n  response.raise_for_status()\n  return response.json()",
+      "note": "Cancels an active task when it is slow or was submitted in error."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need to call Gemini Data Analytics A2A from an environment without a high-level SDK or with minimal dependencies.",
+  "gotchas": [
+    "The notebook states Gemini Data Analytics is Pre-GA.",
+    "PROJECT_ID and AGENT_ID must be set before calls succeed.",
+    "AGENT_ID is taken from the Cloud URL under bigquery/agents_hub.",
+    "Long-running data processing may take 30-60 seconds, so the blocking artifact call uses a 120 second timeout.",
+    "message:send can return either a task or a direct message, so callers must handle both shapes."
+  ],
+  "best_practices": [
+    "Retrieve the Agent Card first to verify connectivity and agent capabilities.",
+    "Use uuid.uuid4() to create unique message_id values.",
+    "Use blocking=False for long-running tasks and poll terminal task states.",
+    "Use bounded backoff while polling task status.",
+    "Inspect both task artifacts and direct message content or metadata.",
+    "Cancel active tasks that take too long or were sent in error.",
+    "Keep a cleanup section even when no cloud resources were created."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Agents & ADK",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "BigQuery",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "data analytics",
+  "rel_path": "agents/gemini_data_analytics/a2a_http_sample.ipynb",
+  "title": "Gemini Data Analytics: A2A HTTP API Sample",
+  "area": "agents",
+  "area_label": "Agents & ADK",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/agents/gemini_data_analytics/a2a_http_sample.ipynb",
+  "slug": "agents-gemini-data-analytics-a2a-http-sample",
+  "source_sha1": "cf74a9db2c2c8e6d159b321f3d3f1bd194d0660e",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

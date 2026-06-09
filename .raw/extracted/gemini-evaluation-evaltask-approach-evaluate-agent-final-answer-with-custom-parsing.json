@@ -1,0 +1,75 @@
+{
+  "one_liner": "Evaluates agent final answers using Vertex AI EvalTask with a custom JSON parser for autorater output.",
+  "summary": "The notebook teaches how to evaluate whether an agent final answer matches a human reference answer using the Vertex Gen AI Evaluation SDK. It defines a pointwise metric with an autorater prompt that requests JSON, parses that structured output with a custom parsing function, runs EvalTask on a small dataset, and computes an overall validity score from the parsed results.",
+  "models": [],
+  "apis": [
+    "Vertex AI"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "pandas"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = \"your-project-id\"\nLOCATION = \"us-central1\"\n\nimport vertexai\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the Google Cloud project and region before using Vertex AI evaluation."
+    },
+    {
+      "label": "Parse autorater JSON",
+      "snippet": "def parse_response_to_json(responses: list[str]) -> dict[str, Any]:\n    response = re.sub(r\"(.*```json|```.*)\", \"\", responses[0].strip())\n    result = None\n    try:\n        result = json.loads(response)\n    except Exception as e:\n        print(f\"Failed to parse JSON response: {e!s}\")\n    return {\"result\": result}",
+      "note": "Converts the autorater's structured text output into a dictionary appended to evaluation results."
+    },
+    {
+      "label": "Define custom metric",
+      "snippet": "agent_final_answer_metric = PointwiseMetric(\n    metric=\"agent_final_answer\",\n    metric_prompt_template=AGENT_FINAL_ANSWER_PROMPT,\n    custom_output_config=CustomOutputConfig(\n        return_raw_output=True,\n        parsing_fn=parse_response_to_json,\n    ),\n)",
+      "note": "Combines a metric prompt with CustomOutputConfig so parsed JSON becomes part of the metrics table."
+    },
+    {
+      "label": "Run evaluation",
+      "snippet": "eval_task = EvalTask(\n    dataset=eval_dataset,\n    metrics=[agent_final_answer_metric],\n    autorater_config=AutoraterConfig(sampling_count=1),\n)\neval_result = eval_task.evaluate()\ncompute_metric_score(eval_result.metrics_table)",
+      "note": "Runs pointwise evaluation and computes the share of valid agent responses."
+    }
+  ],
+  "when_to_use": "Use this pattern when evaluating agent answers that need structured autorater judgments beyond standard metric templates.",
+  "gotchas": [
+    "Vertex AI API must be enabled for the Google Cloud project.",
+    "The tutorial uses billable Vertex AI components.",
+    "Google Colab requires authentication and a runtime restart after installing packages.",
+    "The parser assumes the autorater response is valid JSON or fenced JSON text.",
+    "PROJECT_ID must be replaced with an existing Google Cloud project."
+  ],
+  "best_practices": [
+    "Use a human reference response as the golden answer for judging agent output validity.",
+    "Request structured JSON from the autorater when downstream parsing is needed.",
+    "Use CustomOutputConfig with a parsing function to append parsed output to evaluation results.",
+    "Return raw autorater output alongside parsed results for inspection.",
+    "Separate helper functions, prompt template, metric definition, dataset preparation, and evaluation execution."
+  ],
+  "concepts": [
+    "Evaluation",
+    "Agents & ADK"
+  ],
+  "entities": [
+    "Vertex AI"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/evaluation/evaltask_approach/evaluate_agent_final_answer_with_custom_parsing.ipynb",
+  "title": "Evaluate agent final answer with custom parsing",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/evaluation/evaltask_approach/evaluate_agent_final_answer_with_custom_parsing.ipynb",
+  "slug": "gemini-evaluation-evaltask-approach-evaluate-agent-final-answer-with-custom-parsing",
+  "source_sha1": "fd2a1e9ab1151476b68a15a5d4177883aa017f6b",
+  "signals": [
+    "agent",
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

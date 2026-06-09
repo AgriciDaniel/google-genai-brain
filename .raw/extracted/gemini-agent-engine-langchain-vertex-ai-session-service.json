@@ -1,0 +1,92 @@
+{
+  "one_liner": "Persists LangChain chat and tool history in Vertex AI Agent Engine Session Service.",
+  "summary": "This notebook teaches how to implement a LangChain BaseChatMessageHistory backend using Vertex AI Agent Engine sessions. It creates an Agent Engine, creates session resources, stores serialized LangChain messages as raw_event payloads, retrieves history, and demonstrates both plain conversation and a weather tool call workflow with Gemini.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Agent Engine Session Service"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "langchain",
+    "langchain-google-genai",
+    "requests"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Session-backed chat history",
+      "snippet": "class VertexAISessionChatMessageHistory(BaseChatMessageHistory):\n    def __init__(self, client, session_name, author=\"user\"):\n        self.client = client\n        self.session_name = session_name\n        self.author = author",
+      "note": "Adapts LangChain's history interface to Vertex AI Session Service storage."
+    },
+    {
+      "label": "Restore LangChain messages",
+      "snippet": "events = self.client.agent_engines.sessions.events.list(name=self.session_name)\nfor event in events:\n    if event.raw_event and \"langchain_message\" in event.raw_event:\n        msg = messages_from_dict([event.raw_event[\"langchain_message\"]])[0]\n        lc_messages.append(msg)",
+      "note": "Reads session events and reconstructs full LangChain message objects."
+    },
+    {
+      "label": "Append serialized messages",
+      "snippet": "serialized = message_to_dict(message)\nself.client.agent_engines.sessions.events.append(\n    name=self.session_name,\n    author=author,\n    invocation_id=\"langchain-invocation\",\n    timestamp=datetime.datetime.now(datetime.timezone.utc),\n    config={\"raw_event\": {\"langchain_message\": serialized}},\n)",
+      "note": "Preserves LangChain message metadata, tool calls, kwargs, and response metadata."
+    },
+    {
+      "label": "Runnable history wrapper",
+      "snippet": "chain_with_history = RunnableWithMessageHistory(\n    chain,\n    get_vertex_session_history,\n    input_messages_key=\"input\",\n    history_messages_key=\"history\",\n)",
+      "note": "Connects LangChain runtime history handling to Vertex AI session resources."
+    },
+    {
+      "label": "Manual tool loop",
+      "snippet": "response = chain_with_history.invoke({\"input\": input}, config={\"configurable\": {\"session_id\": session_resource_name}})\nif response.tool_calls:\n    tool_call = response.tool_calls[0]\n    tool_result = get_weather.invoke(tool_call)\n    final_response = chain_with_history.invoke({\"input\": [tool_result]}, config={\"configurable\": {\"session_id\": session_resource_name}})",
+      "note": "Shows that application code executes requested tools and feeds tool results back to the model."
+    }
+  ],
+  "when_to_use": "Use this pattern when a LangChain agent needs persistent, retrievable conversation and tool-call history on Vertex AI.",
+  "gotchas": [
+    "The Vertex AI API must be enabled for the selected Google Cloud project.",
+    "PROJECT_ID and LOCATION must be configured, with LOCATION defaulting to us-central1 in the notebook.",
+    "The notebook sets GOOGLE_GENAI_USE_VERTEXAI=1 before using ChatGoogleGenerativeAI.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "Sessions are subresources of Agent Engines, so the demo creates an empty Agent Engine even without deploying an agent.",
+    "Vertex AI Session Service does not natively support clearing individual events in this implementation.",
+    "The LangChain application logic is responsible for executing tool calls and returning tool results."
+  ],
+  "best_practices": [
+    "Store the full LangChain message payload with message_to_dict instead of only message text.",
+    "Use messages_from_dict to reconstruct LangChain messages from stored raw_event payloads.",
+    "Wrap chains with RunnableWithMessageHistory to centralize history injection and persistence.",
+    "Use strict system instructions when the model must call a tool instead of using internal knowledge.",
+    "Delete the Agent Engine with force=True after the demo to clean up sessions."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Function Calling & Tools"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Agent Engine",
+    "LangChain",
+    "Gemini",
+    "Function Calling"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/agent-engine/langchain_vertex_ai_session_service.ipynb",
+  "title": "Persisting LangChain History with Vertex AI Session Service",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/agent-engine/langchain_vertex_ai_session_service.ipynb",
+  "slug": "gemini-agent-engine-langchain-vertex-ai-session-service",
+  "source_sha1": "f134545bf2465d43dc4ffa0a3ca15c37c3f12d7e",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "langchain",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

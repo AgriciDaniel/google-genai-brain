@@ -1,0 +1,107 @@
+{
+  "one_liner": "Creates a Vector Search 2.0 movie collection with CRUD, filters, semantic search, and ANN indexes.",
+  "summary": "This notebook teaches the Vector Search 2.0 public preview API from setup through cleanup. It installs google-cloud-vectorsearch, authenticates, enables APIs, creates a movie collection with data and vector schemas, then populates data objects by single create, batch create, and GCS import. It demonstrates querying, filtering, aggregates, dense vector search, semantic search, text search, batch search with reciprocal rank fusion, dense and sparse ANN indexes, and deletion of resources.",
+  "models": [
+    "text-embedding-004"
+  ],
+  "apis": [
+    "Vector Search API",
+    "Vertex AI API",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-vectorsearch",
+    "google-cloud-storage"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize clients",
+      "snippet": "from google.cloud import vectorsearch_v1beta\n\nvector_client = vectorsearch_v1beta.VectorSearchServiceClient()\ndata_client = vectorsearch_v1beta.DataObjectServiceClient()\nsearch_client = vectorsearch_v1beta.DataObjectSearchServiceClient()",
+      "note": "The notebook separates collection/index operations, data object CRUD, and search/query calls into three clients."
+    },
+    {
+      "label": "Create collection schema",
+      "snippet": "request = vectorsearch_v1beta.CreateCollectionRequest(\n    parent=f\"projects/{PROJECT_ID}/locations/{LOCATION}\",\n    collection_id=collection_id,\n    collection={\n        \"data_schema\": {\"type\": \"object\", \"properties\": {\"year\": {\"type\": \"number\"}, \"genre\": {\"type\": \"string\"}}},\n        \"vector_schema\": {\n            \"plot_embedding\": {\"dense_vector\": {\"dimensions\": 3}},\n            \"genre_embedding\": {\"dense_vector\": {\"dimensions\": 4, \"vertex_embedding_config\": {\"model_id\": \"text-embedding-004\", \"text_template\": \"Movie: {title} Genre: {genre} Year: {year}\", \"task_type\": \"RETRIEVAL_DOCUMENT\"}}},\n            \"sparse_embedding\": {\"sparse_vector\": {}},\n        },\n    },\n)\nvector_client.create_collection(request=request).result()",
+      "note": "Defines typed metadata plus dense, sparse, and auto-generated embedding fields before loading data."
+    },
+    {
+      "label": "Create data object",
+      "snippet": "request = vectorsearch_v1beta.CreateDataObjectRequest(\n    parent=f\"projects/{PROJECT_ID}/locations/{LOCATION}/collections/{collection_id}\",\n    data_object_id=movies[0][\"id\"],\n    data_object={\"data\": movies[0][\"data\"], \"vectors\": movies[0][\"vectors\"]},\n)\ndata_client.create_data_object(request=request)",
+      "note": "Shows the basic data object shape: an id, structured data, and named vectors matching the collection schema."
+    },
+    {
+      "label": "Import from GCS",
+      "snippet": "request = vectorsearch_v1beta.ImportDataObjectsRequest(\n    name=f\"projects/{PROJECT_ID}/locations/{LOCATION}/collections/{collection_id}\",\n    gcs_import={\"contents_uri\": contents_uri, \"error_uri\": error_uri},\n)\nimport_lro = vector_client.import_data_objects(request)\nimport_lro.result()",
+      "note": "Demonstrates bulk import from Cloud Storage and waits for the long-running operation to finish."
+    },
+    {
+      "label": "Filtered query",
+      "snippet": "request = vectorsearch_v1beta.QueryDataObjectsRequest(\n    parent=collection_name,\n    filter={\"$and\": [{\"genre\": {\"$eq\": \"Thriller\"}}, {\"year\": {\"$gte\": 1995}}]},\n    output_fields=vectorsearch_v1beta.OutputFields(data_fields=[\"*\"]),\n)\nresults = search_client.query_data_objects(request)",
+      "note": "Uses structured filters with operators such as $and, $eq, and $gte for metadata retrieval."
+    },
+    {
+      "label": "Filtered vector search",
+      "snippet": "request = vectorsearch_v1beta.SearchDataObjectsRequest(\n    parent=collection_name,\n    vector_search=vectorsearch_v1beta.VectorSearch(\n        search_field=\"plot_embedding\",\n        vector=vectorsearch_v1beta.DenseVector(values=normalize([0.3, 0.4, 0.5])),\n        filter={\"genre\": {\"$eq\": \"Thriller\"}},\n        top_k=5,\n        output_fields=vectorsearch_v1beta.OutputFields(data_fields=[\"*\"]),\n    ),\n)\nresults = search_client.search_data_objects(request)",
+      "note": "Combines dense vector similarity with metadata filters and explicit result fields."
+    },
+    {
+      "label": "Semantic search",
+      "snippet": "request = vectorsearch_v1beta.SearchDataObjectsRequest(\n    parent=collection_name,\n    semantic_search=vectorsearch_v1beta.SemanticSearch(\n        search_text=\"Wonderful genre of a Wonderful movie\",\n        search_field=\"genre_embedding\",\n        task_type=\"RETRIEVAL_QUERY\",\n        top_k=5,\n        output_fields=vectorsearch_v1beta.OutputFields(data_fields=[\"*\"]),\n    ),\n)\nresults = search_client.search_data_objects(request)",
+      "note": "Uses the configured embedding field to search from natural language text instead of supplying a vector."
+    },
+    {
+      "label": "Create ANN index",
+      "snippet": "request = vectorsearch_v1beta.CreateIndexRequest(\n    parent=collection_name,\n    index_id=\"plot_index\",\n    index={\n        \"index_field\": \"plot_embedding\",\n        \"filter_fields\": [\"year\", \"genre\"],\n        \"store_fields\": [\"title\"],\n    },\n)\nindex_lro = vector_client.create_index(request)\nindex_lro.result()",
+      "note": "Creates an ANN index over a vector field while preserving filter and stored fields for search results."
+    }
+  ],
+  "when_to_use": "Use this pattern to prototype Vector Search 2.0 collections that need metadata CRUD, dense or sparse vectors, semantic search, text search, filters, and ANN indexes.",
+  "gotchas": [
+    "A Google Cloud project linked to billing is required.",
+    "The notebook says to request the Security Admin IAM role to enable APIs and interact with Agent Platform resources.",
+    "Colab requires google.colab auth.authenticate_user().",
+    "The setup enables vectorsearch.googleapis.com and aiplatform.googleapis.com.",
+    "Auto-Embeddings require the Vertex Prediction API to be enabled.",
+    "GCS import fails if the collection already has an ANN index.",
+    "The import directory must only contain import data and the error directory must be empty.",
+    "The GCS bucket must already exist unless the create_bucket line is uncommented.",
+    "Index creation operations typically take several minutes or more.",
+    "Collections and associated indexes should be deleted after the tutorial to avoid unexpected costs."
+  ],
+  "best_practices": [
+    "Define data_schema and vector_schema before creating data objects.",
+    "Normalize generated dense vectors before storing or searching them.",
+    "Sort sparse embedding indices when generating sparse vectors.",
+    "Use batch create, batch update, batch delete, and batch search for multi-object operations.",
+    "Use output_fields to control returned data, vector, and metadata fields.",
+    "Poll long-running operations with result() before assuming imports, indexes, or deletions are complete.",
+    "Delete ANN indexes before cleaning up the collection.",
+    "Clean up data objects and the collection after the tutorial."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Embeddings & Vector Search"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vector Search",
+    "Cloud Storage"
+  ],
+  "difficulty": "intermediate",
+  "domain": "media",
+  "rel_path": "embeddings/vector-search-2-quickstart.ipynb",
+  "title": "Vector Search 2.0 Public Preview Quickstart",
+  "area": "embeddings",
+  "area_label": "Embeddings & Vector Search",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/embeddings/vector-search-2-quickstart.ipynb",
+  "slug": "embeddings-vector-search-2-quickstart",
+  "source_sha1": "363bd42930d3398d6c8fcde6b8d84e2417e4fb83",
+  "signals": [
+    "agent",
+    "bigquery",
+    "embedding",
+    "gemini",
+    "rag",
+    "vector_search"
+  ]
+}

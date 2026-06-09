@@ -1,0 +1,115 @@
+{
+  "one_liner": "Introduces Gemini 2.5 Flash on Vertex AI with text, thinking, multimodal, tools, and structured output.",
+  "summary": "This notebook teaches how to use Gemini 2.5 Flash through the Google Gen AI SDK for Python. It walks from authentication and client setup through text generation, streaming, thinking configuration, chat, async calls, model parameters, system instructions, safety settings, multimodal inputs, controlled JSON output, token counting, grounding with Google Search, function calling, and code execution. It also includes reasoning examples for code generation and image-based math problems.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Gemini API",
+    "Google Search",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai",
+    "pydantic"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Vertex AI client setup",
+      "snippet": "from google import genai\n\nPROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = \"global\"\nclient = genai.Client(enterprise=True, project=PROJECT_ID, location=LOCATION)",
+      "note": "Creates a Google Gen AI SDK client backed by Vertex AI using a project and location."
+    },
+    {
+      "label": "Text generation",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"Roger has 5 tennis balls...\",\n)\ndisplay(Markdown(response.text))",
+      "note": "Shows the basic request-response pattern and reads generated text from response.text."
+    },
+    {
+      "label": "Streaming generation",
+      "snippet": "for chunk in client.models.generate_content_stream(\n    model=MODEL_ID,\n    contents=\"On average Joe throws 25 punches per minute...\",\n):\n    output_text += chunk.text",
+      "note": "Streams partial model output as chunks instead of waiting for the full response."
+    },
+    {
+      "label": "Thinking configuration",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"What are the practical implications of P vs. NP?\",\n    config=GenerateContentConfig(\n        thinking_config=ThinkingConfig(thinking_budget=1024)\n    ),\n)",
+      "note": "Controls reasoning budget for quality, speed, and latency tradeoffs."
+    },
+    {
+      "label": "Summarized thoughts",
+      "snippet": "config=GenerateContentConfig(\n    thinking_config=ThinkingConfig(include_thoughts=True)\n)\nfor part in response.candidates[0].content.parts:\n    if part.thought:\n        display(Markdown(part.text))",
+      "note": "Requests summarized thoughts and separates thought parts from final answer parts."
+    },
+    {
+      "label": "Multimodal input",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=[\n        Part.from_uri(file_uri=\"gs://.../1706.03762v7.pdf\", mime_type=\"application/pdf\"),\n        \"Summarize the document.\",\n    ],\n)",
+      "note": "Uses Part.from_uri to send non-text inputs such as documents, audio, video, images, and web pages."
+    },
+    {
+      "label": "Controlled JSON output",
+      "snippet": "class Recipe(BaseModel):\n    name: str\n    description: str\n    ingredients: list[str]\n\nresponse = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"List a few popular cookie recipes...\",\n    config=GenerateContentConfig(response_mime_type=\"application/json\", response_schema=Recipe),\n)",
+      "note": "Defines a response schema so model output follows a structured JSON shape."
+    },
+    {
+      "label": "Tools and function calling",
+      "snippet": "def get_current_weather(location: str) -> str:\n    return weather_map.get(location, \"unknown\")\n\nresponse = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"What is the weather like in San Francisco?\",\n    config=GenerateContentConfig(tools=[get_current_weather], temperature=0),\n)",
+      "note": "Passes a Python function as a tool for automatic function calling."
+    }
+  ],
+  "when_to_use": "Use this pattern to prototype Gemini 2.5 Flash applications on Vertex AI that combine generation, reasoning controls, multimodal inputs, tools, and structured outputs.",
+  "gotchas": [
+    "Gemini 2.5 Flash access on Gemini Enterprise Agent Platform is scheduled for removal for new and inactive projects on June 15, 2026, and model tuning is also scheduled to turn off on that date.",
+    "The notebook requires either a Google Cloud project with Vertex AI API enabled or a Vertex AI API key for Express Mode.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "PROJECT_ID must be supplied or available from GOOGLE_CLOUD_PROJECT when using the Google Cloud project setup.",
+    "LOCATION is set to global, while the notebook links to supported Vertex AI locations for deployment considerations.",
+    "Setting thinking_budget to 0 disables thinking for lower-latency simpler tasks.",
+    "Safety response text can be None when blocked, and finish_reason can be SAFETY.",
+    "Web page URLs used with Part.from_uri must be publicly accessible."
+  ],
+  "best_practices": [
+    "Use a Google Cloud project with Vertex AI API enabled for most users.",
+    "Use streaming generation when responses should appear as they are generated.",
+    "Set thinking_budget based on task complexity to manage quality and speed.",
+    "Set thinking_budget to 0 for simpler examples where lower latency is desired.",
+    "Inspect usage_metadata, thoughts_token_count, and total_token_count when evaluating thinking cost.",
+    "Use system_instruction to steer model behavior and guidelines.",
+    "Use safety_settings per request when content policy thresholds need adjustment.",
+    "Use response_schema and response_mime_type for controlled JSON generation.",
+    "Use count_tokens before sending requests when input size matters.",
+    "Use temperature=0 in function calling and code execution examples for more deterministic tool behavior."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Gemini Capabilities",
+    "Function Calling & Tools"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Cloud Storage",
+    "Grounding",
+    "Function Calling",
+    "Gemini"
+  ],
+  "difficulty": "intro",
+  "domain": "",
+  "rel_path": "gemini/getting-started/intro_gemini_2_5_flash.ipynb",
+  "title": "Intro to Gemini 2.5 Flash",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/getting-started/intro_gemini_2_5_flash.ipynb",
+  "slug": "gemini-getting-started-intro-gemini-2-5-flash",
+  "source_sha1": "664c4672ed89217e441970e34440ed8a2b3a3d79",
+  "signals": [
+    "agent",
+    "bigquery",
+    "function_call",
+    "gemini",
+    "google.genai",
+    "grounding",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

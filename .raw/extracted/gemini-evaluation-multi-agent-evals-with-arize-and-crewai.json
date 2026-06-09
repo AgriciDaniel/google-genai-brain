@@ -1,0 +1,102 @@
+{
+  "one_liner": "Evaluates a CrewAI research crew with Phoenix tracing and Vertex AI trajectory metrics.",
+  "summary": "This notebook teaches how to build and evaluate a sequential multi-agent CrewAI workflow. It configures API keys, registers Phoenix auto-instrumentation, defines researcher, fact-checker, and writer agents using Gemini, and creates Phoenix datasets for test topics. It then runs experiments with Google Gen AI trajectory evaluators and stores traces and metrics in Phoenix.",
+  "models": [
+    "gemini-2.0-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Google Gen AI Evaluation Service",
+    "Arize Phoenix",
+    "Serper API"
+  ],
+  "sdks": [
+    "arize-phoenix",
+    "crewai",
+    "crewai_tools",
+    "openinference-instrumentation-crewai",
+    "phoenix",
+    "vertexai",
+    "pandas",
+    "nest_asyncio"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "API key setup",
+      "snippet": "serper_key = os.getenv(\"SERPER_API_KEY\", \"SERPER_API_KEY\")\nphoenix_api_key = os.getenv(\"PHOENIX_API_KEY\", \"PHOENIX_API_KEY\")\ngemini_api_key = os.getenv(\"GEMINI_API_KEY\", \"GEMINI_API_KEY\")\nos.environ[\"SERPER_API_KEY\"] = serper_key\nos.environ[\"GEMINI_API_KEY\"] = gemini_api_key\nos.environ[\"PHOENIX_API_KEY\"] = phoenix_api_key\nos.environ[\"PHOENIX_COLLECTOR_ENDPOINT\"] = \"https://app.phoenix.arize.com/\"",
+      "note": "The workflow depends on Serper search, Gemini model access, and Phoenix trace export."
+    },
+    {
+      "label": "Phoenix auto-instrumentation",
+      "snippet": "from phoenix.otel import register\n\ntracer_provider = register(auto_instrument=True)",
+      "note": "Auto-instrumentation captures CrewAI traces when the matching OpenInference package is installed."
+    },
+    {
+      "label": "Sequential CrewAI agents",
+      "snippet": "search_tool = SerperDevTool()\nllm = \"gemini-2.0-flash\"\ncrew = Crew(\n    agents=[researcher, fact_checker, writer],\n    tasks=[conduct_analysis_task, fact_checking_task, writer_task],\n    verbose=False,\n    process=Process.sequential,\n)",
+      "note": "The notebook models a fixed agent trajectory from research to verification to writing."
+    },
+    {
+      "label": "Phoenix dataset creation",
+      "snippet": "phoenix_client = px.Client()\ntry:\n    dataset = phoenix_client.get_dataset(name=\"crewai-researcher-test-topics\")\nexcept ValueError:\n    dataset = phoenix_client.upload_dataset(\n        dataframe=df,\n        dataset_name=\"crewai-researcher-test-topics\",\n        input_keys=[\"topic\"],\n        output_keys=[\"reference_trajectory\"],\n    )",
+      "note": "Datasets centralize test inputs and expected trajectories for repeated experiments."
+    },
+    {
+      "label": "Trajectory evaluator",
+      "snippet": "eval_task = EvalTask(\n    dataset=eval_dataset,\n    metrics=[metric_name],\n)\neval_result = eval_task.evaluate()\nmetric_value = eval_result.summary_metrics.get(f\"{metric_name}/mean\")\nif metric_value is None:\n    return 0.0\nreturn metric_value",
+      "note": "Vertex AI evaluation metrics compare predicted and reference agent trajectories."
+    },
+    {
+      "label": "Experiment run",
+      "snippet": "experiment = run_experiment(\n    dataset,\n    call_crew_with_topic,\n    experiment_name=\"agent-experiment\",\n    evaluators=[\n        trajectory_exact_match,\n        trajectory_precision,\n        trajectory_in_order_match,\n        trajectory_any_order_match,\n        agent_names_match,\n    ],\n)",
+      "note": "Phoenix runs each dataset row through the crew and applies multiple evaluators."
+    }
+  ],
+  "when_to_use": "Use this pattern when evaluating whether a CrewAI multi-agent workflow follows an expected trajectory while collecting traces in Phoenix.",
+  "gotchas": [
+    "Requires SERPER_API_KEY, PHOENIX_API_KEY, GEMINI_API_KEY, and gcloud auth login.",
+    "Phoenix hosted tracing requires PHOENIX_COLLECTOR_ENDPOINT and PHOENIX_CLIENT_HEADERS.",
+    "CrewAI tracing depends on openinference-instrumentation-crewai and register(auto_instrument=True).",
+    "The trajectory parser only reads response.get(\"tasks_output\") and returns an empty trajectory if tasks are missing.",
+    "EvalTask summary metrics may be missing, and the notebook maps missing metric values to 0.0.",
+    "The Phoenix dataset is created only when get_dataset raises ValueError."
+  ],
+  "best_practices": [
+    "Load API keys from environment variables and prompt with getpass when missing.",
+    "Use explicit task context to enforce sequential dependencies between agents.",
+    "Store test inputs and expected reference trajectories in a Phoenix dataset.",
+    "Evaluate trajectories with multiple metrics: exact match, precision, in-order match, and any-order match.",
+    "Add a custom code evaluator for agent-name order matching.",
+    "Apply nest_asyncio before running Phoenix experiments in the notebook environment."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Evaluation",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "CrewAI",
+    "Gen AI Evaluation Service",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "technology research",
+  "rel_path": "gemini/evaluation/multi_agent_evals_with_arize_and_crewai.ipynb",
+  "title": "Overview",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/evaluation/multi_agent_evals_with_arize_and_crewai.ipynb",
+  "slug": "gemini-evaluation-multi-agent-evals-with-arize-and-crewai",
+  "source_sha1": "bdf96241978522a520aba5ba1f935dd7a5342578",
+  "signals": [
+    "agent",
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

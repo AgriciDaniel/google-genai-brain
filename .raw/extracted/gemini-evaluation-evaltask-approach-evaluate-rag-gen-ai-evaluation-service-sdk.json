@@ -1,0 +1,85 @@
+{
+  "one_liner": "Evaluates BYO RAG QA answers with Vertex AI Gen AI Evaluation, custom metrics, and result visualizations.",
+  "summary": "This notebook teaches how to evaluate retrieval-augmented generation answers for question answering using the Vertex AI Python SDK for Gen AI Evaluation. It builds reference-free and referenced evaluation datasets, defines custom pointwise metrics, runs EvalTask evaluations, and displays summary tables, plots, and per-instance explanations.",
+  "models": [],
+  "apis": [
+    "Vertex AI",
+    "Gen AI Evaluation Service"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform[evaluation]",
+    "vertexai",
+    "pandas"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = \"[your-project-id]\"\nLOCATION = \"us-central1\"\nEXPERIMENT = \"rag-eval-01\"\n\nimport vertexai\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the Google Cloud project and region before running evaluation tasks."
+    },
+    {
+      "label": "Build BYO response dataset",
+      "snippet": "eval_dataset_rag_a = pd.DataFrame({\n    \"prompt\": [\"Answer the question: \" + q + \" Context: \" + c for q, c in zip(questions, retrieved_contexts)],\n    \"response\": generated_answers_by_rag_a,\n})",
+      "note": "Shows the required prompt and response fields for reference-free RAG answer evaluation."
+    },
+    {
+      "label": "Create custom pointwise metrics",
+      "snippet": "relevance = PointwiseMetric(\n    metric=\"relevance\",\n    metric_prompt_template=relevance_prompt_template,\n)\nhelpfulness = PointwiseMetric(\n    metric=\"helpfulness\",\n    metric_prompt_template=helpfulness_prompt_template,\n)",
+      "note": "Demonstrates rubric-based custom model-evaluated metrics with prompt templates."
+    },
+    {
+      "label": "Run reference-free evaluation",
+      "snippet": "rag_eval_task_rag_a = EvalTask(\n    dataset=eval_dataset_rag_a,\n    metrics=[\"question_answering_quality\", relevance, helpfulness, \"groundedness\", \"safety\", \"instruction_following\"],\n    experiment=EXPERIMENT,\n)\nresult_rag_a = rag_eval_task_rag_a.evaluate()",
+      "note": "Combines predefined and custom metrics to evaluate generated answers without golden answers."
+    },
+    {
+      "label": "Run referenced evaluation",
+      "snippet": "referenced_answer_eval_task_rag_a = EvalTask(\n    dataset=referenced_eval_dataset_rag_a,\n    metrics=[question_answering_correctness, \"rouge\", \"bleu\", \"exact_match\"],\n    experiment=EXPERIMENT,\n)\nreferenced_result_rag_a = referenced_answer_eval_task_rag_a.evaluate()",
+      "note": "Evaluates responses against golden answers using custom correctness plus lexical metrics."
+    }
+  ],
+  "when_to_use": "Use this pattern when you already have RAG prompts, retrieved context, generated answers, and optionally golden answers to evaluate QA quality programmatically.",
+  "gotchas": [
+    "Requires installing google-cloud-aiplatform[evaluation] and restarting the notebook runtime.",
+    "Colab authentication is required when running in Google Colab.",
+    "PROJECT_ID must be set before vertexai.init or the notebook raises ValueError.",
+    "The notebook uses LOCATION = \"us-central1\".",
+    "Online evaluation quotas may affect performance and user experience.",
+    "Referenced evaluation requires a reference column with golden answers."
+  ],
+  "best_practices": [
+    "Use at least one evaluation example, with around 100 examples recommended for high-quality aggregated metrics and statistical significance.",
+    "Use reference-free evaluation when assessing generated answers against retrieved context without golden answers.",
+    "Use referenced evaluation when golden answers are available for comparison.",
+    "Inspect predefined metric templates before selecting metrics.",
+    "Use detailed explanations to understand why scores were assigned for individual instances.",
+    "Compare multiple RAG answer sets with the same datasets and metrics."
+  ],
+  "concepts": [
+    "Evaluation",
+    "RAG & Grounding"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Gen AI Evaluation Service",
+    "Grounding"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/evaluation/evaltask_approach/evaluate_rag_gen_ai_evaluation_service_sdk.ipynb",
+  "title": "Evaluate Generated Answers from Retrieval-Augmented Generation (RAG) for Question Answering with Gen AI Evaluation Service SDK",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/evaluation/evaltask_approach/evaluate_rag_gen_ai_evaluation_service_sdk.ipynb",
+  "slug": "gemini-evaluation-evaltask-approach-evaluate-rag-gen-ai-evaluation-service-sdk",
+  "source_sha1": "6311abd2dad142b4b70ba42eed95b55ae4f0ec5f",
+  "signals": [
+    "bigquery",
+    "embedding",
+    "evaluation",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

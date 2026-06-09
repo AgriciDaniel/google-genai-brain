@@ -1,0 +1,88 @@
+{
+  "one_liner": "Detects audit log anomalies using text-embedding-005 embeddings and BigQuery VECTOR_SEARCH.",
+  "summary": "This notebook teaches how to summarize Cloud Audit Logs into natural-language admin action records, generate text embeddings in BigQuery, and build a BigQuery vector index. It demonstrates searching historical log summaries for semantically similar actions to investigate suspicious delete operations, then visualizing nearest-neighbor distances in tables and timecharts.",
+  "models": [
+    "text-embedding-005"
+  ],
+  "apis": [
+    "Vertex AI",
+    "BigQuery",
+    "Cloud Logging"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "google-cloud-bigquery",
+    "pandas",
+    "mpld3",
+    "matplotlib"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Summarize audit logs",
+      "snippet": "CREATE OR REPLACE FUNCTION dataset.stringifyAdminLogEntry(...)\nRETURNS STRING AS (\n  \"On \" || CAST(day AS STRING) || \", principal \" || principal_email ||\n  \" ran operation \" || action || \" over \" || resource_type || \" \" || resource_id\n);",
+      "note": "Converts nested audit log fields into text suitable for embedding."
+    },
+    {
+      "label": "Create remote embedding model",
+      "snippet": "CREATE OR REPLACE MODEL `project.dataset.embedding_model`\nREMOTE WITH CONNECTION `project.US.bqdf-llm-embeddings`\nOPTIONS (ENDPOINT = 'text-embedding-005');",
+      "note": "Lets BigQuery call the embedding model through a Cloud resource connection."
+    },
+    {
+      "label": "Generate embeddings in BigQuery",
+      "snippet": "SELECT * EXCEPT (ml_embed_text_status, statistics)\nFROM ML.GENERATE_TEXT_EMBEDDING(\n  MODEL `project.dataset.embedding_model`,\n  TABLE `project.dataset.nb_admin_actions_summary`,\n  STRUCT(TRUE AS flatten_json_output)\n);",
+      "note": "Stores embedding vectors alongside summarized log records."
+    },
+    {
+      "label": "Create vector index",
+      "snippet": "CREATE OR REPLACE VECTOR INDEX `my_vector_index`\nON `project.dataset.nb_admin_actions_summary_embeddings`(text_embedding)\nOPTIONS(distance_type='COSINE', index_type='IVF');",
+      "note": "Indexes embeddings for managed semantic search in BigQuery."
+    },
+    {
+      "label": "Search similar actions",
+      "snippet": "SELECT query.content, base.content, distance\nFROM VECTOR_SEARCH(\n  TABLE `project.dataset.nb_admin_actions_summary_embeddings`, 'text_embedding',\n  TABLE `project.dataset.nb_admin_actions_summary_test_actions`,\n  top_k => 5\n)\nWHERE query.content != base.content;",
+      "note": "Finds historical actions semantically close to suspicious actions."
+    }
+  ],
+  "when_to_use": "Use this pattern to investigate whether current Cloud Audit Log actions are anomalous compared with historical activity.",
+  "gotchas": [
+    "Requires upgrading the log bucket to Log Analytics to get a linked BigQuery dataset.",
+    "Requires BigQuery Data Viewer on the source linked dataset.",
+    "Requires a BigQuery Cloud resource connection and its service account granted roles/aiplatform.user.",
+    "Embedding generation may take several minutes and incur Agent Platform costs depending on row count.",
+    "Vector index storage is chargeable and index status should be checked in INFORMATION_SCHEMA.VECTOR_INDEXES."
+  ],
+  "best_practices": [
+    "Aggregate daily user actions before embedding to make log analysis easier, faster, and more cost-effective.",
+    "Include principal, action, resource, container, channel, IP, and count in the text used for embeddings.",
+    "Normalize resource IDs and user-agent channels with BigQuery UDFs before embedding.",
+    "Remove exact duplicate matches when comparing suspicious actions to historical actions.",
+    "Use distance thresholds and visualizations to support anomaly investigation."
+  ],
+  "concepts": [
+    "Embeddings & Vector Search",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "BigQuery",
+    "Vector Search"
+  ],
+  "difficulty": "advanced",
+  "domain": "security",
+  "rel_path": "embeddings/use-cases/outlier-detection/bq-vector-search-outlier-detection-audit-logs.ipynb",
+  "title": "Log Anomaly Detection & Investigation with Text Embeddings + BigQuery Vector Search",
+  "area": "embeddings",
+  "area_label": "Embeddings & Vector Search",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/embeddings/use-cases/outlier-detection/bq-vector-search-outlier-detection-audit-logs.ipynb",
+  "slug": "embeddings-use-cases-outlier-detection-bq-vector-search-outlier-detection-audit-logs",
+  "source_sha1": "6b0f19f58e920b95e54c052c33b5aa034340906f",
+  "signals": [
+    "agent",
+    "bigquery",
+    "embedding",
+    "gemini",
+    "rag",
+    "tool",
+    "vector_search"
+  ]
+}

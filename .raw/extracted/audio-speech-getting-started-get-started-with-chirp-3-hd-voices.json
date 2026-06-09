@@ -1,0 +1,76 @@
+{
+  "one_liner": "Synthesizes Chirp 3 HD Text-to-Speech audio with online and streaming requests.",
+  "summary": "This notebook introduces Chirp 3 HD voices in Google Cloud Text-to-Speech and shows how to configure a project, endpoint, and client. It demonstrates online synthesis with synthesize_speech returning MP3 bytes, then streaming synthesis by splitting text into sentences and sending StreamingSynthesizeRequest messages. The generated audio is played inline with IPython Audio.",
+  "models": [
+    "en-US-Chirp3-HD-Aoede"
+  ],
+  "apis": [
+    "Cloud Text-to-Speech API",
+    "Vertex AI"
+  ],
+  "sdks": [
+    "google-cloud-texttospeech"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Configure TTS client",
+      "snippet": "API_ENDPOINT = \"texttospeech.googleapis.com\"\nclient = texttospeech.TextToSpeechClient(\n    client_options=ClientOptions(api_endpoint=API_ENDPOINT)\n)",
+      "note": "Creates a Text-to-Speech client against the selected global or regional endpoint."
+    },
+    {
+      "label": "Select Chirp 3 HD voice",
+      "snippet": "voice_name = f\"{language_code}-Chirp3-HD-{voice}\"\nvoice = texttospeech.VoiceSelectionParams(\n    name=voice_name,\n    language_code=language_code,\n)",
+      "note": "Builds the Chirp 3 HD voice name from language code and voice option."
+    },
+    {
+      "label": "Online synthesis",
+      "snippet": "response = client.synthesize_speech(\n    input=texttospeech.SynthesisInput(text=prompt),\n    voice=voice,\n    audio_config=texttospeech.AudioConfig(\n        audio_encoding=texttospeech.AudioEncoding.MP3\n    ),\n)",
+      "note": "Converts a single text prompt into MP3 audio bytes."
+    },
+    {
+      "label": "Streaming synthesis",
+      "snippet": "yield texttospeech.StreamingSynthesizeRequest(\n    streaming_config=texttospeech.StreamingSynthesizeConfig(voice=voice)\n)\nfor text in text_iterator:\n    yield texttospeech.StreamingSynthesizeRequest(\n        input=texttospeech.StreamingSynthesisInput(text=text)\n    )",
+      "note": "Sends one streaming config request followed by text input requests."
+    }
+  ],
+  "when_to_use": "Use this pattern to add Chirp 3 HD Text-to-Speech output to apps that need online or streamed voice generation.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with the Text-to-Speech API enabled.",
+    "Colab requires authenticate_user before using Google Cloud credentials.",
+    "The notebook sets an application default quota project and runs application-default login.",
+    "Chirp 3 availability depends on supported regions and endpoints.",
+    "ffmpeg is installed separately for Linux or macOS.",
+    "Streaming playback uses int16 chunks at a 24000 Hz rate."
+  ],
+  "best_practices": [
+    "Use PROJECT_ID from GOOGLE_CLOUD_PROJECT when no explicit project ID is provided.",
+    "Build API_ENDPOINT from TTS_LOCATION so global and regional endpoints are handled consistently.",
+    "Use ClientOptions to pass the Text-to-Speech API endpoint explicitly.",
+    "Split long text into sentence chunks before streaming synthesis.",
+    "Send the streaming configuration before streaming text inputs."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Audio & Speech"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Chirp"
+  ],
+  "difficulty": "intro",
+  "domain": "",
+  "rel_path": "audio/speech/getting-started/get_started_with_chirp_3_hd_voices.ipynb",
+  "title": "Get started with Chirp 3 HD voices using Text-to-Speech",
+  "area": "audio",
+  "area_label": "Audio",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/audio/speech/getting-started/get_started_with_chirp_3_hd_voices.ipynb",
+  "slug": "audio-speech-getting-started-get-started-with-chirp-3-hd-voices",
+  "source_sha1": "09e0909be9b8bbd371b5974e85a13bdfaea320fe",
+  "signals": [
+    "agent",
+    "bigquery",
+    "chirp",
+    "rag",
+    "tool"
+  ]
+}

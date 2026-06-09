@@ -1,0 +1,107 @@
+{
+  "one_liner": "Tunes text-embedding-005 for retrieval using synthetic Gemini queries and Document AI PDF chunks.",
+  "summary": "This notebook teaches how to prepare a supervised text embedding tuning dataset from a PDF using Document AI OCR, LangChain chunking, and Gemini-generated queries. It runs an Agent Platform pipeline to tune text-embedding-005, evaluates NDCG metrics, deploys the tuned model to an endpoint, and retrieves similar corpus chunks with dot-product similarity.",
+  "models": [
+    "gemini-2.0-flash",
+    "text-embedding-005"
+  ],
+  "apis": [
+    "Document AI",
+    "Agent Platform",
+    "Vertex AI",
+    "Cloud Storage",
+    "Gemini API"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "google-cloud-documentai",
+    "google-cloud-documentai-toolbox",
+    "vertexai",
+    "langchain",
+    "langchain-core",
+    "langchain-text-splitters",
+    "langchain-google-community",
+    "gcsfs",
+    "etils"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create OCR processor",
+      "snippet": "client_options = ClientOptions(api_endpoint=f\"{location}-documentai.googleapis.com\")\nclient = documentai.DocumentProcessorServiceClient(client_options=client_options)\nprocessor = client.create_processor(\n    parent=client.common_location_path(project_id, location),\n    processor=documentai.Processor(display_name=PROCESSOR_ID, type_=\"OCR_PROCESSOR\"),\n)",
+      "note": "Creates the Document AI processor used to extract PDF text before chunking."
+    },
+    {
+      "label": "Generate synthetic queries",
+      "snippet": "model = GenerativeModel(\"gemini-2.0-flash\")\nresponse = model.generate_content(\n    [prompt_template.format(chunk=chunk.page_content)],\n    generation_config=GenerationConfig(max_output_tokens=2048, temperature=0.9, top_p=1),\n    safety_settings=safety_settings,\n).text\nquery = Document(page_content=response, metadata={\"page\": chunk.metadata[\"page\"]})",
+      "note": "Uses Gemini to create query-document pairs for supervised embedding tuning."
+    },
+    {
+      "label": "Build tuning files",
+      "snippet": "corpus_df.to_json(corpus_path, orient=\"records\", lines=True)\nquery_df.to_json(query_path, orient=\"records\", lines=True)\ntrain_df.to_csv(train_path, sep=\"\\t\", header=True, index=False)\ntest_df.to_csv(test_path, sep=\"\\t\", header=True, index=False)",
+      "note": "Writes the required corpus, query, train labels, and test labels files to Cloud Storage paths."
+    },
+    {
+      "label": "Run tuning pipeline",
+      "snippet": "params = {\n    \"base_model_version_id\": \"text-embedding-005\",\n    \"queries_path\": query_path,\n    \"corpus_path\": corpus_path,\n    \"train_label_path\": train_path,\n    \"test_label_path\": test_path,\n}\njob = aiplatform.PipelineJob(template_path=template_uri, parameter_values=params)\njob.run()",
+      "note": "Submits the Agent Platform text embedding tuning pipeline with dataset paths and base model."
+    },
+    {
+      "label": "Deploy tuned model",
+      "snippet": "endpoint = aiplatform.Endpoint.create(display_name=\"tuned_custom_embedding_endpoint\")\nmodel = get_uploaded_model(job)\nendpoint.deploy(model, accelerator_type=\"NVIDIA_TESLA_A100\", accelerator_count=1, machine_type=\"a2-highgpu-1g\")",
+      "note": "Creates an endpoint and deploys the uploaded tuned embedding model for prediction."
+    },
+    {
+      "label": "Retrieve top-k chunks",
+      "snippet": "response = endpoint.predict(instances=instances)\nquery_embedding = np.asarray(response.predictions)\nsimilarity = corpus_embeddings.dot(query_embedding.T)\ntopk_index = pd.DataFrame({c: v.nlargest(n=k).index for c, v in similarity.items()})",
+      "note": "Embeds queries with the tuned endpoint and ranks corpus embeddings by dot-product similarity."
+    }
+  ],
+  "when_to_use": "Use this pattern when domain-specific retrieval quality needs improvement through supervised tuning of text embeddings.",
+  "gotchas": [
+    "Requires billing and enabling aiplatform.googleapis.com and documentai.googleapis.com.",
+    "Requires a Cloud Storage bucket for datasets, OCR output, pipeline root, and training artifacts.",
+    "Document AI processing and Gemini query generation can take minutes depending on chunk count.",
+    "Resource names use a timestamp and random suffix to avoid collisions in shared projects.",
+    "Training and prediction machine types and accelerators are explicitly configured and may affect cost and availability.",
+    "The notebook sets safety thresholds to BLOCK_NONE for synthetic query generation."
+  ],
+  "best_practices": [
+    "Prepare corpus, query, and labels files in the format required by embedding tuning.",
+    "Split labels into train and test sets before running the tuning pipeline.",
+    "Use a timestamped Cloud Storage path for tuning artifacts.",
+    "Evaluate tuned embeddings with pipeline-produced NDCG metrics.",
+    "Create cleanup flags for endpoint, model, job, bucket objects, and local tutorial files."
+  ],
+  "concepts": [
+    "Embeddings & Vector Search",
+    "RAG & Grounding",
+    "Tuning & Customization"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "LangChain",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "finance",
+  "rel_path": "embeddings/intro_embeddings_tuning.ipynb",
+  "title": "Get started with embeddings tuning on Agent Platform",
+  "area": "embeddings",
+  "area_label": "Embeddings & Vector Search",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/embeddings/intro_embeddings_tuning.ipynb",
+  "slug": "embeddings-intro-embeddings-tuning",
+  "source_sha1": "1da560c7c4965f16751875dd6aff1b39ca41866d",
+  "signals": [
+    "agent",
+    "bigquery",
+    "embedding",
+    "evaluation",
+    "gemini",
+    "langchain",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

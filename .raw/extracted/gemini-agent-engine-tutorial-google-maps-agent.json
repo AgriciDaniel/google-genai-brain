@@ -1,0 +1,120 @@
+{
+  "one_liner": "Builds, tests, deploys, and queries a Gemini Google Maps agent on Vertex AI Agent Engine.",
+  "summary": "This notebook teaches how to build an Agent Engine agent with Gemini, LangChain, and Python functions used as tools. It defines Google Maps API tools for geocoding, place search, satellite maps, and solar potential maps, tests them locally, deploys the agent to Vertex AI Agent Engine, grants Cloud Storage permissions, queries the remote agent, and cleans up resources.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI API",
+    "Maps Geocoding API",
+    "Maps Places API",
+    "Maps Static API",
+    "Maps Solar API",
+    "Resource Manager API",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "googlemaps",
+    "google-cloud-storage",
+    "google-cloud-resource-manager",
+    "LangChain",
+    "requests",
+    "rasterio",
+    "matplotlib"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = \"[your-project-id]\"\nLOCATION = \"us-central1\"\nSTAGING_BUCKET = f\"gs://{PROJECT_ID}-agent-engine-staging\"\n\nimport vertexai\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the project and region used by the Vertex AI SDK and Agent Engine."
+    },
+    {
+      "label": "Define model",
+      "snippet": "model = \"gemini-2.5-flash\"",
+      "note": "Selects the Gemini model used by the agent."
+    },
+    {
+      "label": "Create Maps tools",
+      "snippet": "def geocode_address(query: str):\n    import googlemaps\n    gmaps = googlemaps.Client(key=MAPS_API_KEY)\n    response = gmaps.geocode(query)\n    return response[0][\"geometry\"][\"location\"]",
+      "note": "Shows how Python functions become tools that call external Google Maps APIs."
+    },
+    {
+      "label": "Upload generated maps",
+      "snippet": "storage_client = storage.Client()\nbucket = storage_client.bucket(STAGING_BUCKET.replace(\"gs://\", \"\"))\nblob = bucket.blob(\"agent_engine/satellite_map.png\")\nblob.upload_from_filename(\"satellite_map.png\")",
+      "note": "Stores generated map files in the staging bucket so the local or remote agent workflow can retrieve them."
+    },
+    {
+      "label": "Create LangChain agent",
+      "snippet": "agent = LangchainAgent(\n    model=model,\n    model_kwargs={\"temperature\": 0},\n    tools=[\n        geocode_address,\n        search_places,\n        create_satellite_map,\n        create_solar_potential_map,\n    ],\n)",
+      "note": "Combines the Gemini model, deterministic settings, and tool functions into an Agent Engine-compatible LangChain agent."
+    },
+    {
+      "label": "Deploy to Agent Engine",
+      "snippet": "client = vertexai.Client(project=PROJECT_ID, location=LOCATION)\n\nremote_agent = client.agent_engines.create(\n    agent=agent,\n    config={\"staging_bucket\": STAGING_BUCKET, \"requirements\": [...]},\n)",
+      "note": "Deploys the locally tested agent as a remotely accessible Vertex AI Agent Engine resource."
+    },
+    {
+      "label": "Grant bucket access",
+      "snippet": "policy = bucket.get_iam_policy(requested_policy_version=3)\npolicy.bindings.append({\n    \"role\": \"roles/storage.objectUser\",\n    \"members\": [f\"serviceAccount:service-{project_number}@gcp-sa-aiplatform-re.iam.gserviceaccount.com\"],\n})\nbucket.set_iam_policy(policy)",
+      "note": "Gives the Agent Engine service account permission to read and write tutorial image files in Cloud Storage."
+    },
+    {
+      "label": "Query remote agent",
+      "snippet": "response = remote_agent.query(\n    input=\"\"\"I'd like to start a community effort to build a solar panel project\n    near the Tokyo Big Sight Exhibition Center. What are some nearby government\n    offices that might help me?\"\"\"\n)",
+      "note": "Demonstrates invoking the deployed agent from Python after deployment."
+    }
+  ],
+  "when_to_use": "Use this pattern to deploy a Gemini agent that calls Google Maps APIs and persists generated map artifacts in Cloud Storage.",
+  "gotchas": [
+    "The notebook requires a Google Cloud project with Vertex AI API enabled.",
+    "Maps Geocoding, Places, Static, and Solar APIs must be enabled and require a Maps API key.",
+    "The configured location is us-central1.",
+    "The Agent Engine deployment needs a staging bucket.",
+    "The Agent Engine service account needs roles/storage.objectUser on the staging bucket before remote image writes work.",
+    "The deployment config must include runtime requirements such as googlemaps, google-cloud-storage, rasterio, and requests.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "The cleanup section deletes the deployed agent and optionally deletes the staging bucket to avoid unexpected charges."
+  ],
+  "best_practices": [
+    "Test individual tool functions before wiring them into the agent.",
+    "Test the agent locally before deploying it to Agent Engine.",
+    "Use temperature 0 for deterministic agent behavior in this workflow.",
+    "Declare deployment requirements explicitly in the Agent Engine create config.",
+    "Grant only the needed Storage Object User role to the Agent Engine service account for bucket access.",
+    "Clean up the deployed agent after experimentation."
+  ],
+  "concepts": [
+    "Function Calling & Tools",
+    "Agent Engine",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Agent Engine",
+    "LangChain",
+    "Cloud Storage",
+    "Function Calling",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "energy",
+  "rel_path": "gemini/agent-engine/tutorial_google_maps_agent.ipynb",
+  "title": "Building and Deploying a Google Maps API Agent with Agent Engine",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/agent-engine/tutorial_google_maps_agent.ipynb",
+  "slug": "gemini-agent-engine-tutorial-google-maps-agent",
+  "source_sha1": "f4cfd50c6dea6e54457dfbecacc8f872dbb63a83",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "langchain",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

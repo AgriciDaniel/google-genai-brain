@@ -1,0 +1,85 @@
+{
+  "one_liner": "Uses Chirp 3 with Speech-to-Text V2 for sync, language-auto, diarized batch, and streaming transcription.",
+  "summary": "This notebook teaches how to use Chirp 3 through the Google Cloud Speech-to-Text API V2. It walks through project setup, client creation, synchronous recognition from local bytes and Cloud Storage URIs, language-agnostic transcription, batch recognition with speaker diarization saved to Cloud Storage, and simulated streaming recognition from microphone audio chunks.",
+  "models": [
+    "chirp_3"
+  ],
+  "apis": [
+    "Speech-to-Text API V2",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-speech",
+    "ipywebrtc",
+    "google-api-core"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Speech client endpoint",
+      "snippet": "client = SpeechClient(\n    client_options=ClientOptions(api_endpoint=f\"{STT_LOCATION}-speech.googleapis.com\")\n)\nrecognizer = client.recognizer_path(PROJECT_ID, STT_LOCATION, \"_\")\nmodel = \"chirp_3\"",
+      "note": "Creates a regional Speech-to-Text V2 client and default recognizer for Chirp 3 requests."
+    },
+    {
+      "label": "Synchronous recognition",
+      "snippet": "config = cloud_speech.RecognitionConfig(\n    auto_decoding_config=cloud_speech.AutoDetectDecodingConfig(),\n    model=model,\n    language_codes=[\"en-US\"],\n)\nrequest = cloud_speech.RecognizeRequest(\n    recognizer=recognizer,\n    config=config,\n    content=audio_content,\n)\nresponse = client.recognize(request=request)",
+      "note": "Shows the basic online recognition pattern for audio under 1 minute."
+    },
+    {
+      "label": "Language auto detection",
+      "snippet": "config = cloud_speech.RecognitionConfig(\n    auto_decoding_config=cloud_speech.AutoDetectDecodingConfig(),\n    model=model,\n    language_codes=[\"auto\"],\n)\nrequest = cloud_speech.RecognizeRequest(\n    recognizer=recognizer,\n    config=config,\n    uri=audio_gcs_uri,\n)",
+      "note": "Uses language_codes=[\"auto\"] so Chirp 3 identifies the dominant spoken language."
+    },
+    {
+      "label": "Batch diarization to GCS",
+      "snippet": "config = cloud_speech.RecognitionConfig(\n    auto_decoding_config=cloud_speech.AutoDetectDecodingConfig(),\n    features=cloud_speech.RecognitionFeatures(\n        diarization_config=cloud_speech.SpeakerDiarizationConfig(),\n    ),\n    model=model,\n    language_codes=[\"en-US\"],\n)\noperation = client.batch_recognize(request=request)\nresponse = operation.result(timeout=MAX_AUDIO_LENGTH_SECS)",
+      "note": "Combines batch recognition, speaker diarization, and Cloud Storage output for longer audio."
+    },
+    {
+      "label": "Streaming generator",
+      "snippet": "def create_streaming_requests(audio_file_path):\n    yield cloud_speech.StreamingRecognizeRequest(\n        recognizer=recognizer,\n        streaming_config=cloud_speech.StreamingRecognitionConfig(config=recognition_config),\n    )\n    with open(audio_file_path, \"rb\") as f:\n        audio_content = f.read()\n    for chunk in generate_audio_chunks(audio_content, CHUNK_SIZE):\n        yield cloud_speech.StreamingRecognizeRequest(audio=chunk)",
+      "note": "Structures streaming_recognize input as one config request followed by audio chunk requests."
+    }
+  ],
+  "when_to_use": "Use this pattern when building Google Cloud speech transcription workflows with Chirp 3, including multilingual, diarized, batch, or streaming audio.",
+  "gotchas": [
+    "A Google Cloud project is required and speech.googleapis.com must be enabled.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "Application Default Credentials and quota project are configured with gcloud commands.",
+    "Chirp 3 regional availability matters; the notebook sets STT_LOCATION to us and uses a regional endpoint.",
+    "Online synchronous recognition is described for audio files less than 1 minute long.",
+    "Batch diarization output requires a writable Cloud Storage output folder.",
+    "Streaming demo depends on microphone capture through ipywebrtc and FFmpeg conversion from webm to mp3.",
+    "The batch operation timeout is set to 8 hours with MAX_AUDIO_LENGTH_SECS."
+  ],
+  "best_practices": [
+    "Use AutoDetectDecodingConfig so the API detects audio encoding.",
+    "Use a regional Speech-to-Text endpoint based on STT_LOCATION.",
+    "Use Cloud Storage URIs for batch recognition inputs and outputs.",
+    "Use language_codes=[\"auto\"] for language-agnostic transcription.",
+    "Configure SpeakerDiarizationConfig inside RecognitionFeatures for diarization.",
+    "Send streaming recognition as an initial config request followed by audio chunks."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Audio & Speech"
+  ],
+  "entities": [
+    "Cloud Storage",
+    "Chirp"
+  ],
+  "difficulty": "intro",
+  "domain": "",
+  "rel_path": "audio/speech/getting-started/get_started_with_chirp_3_transcription.ipynb",
+  "title": "Get started with Chirp 3 Transcription",
+  "area": "audio",
+  "area_label": "Audio",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/audio/speech/getting-started/get_started_with_chirp_3_transcription.ipynb",
+  "slug": "audio-speech-getting-started-get-started-with-chirp-3-transcription",
+  "source_sha1": "46b758898f7f2e6b01435e8d4c810b1de8d3f529",
+  "signals": [
+    "agent",
+    "bigquery",
+    "chirp",
+    "rag"
+  ]
+}

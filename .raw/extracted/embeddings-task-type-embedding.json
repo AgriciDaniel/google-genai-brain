@@ -1,0 +1,89 @@
+{
+  "one_liner": "Shows how task-type embeddings improve RAG Q&A retrieval quality and MRR.",
+  "summary": "This notebook explains why plain semantic similarity can fail for RAG because questions and answers are not always semantically similar. It demonstrates generating embeddings with gemini-embedding-001 using task types such as SEMANTIC_SIMILARITY, QUESTION_ANSWERING, and RETRIEVAL_DOCUMENT. It then evaluates 1K sampled NQ-Open question-answer pairs by computing cosine similarities, top-100 ranks, and MRR, showing better Q&A retrieval with task-type embeddings.",
+  "models": [
+    "gemini-embedding-001"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Agent Platform Embeddings API"
+  ],
+  "sdks": [
+    "google-genai",
+    "pandas",
+    "scikit-learn",
+    "tqdm"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize GenAI client for Vertex AI",
+      "snippet": "from google import genai\n\nPROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nclient = genai.Client(vertexai=True, project=PROJECT_ID, location=LOCATION)",
+      "note": "Creates the SDK client used to call the embedding model through Vertex AI."
+    },
+    {
+      "label": "Embed with task type",
+      "snippet": "from google.genai.types import EmbedContentConfig\n\nMODEL_ID = \"gemini-embedding-001\"\nresponse = client.models.embed_content(\n    model=MODEL_ID,\n    contents=contents,\n    config=EmbedContentConfig(task_type=task_type),\n)",
+      "note": "Task type controls how the embedding space is optimized for retrieval behavior."
+    },
+    {
+      "label": "Q&A retrieval pairing",
+      "snippet": "q_emb = get_embeddings([QUESTION], \"QUESTION_ANSWERING\")\na1_emb = get_embeddings([ANSWER_1], \"RETRIEVAL_DOCUMENT\")\na2_emb = get_embeddings([ANSWER_2], \"RETRIEVAL_DOCUMENT\")\nprint(cosine_similarity(q_emb, a1_emb))\nprint(cosine_similarity(q_emb, a2_emb))",
+      "note": "Uses different task types for questions and answer documents to improve answer matching."
+    },
+    {
+      "label": "Batch embedding generation",
+      "snippet": "for i in tqdm(range(0, len(df), 5)):\n    q_embeddings.extend(get_embeddings(df.loc[i:i+4, \"question\"].tolist(), question_task_type))\n    answers = [row[0] for row in df.loc[i:i+4, \"answer\"]]\n    a_embeddings.extend(get_embeddings(answers, answer_task_type))",
+      "note": "Bundles five rows per API call and stores question and answer embeddings in the dataframe."
+    },
+    {
+      "label": "MRR evaluation",
+      "snippet": "q_and_a_similarities = cosine_similarity(q_embeddings, a_embeddings)\nsorted_index = sorted(sim_index, key=lambda x: x[1], reverse=True)[:100]\nreciprocal_ranks.append(1 / (i + 1))",
+      "note": "Measures retrieval quality by ranking the ground-truth answer among the top similar answers."
+    }
+  ],
+  "when_to_use": "Use this pattern when improving RAG answer retrieval quality with embeddings before adding LLM-based query expansion or custom tuning.",
+  "gotchas": [
+    "A Google Cloud project is required and aiplatform.googleapis.com must be enabled.",
+    "Colab requires explicit user authentication with google.colab.auth.authenticate_user().",
+    "LOCATION defaults to us-central1 unless GOOGLE_CLOUD_REGION is set.",
+    "Embedding 1K rows takes a few minutes; increasing to 10K rows may take about 30 minutes.",
+    "Task-type embeddings are trained on generic web corpus and may be less effective for proprietary documents or unknown topics."
+  ],
+  "best_practices": [
+    "Use QUESTION_ANSWERING for question texts and RETRIEVAL_DOCUMENT for answer documents in Q&A RAG.",
+    "Use SEMANTIC_SIMILARITY as a baseline when comparing retrieval quality.",
+    "Evaluate search quality with ranking metrics such as Mean Reciprocal Rank.",
+    "Batch multiple texts per embedding API call to reduce repeated calls.",
+    "Consider tuning text embeddings when pre-trained task-type embeddings do not fit proprietary or specialized content."
+  ],
+  "concepts": [
+    "RAG & Grounding",
+    "Embeddings & Vector Search",
+    "Evaluation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Grounding",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "embeddings/task-type-embedding.ipynb",
+  "title": "Using \"task type\" embeddings for improving RAG search quality",
+  "area": "embeddings",
+  "area_label": "Embeddings & Vector Search",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/embeddings/task-type-embedding.ipynb",
+  "slug": "embeddings-task-type-embedding",
+  "source_sha1": "c3d13dff85b7f5124f17568b8ce2505fe301b0d6",
+  "signals": [
+    "agent",
+    "bigquery",
+    "embedding",
+    "gemini",
+    "google.genai",
+    "grounding",
+    "rag",
+    "vertexai"
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "one_liner": "Shows implicit and explicit context caching for Gemini in Vertex AI with the Google Gen AI SDK.",
+  "summary": "This notebook teaches how Gemini context caching can reduce repeated input tokens for subsequent requests. It demonstrates implicit caching with repeated image prompts, then explicit caching by creating a cache from two PDF papers in Cloud Storage. The workflow covers creating, retrieving, using, chatting with, updating, and deleting a context cache.",
+  "models": [
+    "gemini-3.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create Gen AI client",
+      "snippet": "from google import genai\n\nclient = genai.Client(\n    enterprise=True,\n    project=PROJECT_ID,\n    location=LOCATION,\n)",
+      "note": "Initializes the Google Gen AI SDK client for Vertex AI in a Google Cloud project and region."
+    },
+    {
+      "label": "Implicit cache attempt",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=[\n        Part.from_uri(file_uri=image_uri, mime_type=\"image/png\"),\n        \"Write a short and engaging blog post based on this image.\",\n    ],\n)\ncached = response.usage_metadata.cached_content_token_count or 0",
+      "note": "Repeated requests with the same large prefix can produce cached token counts in usage metadata."
+    },
+    {
+      "label": "Create explicit cache",
+      "snippet": "cached_content = client.caches.create(\n    model=MODEL_ID,\n    config=CreateCachedContentConfig(\n        contents=[Content(role=\"user\", parts=[pdf_1, pdf_2])],\n        system_instruction=system_instruction,\n        ttl=\"600s\",\n    ),\n)",
+      "note": "Stores large PDF inputs and a system instruction once so later requests can reference the cache."
+    },
+    {
+      "label": "Use cached content",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"What is the research goal shared by these research papers?\",\n    config=GenerateContentConfig(cached_content=cached_content.name),\n)",
+      "note": "Passes the cache resource name in generation config so cached content becomes the prompt prefix."
+    },
+    {
+      "label": "Chat with cache",
+      "snippet": "chat = client.chats.create(\n    model=MODEL_ID,\n    config=GenerateContentConfig(cached_content=cached_content.name),\n)\nresponse = chat.send_message(prompt)",
+      "note": "Reuses the cached content inside a multi-turn chat session."
+    },
+    {
+      "label": "Manage cache lifecycle",
+      "snippet": "cached_content = client.caches.update(\n    name=cached_content.name,\n    config=CreateCachedContentConfig(ttl=\"3600s\"),\n)\nclient.caches.delete(name=cached_content.name)",
+      "note": "Shows how to extend cache lifetime and remove cached content when it is no longer needed."
+    }
+  ],
+  "when_to_use": "Use this pattern when repeated Gemini requests share a large common prefix such as files, images, or long documents.",
+  "gotchas": [
+    "Vertex AI API must be enabled for the Google Cloud project.",
+    "Colab requires notebook authentication with google.colab.auth.authenticate_user().",
+    "Implicit caching is enabled by default for Gemini 3 and 2.5 models, but cost savings only apply to Gemini 2.5 models.",
+    "Implicit caching minimum input token count is 2048 for 2.5 Flash and 2.5 Pro.",
+    "Explicit context caching minimum input token count is 2048 for all models.",
+    "Caches are model specific and cannot be reused with a different model.",
+    "Default context cache expiration time is 60 minutes unless ttl or expire_time is specified.",
+    "Re-enabling caching with cacheConfig requires the Vertex AI administrator role roles/aiplatform.admin."
+  ],
+  "best_practices": [
+    "Put large and common contents at the beginning of the prompt to increase implicit cache hit chances.",
+    "Send requests with similar prefixes in a short amount of time for implicit caching.",
+    "Use usage_metadata.cached_content_token_count to verify cached token usage.",
+    "Use cached_content.name or resource_name to reference explicit cached content.",
+    "Set ttl or expire_time to control cache expiration.",
+    "Delete cached content when it is no longer needed."
+  ],
+  "concepts": [
+    "Gemini Capabilities"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/context-caching/intro_context_caching.ipynb",
+  "title": "Intro to Context Caching with the Gemini API",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/context-caching/intro_context_caching.ipynb",
+  "slug": "gemini-context-caching-intro-context-caching",
+  "source_sha1": "e47d409532426202043125120bf47fe52a8dbae2",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.genai",
+    "rag"
+  ]
+}

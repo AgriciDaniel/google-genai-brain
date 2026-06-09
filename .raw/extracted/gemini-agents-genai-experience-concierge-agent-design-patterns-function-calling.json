@@ -1,0 +1,106 @@
+{
+  "one_liner": "Builds a Gemini function-calling retail assistant over Cymbal Retail data in BigQuery.",
+  "summary": "The notebook teaches how to build a function-calling agent that searches products, stores, and inventory for a fictional Cymbal Retail dataset. It wires Gemini to declared tools, executes BigQuery queries through controlled handlers, and streams tool calls and responses through LangGraph-managed conversation state. Product search can use BigQuery ML embedding support for semantic similarity ranking.",
+  "models": [
+    "gemini-3.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "BigQuery"
+  ],
+  "sdks": [
+    "google-genai",
+    "google-cloud-bigquery",
+    "google-cloud-bigquery-storage",
+    "langgraph",
+    "langgraph-checkpoint",
+    "langchain_core",
+    "pydantic",
+    "thefuzz",
+    "db-dtypes"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Agent config schema",
+      "snippet": "class AgentConfig(pydantic.BaseModel):\n    project: str\n    region: str\n    chat_model_name: str\n    cymbal_dataset_location: str\n    cymbal_products_table_uri: str\n    cymbal_stores_table_uri: str\n    cymbal_inventory_table_uri: str\n    cymbal_embedding_model_uri: str",
+      "note": "Keeps model, project, region, and BigQuery resources explicit and typed."
+    },
+    {
+      "label": "Stream function calls",
+      "snippet": "response = await client.aio.models.generate_content_stream(\n    model=model,\n    contents=contents,\n    config=config,\n)\nasync for chunk in response:\n    yield chunk.candidates[0].content\n    if chunk.function_calls:\n        tasks.append(asyncio.create_task(run_function_async(func, kwargs)))",
+      "note": "Streams Gemini output while detecting tool calls and executing them asynchronously."
+    },
+    {
+      "label": "Controlled tool dispatch",
+      "snippet": "if function_call.name not in fn_map:\n    raise RuntimeError(f\"Function not provided in fn_map: {function_call.name}\")\nfunc = fn_map[function_call.name]\nkwargs = function_call.args or {}\ntasks.append(asyncio.create_task(run_function_async(func, kwargs)))",
+      "note": "Restricts execution to registered functions instead of arbitrary generated code."
+    },
+    {
+      "label": "Parameterized BigQuery search",
+      "snippet": "query_job_config = bigquery.QueryJobConfig()\nquery_job_config.query_parameters = [\n    bigquery.ScalarQueryParameter(\"store_id\", \"INTEGER\", store_id),\n    bigquery.ScalarQueryParameter(\"product_id\", \"STRING\", product_id),\n]\nquery_job = bq_client.query(query=query, job_config=query_job_config)",
+      "note": "Uses BigQuery query parameters for structured, safer database access."
+    },
+    {
+      "label": "Function declaration",
+      "snippet": "find_products_fd = genai_types.FunctionDeclaration(\n    response=None,\n    description=\"Search for products with optional semantic search queries and filters.\",\n    name=\"find_products\",\n    parameters=genai_types.Schema(type=genai_types.Type.OBJECT),\n)",
+      "note": "Defines the schema Gemini uses to call the product search tool."
+    }
+  ],
+  "when_to_use": "Use this pattern when an assistant must answer natural-language retail search questions by safely calling constrained backend data tools.",
+  "gotchas": [
+    "The Cymbal Retail dataset, product table, store table, inventory table, and remote embedding model must already be created.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "The notebook installs dependencies and says the Jupyter runtime must be restarted afterward.",
+    "PROJECT_ID defaults from GOOGLE_CLOUD_PROJECT if the placeholder is not changed.",
+    "Dataset location is configured separately as CYMBAL_DATASET_LOCATION = \"US\" while REGION is \"us-central1\".",
+    "find_stores asserts latitude and longitude must both be defined or both omitted.",
+    "Radius store search raises an error when user location is unknown.",
+    "The notebook notes google-genai does not properly handle floats for radius, so radius_km is typed as an integer."
+  ],
+  "best_practices": [
+    "Use function declarations to constrain database access instead of generating and executing arbitrary SQL.",
+    "Use BigQuery query parameters for filters such as price, store IDs, radius, product ID, and store ID.",
+    "Cap requested result counts with MAX_PRODUCT_RESULTS and MAX_STORE_RESULTS.",
+    "Use semantic search only when product_search_query is provided, otherwise use standard SQL filtering.",
+    "Execute multiple function calls asynchronously and feed function responses back to the model.",
+    "Validate BigQuery rows into pydantic models before returning tool results."
+  ],
+  "concepts": [
+    "Function Calling & Tools",
+    "Agents & ADK",
+    "RAG & Grounding"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "BigQuery",
+    "LangGraph",
+    "Grounding",
+    "Function Calling",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "retail",
+  "rel_path": "gemini/agents/genai-experience-concierge/agent-design-patterns/function-calling.ipynb",
+  "title": "Function Calling Agent",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/agents/genai-experience-concierge/agent-design-patterns/function-calling.ipynb",
+  "slug": "gemini-agents-genai-experience-concierge-agent-design-patterns-function-calling",
+  "source_sha1": "a650a7955a5f3101a9aba4b873e04d38bdb06651",
+  "signals": [
+    "agent",
+    "bigquery",
+    "embedding",
+    "function_call",
+    "gemini",
+    "google.genai",
+    "grounding",
+    "langchain",
+    "langgraph",
+    "rag",
+    "tool",
+    "vector_search",
+    "vertexai"
+  ]
+}

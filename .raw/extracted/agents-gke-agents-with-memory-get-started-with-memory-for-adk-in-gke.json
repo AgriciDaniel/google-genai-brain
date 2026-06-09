@@ -1,0 +1,107 @@
+{
+  "one_liner": "Builds an ADK weather agent with Vertex AI Sessions, Memory Bank, and GKE deployment.",
+  "summary": "This notebook teaches how to add short-term and long-term memory to an ADK agent using Vertex AI Agent Engine Sessions and Memory Bank. It registers an Agent Engine, wires VertexAISessionService and VertexAiMemoryBankService into an ADK Runner, demonstrates memory carried across new sessions, then deploys the agent to Google Kubernetes Engine with ADK CLI.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Agent Engine",
+    "Vertex AI Agent Engine Sessions",
+    "Vertex AI Agent Engine Memory Bank",
+    "Google Kubernetes Engine",
+    "Cloud Build",
+    "Artifact Registry"
+  ],
+  "sdks": [
+    "google-adk",
+    "google-cloud-aiplatform",
+    "vertexai",
+    "google-genai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Vertex AI environment setup",
+      "snippet": "os.environ[\"GOOGLE_GENAI_USE_VERTEXAI\"] = \"TRUE\"\nos.environ[\"GOOGLE_CLOUD_PROJECT\"] = PROJECT_ID\nos.environ[\"GOOGLE_CLOUD_LOCATION\"] = LOCATION",
+      "note": "Configures ADK and GenAI calls to use Vertex AI in the selected project and location."
+    },
+    {
+      "label": "Create Agent Engine memory backing",
+      "snippet": "agent_engine = client.agent_engines.create(config={\n    \"display_name\": AGENT_NAME,\n    \"context_spec\": {\"memory_bank_config\": {\"generation_config\": {\n        \"model\": f\"projects/{PROJECT_ID}/locations/{LOCATION}/publishers/google/models/gemini-2.5-flash\"\n    }}}\n})",
+      "note": "Registers an Agent Engine resource so Sessions and Memory Bank can store data for the agent."
+    },
+    {
+      "label": "Attach managed session and memory services",
+      "snippet": "session_service = VertexAiSessionService(\n    project=PROJECT_ID, location=LOCATION, agent_engine_id=agent_engine_id)\nmemory_service = VertexAiMemoryBankService(\n    project=PROJECT_ID, location=LOCATION, agent_engine_id=agent_engine_id)",
+      "note": "Moves session state and long-term memories outside the agent runtime for scalable deployments."
+    },
+    {
+      "label": "Persist session after each turn",
+      "snippet": "async def add_session_to_memory(callback_context):\n    invocation_context = callback_context._invocation_context\n    if invocation_context.memory_service:\n        await invocation_context.memory_service.add_session_to_memory(\n            invocation_context.session)",
+      "note": "Lets Memory Bank extract and persist meaningful facts from completed agent turns."
+    },
+    {
+      "label": "Preload memory into agent context",
+      "snippet": "root_agent = Agent(\n    name=\"weather_agent\",\n    model=\"gemini-2.5-flash\",\n    tools=[get_weather, PreloadMemoryTool()],\n    after_agent_callback=add_session_to_memory)",
+      "note": "Uses ADK's built-in memory tool to retrieve memories at the start of each turn."
+    },
+    {
+      "label": "Deploy ADK agent to GKE with memory",
+      "snippet": "adk deploy gke \\\n  --session_service_uri=agentengine://{agent_engine_id} \\\n  --memory_service_uri=agentengine://{agent_engine_id} \\\n  --app_name {AGENT_NAME} --with_ui .",
+      "note": "Passes Agent Engine URIs so the GKE-hosted agent uses managed sessions and memory."
+    }
+  ],
+  "when_to_use": "Use this pattern when an ADK agent needs durable conversation state, cross-session memory, and deployment on GKE.",
+  "gotchas": [
+    "PROJECT_ID must be set to an existing Google Cloud project.",
+    "Manual gcloud authentication may be required depending on the Jupyter environment.",
+    "container.googleapis.com, cloudbuild.googleapis.com, artifactregistry.googleapis.com, and aiplatform.googleapis.com must be enabled.",
+    "kubectl and required GKE plugins must be installed before cluster access.",
+    "InMemorySessionService loses data when the runner shuts down and does not work reliably across scaled instances.",
+    "Memory Bank stores extracted meaningful memories, so not every conversation creates a memory.",
+    "GKE Standard clusters need Workload Identity enabled; Autopilot enables it by default.",
+    "Pods and external load balancer IP assignment can take a few minutes.",
+    "The cluster service account needs roles/aiplatform.user for Vertex AI access."
+  ],
+  "best_practices": [
+    "Store production ADK session data outside the agent runtime.",
+    "Use VertexAISessionService for scalable managed session storage.",
+    "Use VertexAiMemoryBankService for persistent long-term memory.",
+    "Provide both a memory tool on the Agent and a memory service on the Runner.",
+    "Provide a session service on the Runner when using managed sessions.",
+    "Create new sessions in tests to verify Memory Bank carries knowledge across sessions.",
+    "Check pods are Running before opening the deployed agent UI.",
+    "Clean up Agent Engine and GKE resources to avoid unexpected costs."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "MLOps & Deployment"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Agent Development Kit",
+    "Agent Engine",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "",
+  "rel_path": "agents/gke/agents_with_memory/get_started_with_memory_for_adk_in_gke.ipynb",
+  "title": "Get started with Sessions and Memory Bank for ADK agents in Google Kubernetes Engine",
+  "area": "agents",
+  "area_label": "Agents & ADK",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/agents/gke/agents_with_memory/get_started_with_memory_for_adk_in_gke.ipynb",
+  "slug": "agents-gke-agents-with-memory-get-started-with-memory-for-adk-in-gke",
+  "source_sha1": "e004307c454744eb4a5a90b25998c78f9a3cc0df",
+  "signals": [
+    "adk",
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.adk",
+    "google.genai",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

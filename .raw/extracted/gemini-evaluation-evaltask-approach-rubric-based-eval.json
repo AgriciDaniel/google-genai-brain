@@ -1,0 +1,77 @@
+{
+  "one_liner": "Evaluates Gemini instruction following with rubric-based metrics in Vertex AI.",
+  "summary": "This notebook teaches rubric-based evaluation for instruction following with Vertex AI Gen AI Evaluation Service. It builds a pandas prompt dataset, generates pointwise instruction-following rubrics, optionally revises them in Colab, and evaluates Gemini responses with EvalTask. It also shows a proprietary rubric_based_instruction_following metric and displays per-rubric scores and raw autorater outputs.",
+  "models": [
+    "gemini-2.5-flash",
+    "gemini-2.5-pro"
+  ],
+  "apis": [
+    "Vertex AI"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform[evaluation]",
+    "vertexai",
+    "pandas",
+    "google.colab"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets project and region before using Vertex AI evaluation."
+    },
+    {
+      "label": "Generate rubrics",
+      "snippet": "eval_dataset = pd.DataFrame({\"prompt\": prompt})\nmetric = PredefinedRubricMetrics.Pointwise.INSTRUCTION_FOLLOWING\ndata_with_rubrics = metric.generate_rubrics(eval_dataset)",
+      "note": "Creates instruction-following rubrics from prompts before evaluation."
+    },
+    {
+      "label": "Evaluate with rubrics",
+      "snippet": "eval_task = EvalTask(\n    dataset=data_with_rubrics,\n    metrics=[metric],\n)\neval_result = eval_task.evaluate(model=\"gemini-2.5-flash\")",
+      "note": "Runs pointwise rubric critiquing against a Gemini model."
+    },
+    {
+      "label": "Use proprietary metric",
+      "snippet": "eval_task = EvalTask(\n    dataset=eval_dataset,\n    metrics=[\"rubric_based_instruction_following\"],\n)\neval_result = eval_task.evaluate(model=\"gemini-2.5-pro\")",
+      "note": "Lets EvalTask generate and apply instruction-following rubrics in one step."
+    }
+  ],
+  "when_to_use": "Use this pattern to score whether Gemini outputs follow prompt instructions using generated yes/no rubrics.",
+  "gotchas": [
+    "Vertex AI is billable and Vertex AI API must be enabled.",
+    "PROJECT_ID must be set directly or via GOOGLE_CLOUD_PROJECT.",
+    "Default region is us-central1 unless GOOGLE_CLOUD_REGION is set.",
+    "Colab authentication and InteractiveSheet revision only apply when running in Google Colab."
+  ],
+  "best_practices": [
+    "Use predefined rubric metrics for supported use cases such as Instruction Following, Multimodal Understanding, and Text Quality.",
+    "Generate rubrics first when you want to review and revise them before scoring responses.",
+    "Display evaluation results to inspect rubrics, score, rubric_verdict_pairs, and raw_outputs.",
+    "Use environment variables for project and region defaults in notebook setup."
+  ],
+  "concepts": [
+    "Evaluation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Gen AI Evaluation Service",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/evaluation/evaltask_approach/rubric_based_eval.ipynb",
+  "title": "Rubric-based instruction following evaluation using Gen AI Evaluation Service",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/evaluation/evaltask_approach/rubric_based_eval.ipynb",
+  "slug": "gemini-evaluation-evaltask-approach-rubric-based-eval",
+  "source_sha1": "d175e5729b92e88e4cda41848ab032edf8503329",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

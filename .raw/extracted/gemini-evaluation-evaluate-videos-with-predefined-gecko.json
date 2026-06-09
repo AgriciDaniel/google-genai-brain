@@ -1,0 +1,76 @@
+{
+  "one_liner": "Evaluates generated videos with Vertex AI Gecko text-to-video rubrics.",
+  "summary": "This notebook demonstrates how to use the Vertex AI evaluation service to run predefined Gecko evaluation for video generation outputs. It builds a pandas dataset of prompts and Cloud Storage video responses, generates prompt-specific Gecko rubrics, then evaluates each video response with the GECKO_TEXT2VIDEO metric.",
+  "models": [],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform[evaluation]",
+    "vertexai",
+    "pandas"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI client",
+      "snippet": "from vertexai import Client, types\n\nPROJECT_ID = \"\"\nLOCATION = \"us-central1\"\nclient = Client(project=PROJECT_ID, location=LOCATION)",
+      "note": "Creates the regional Vertex AI client used for rubric generation and evaluation."
+    },
+    {
+      "label": "Build video evaluation dataset",
+      "snippet": "eval_dataset = pd.DataFrame({\n    \"prompt\": prompts,\n    \"response\": responses,\n})",
+      "note": "Pairs text prompts with model responses that reference video/mp4 files in Cloud Storage."
+    },
+    {
+      "label": "Generate Gecko rubrics",
+      "snippet": "data_with_rubrics = client.evals.generate_rubrics(\n    src=eval_dataset,\n    rubric_group_name=\"gecko_video_rubrics\",\n    predefined_spec_name=types.RubricMetric.GECKO_TEXT2VIDEO,\n)",
+      "note": "Creates prompt-specific Gecko rubrics before scoring video outputs."
+    },
+    {
+      "label": "Evaluate with predefined metric",
+      "snippet": "eval_result = client.evals.evaluate(\n    dataset=data_with_rubrics,\n    metrics=[types.RubricMetric.GECKO_TEXT2VIDEO],\n)\n\neval_result.show()",
+      "note": "Runs the predefined Gecko text-to-video metric against the rubric-enriched dataset."
+    }
+  ],
+  "when_to_use": "Use this pattern when evaluating whether generated videos match their text prompts with prompt-specific Gecko rubrics.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "Uses billable Vertex AI components.",
+    "Colab requires explicit user authentication.",
+    "The notebook installs google-cloud-aiplatform[evaluation]>=1.122.0.",
+    "Video responses are referenced as gs:// Cloud Storage URIs with video/mp4 MIME type."
+  ],
+  "best_practices": [
+    "Generate rubrics from the user prompts before evaluating responses.",
+    "Use similar counterexample prompts to demonstrate high-quality and low-quality response differences.",
+    "Inspect generated questions and validator reliability when analyzing quality.",
+    "Manually add questions when needed for an application."
+  ],
+  "concepts": [
+    "Evaluation",
+    "Image & Video Generation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "media",
+  "rel_path": "gemini/evaluation/evaluate_videos_with_predefined_gecko.ipynb",
+  "title": "Evaluate videos with predefined Gecko",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/evaluation/evaluate_videos_with_predefined_gecko.ipynb",
+  "slug": "gemini-evaluation-evaluate-videos-with-predefined-gecko",
+  "source_sha1": "a45cedd57f3e129f6458c2cbcb1dd1bbd8887c75",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

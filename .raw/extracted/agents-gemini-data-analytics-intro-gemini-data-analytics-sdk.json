@@ -1,0 +1,108 @@
+{
+  "one_liner": "Shows how to create Gemini Data Analytics agents over BigQuery, Looker, or Looker Studio and chat with them.",
+  "summary": "This notebook introduces the Gemini Data Analytics SDK and the Conversational Analytics API. It walks through authentication, datasource setup, context and system instruction configuration, Data Agent creation, conversation creation, stateful and stateless chat, multi-turn chat, agent lifecycle operations, conversation lifecycle operations, and IAM sharing. The main workflow is to define datasource references, publish or inline context, create a data agent, send analytics questions, and render text, schema, SQL, data, or chart responses.",
+  "models": [],
+  "apis": [
+    "Conversational Analytics API",
+    "Gemini Data Analytics API",
+    "BigQuery API",
+    "Dataform API",
+    "Agent Platform API",
+    "Cloud AI Companion API",
+    "Google Cloud IAM",
+    "Looker",
+    "Looker Studio"
+  ],
+  "sdks": [
+    "google-cloud-geminidataanalytics",
+    "google.cloud.geminidataanalytics_v1",
+    "google.colab",
+    "google.iam.v1",
+    "google.protobuf",
+    "pandas",
+    "altair",
+    "PyYAML",
+    "IPython"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create clients",
+      "snippet": "from google.cloud import geminidataanalytics_v1 as geminidataanalytics\n\ndata_agent_client = geminidataanalytics.DataAgentServiceClient()\ndata_chat_client = geminidataanalytics.DataChatServiceClient()",
+      "note": "Separates agent management calls from chat and conversation calls."
+    },
+    {
+      "label": "Define BigQuery sources",
+      "snippet": "bq_ref = geminidataanalytics.BigQueryTableReference(\n    project_id=\"bigquery-public-data\",\n    dataset_id=\"faa\",\n    table_id=\"us_airports\",\n)\nbq = geminidataanalytics.BigQueryTableReferences(\n    table_references=[bq_ref]\n)",
+      "note": "Builds structured datasource references instead of embedding table names only in prompts."
+    },
+    {
+      "label": "Add examples and glossary",
+      "snippet": "example_queries = [geminidataanalytics.ExampleQuery(\n    natural_language_question=\"How many airports are there?\",\n    sql_query=\"SELECT COUNT(*) FROM `bigquery-public-data.faa.us_airports`\",\n)]\nglossary_terms = [geminidataanalytics.GlossaryTerm(\n    display_name=\"Airport Code\",\n    description=\"A unique identifier for an airport...\",\n)]",
+      "note": "Provides grounded SQL examples and business terminology to improve analytics answers."
+    },
+    {
+      "label": "Create data agent",
+      "snippet": "data_agent = geminidataanalytics.DataAgent(\n    data_analytics_agent=geminidataanalytics.DataAnalyticsAgent(\n        published_context=published_context\n    )\n)\nrequest = geminidataanalytics.CreateDataAgentRequest(\n    parent=f\"projects/{billing_project}/locations/{location}\",\n    data_agent_id=\"data_agent_1\",\n    data_agent=data_agent,\n)",
+      "note": "Publishes reusable context as a Data Agent resource."
+    },
+    {
+      "label": "Stateful chat with agent",
+      "snippet": "messages = [geminidataanalytics.Message(\n    user_message=geminidataanalytics.UserMessage(text=question)\n)]\nrequest = geminidataanalytics.ChatRequest(\n    parent=f\"projects/{billing_project}/locations/{location}\",\n    messages=messages,\n    data_agent_context=data_agent_context,\n)\nstream = data_chat_client.chat(request=request)",
+      "note": "Uses a saved Data Agent context for repeated analytical questions."
+    },
+    {
+      "label": "Stateless inline chat",
+      "snippet": "request = geminidataanalytics.ChatRequest(\n    inline_context=inline_context,\n    parent=f\"projects/{billing_project}/locations/{location}\",\n    messages=messages,\n)\nstream = data_chat_client.chat(request=request)",
+      "note": "Lets callers send datasource context directly without first creating an agent."
+    },
+    {
+      "label": "Multi-turn context",
+      "snippet": "conversation_messages.append(message)\nrequest = geminidataanalytics.ChatRequest(\n    parent=f\"projects/{billing_project}/locations/{location}\",\n    messages=conversation_messages,\n    inline_context=inline_context,\n)\nstream = data_chat_client.chat(request=request)",
+      "note": "Maintains prior user and system messages to support follow-up requests such as changing a chart type."
+    }
+  ],
+  "when_to_use": "Use this pattern to build a conversational analytics assistant over BigQuery, Looker, or Looker Studio data with reusable or inline context.",
+  "gotchas": [
+    "A billing project is required and must have Cloud AI Companion, Gemini Data Analytics, BigQuery, Dataform, and Agent Platform APIs enabled.",
+    "The notebook uses location \"global\" for requests and IAM resource names.",
+    "BigQuery tables can be used only if the caller has read permissions.",
+    "Looker public instances can use client_id and client_secret, while public and private instances can use access_token.",
+    "Looker datasource setup supports up to 5 Looker datasources according to the notebook text.",
+    "Setting IAM policy overrides existing permissions unless the current policy is fetched and merged first.",
+    "Create and update Data Agent calls are long-running operations and are polled until done.",
+    "Python advanced analysis is disabled by default with AnalysisOptions.Python(enabled=False)."
+  ],
+  "best_practices": [
+    "Provide business and data context in system_instruction to improve answer quality.",
+    "Use structured datasource references for BigQuery, Looker, or Looker Studio.",
+    "Add BigQuery example queries and glossary terms when available.",
+    "Use validated Looker golden queries when using Looker context.",
+    "Preserve existing IAM policy by getting it before setting updated permissions.",
+    "Use update_mask when updating Data Agent fields.",
+    "Handle streamed chat responses by branching on text, schema, data, and chart message types.",
+    "Validate YAML system instructions before extracting field insights."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "BigQuery",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "analytics",
+  "rel_path": "agents/gemini_data_analytics/intro_gemini_data_analytics_sdk.ipynb",
+  "title": "Intro to Gemini Data Analytics",
+  "area": "agents",
+  "area_label": "Agents & ADK",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/agents/gemini_data_analytics/intro_gemini_data_analytics_sdk.ipynb",
+  "slug": "agents-gemini-data-analytics-intro-gemini-data-analytics-sdk",
+  "source_sha1": "f06aa2c68b889c640dc8161c4517e80a23ce228b",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "rag"
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "one_liner": "Builds an ADK agent with Vertex AI Memory Bank for long-term user memory across sessions.",
+  "summary": "This notebook teaches how to create a Vertex AI Agent Engine instance, configure ADK with Vertex AI session and memory services, and run a Gemini-powered assistant with long-term memory. It demonstrates an information-gathering session, explicitly stores the completed session in Memory Bank, then starts a second session for the same user to recall facts from the first conversation.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI API",
+    "Vertex AI Agent Engine",
+    "Vertex AI Memory Bank"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "google-adk",
+    "vertexai",
+    "google-genai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Project and Vertex setup",
+      "snippet": "PROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nos.environ[\"GOOGLE_GENAI_USE_VERTEXAI\"] = \"TRUE\"\nos.environ[\"GOOGLE_CLOUD_PROJECT\"] = PROJECT_ID\nos.environ[\"GOOGLE_CLOUD_LOCATION\"] = LOCATION\n_ = vertexai.Client(project=PROJECT_ID, location=LOCATION)",
+      "note": "Configures ADK and GenAI calls to use Vertex AI in the selected Google Cloud project and region."
+    },
+    {
+      "label": "Create Agent Engine",
+      "snippet": "agent_engine = agent_engines.create()\nprint(f\"Created Agent Engine: {agent_engine.resource_name}\")",
+      "note": "Creates the managed Agent Engine resource required for Vertex AI Memory Bank."
+    },
+    {
+      "label": "ADK agent with memory preload",
+      "snippet": "agent = adk.Agent(\n    model=\"gemini-2.5-flash\",\n    name=\"helpful_assistant\",\n    instruction=\"\"\"You are a helpful assistant with perfect memory.\"\"\",\n    tools=[adk.tools.preload_memory_tool.PreloadMemoryTool()],\n)",
+      "note": "Gives the agent a Gemini model and the built-in tool used to retrieve relevant memories."
+    },
+    {
+      "label": "Runner with session and memory services",
+      "snippet": "memory_bank_service = VertexAiMemoryBankService(\n    project=PROJECT_ID, location=LOCATION, agent_engine_id=agent_engine_id\n)\nsession_service = VertexAiSessionService(\n    project=PROJECT_ID, location=LOCATION, agent_engine_id=agent_engine_id\n)\nrunner = adk.Runner(\n    agent=agent, app_name=app_name,\n    session_service=session_service,\n    memory_service=memory_bank_service,\n)",
+      "note": "Connects the ADK runner to Vertex AI-backed session state and long-term memory."
+    },
+    {
+      "label": "Persist a completed session",
+      "snippet": "completed_session = await runner.session_service.get_session(\n    app_name=app_name, user_id=USER_ID, session_id=session1.id\n)\nawait memory_bank_service.add_session_to_memory(completed_session)",
+      "note": "Explicitly adds conversation history to Memory Bank so memories can be generated and recalled later."
+    }
+  ],
+  "when_to_use": "Use this pattern when building ADK agents that need personalized long-term memory across multiple user sessions.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "Colab users may need to run notebook authentication before using Google Cloud resources.",
+    "PROJECT_ID must be supplied directly or through GOOGLE_CLOUD_PROJECT.",
+    "LOCATION defaults to us-central1 unless GOOGLE_CLOUD_REGION is set.",
+    "ADK is configured through GOOGLE_GENAI_USE_VERTEXAI, GOOGLE_CLOUD_PROJECT, and GOOGLE_CLOUD_LOCATION environment variables.",
+    "The notebook explicitly adds the completed session to memory; production apps may need a background process or hooks.",
+    "The second recall session uses the same USER_ID so memories are associated with the same user.",
+    "The Agent Engine is deleted at cleanup to avoid charges."
+  ],
+  "best_practices": [
+    "Use a unique USER_ID to scope memories to a particular user.",
+    "Use PreloadMemoryTool so the agent can retrieve relevant user context.",
+    "Prompt the agent to personalize responses and naturally reference past conversations when relevant.",
+    "Retrieve the completed session before adding it to Memory Bank.",
+    "Delete the Agent Engine after experimentation to avoid charges."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Gemini Capabilities"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Google GenAI SDK",
+    "Agent Development Kit",
+    "Agent Engine",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/agent-engine/memory/get_started_with_memory_bank_adk.ipynb",
+  "title": "Get started with Vertex AI Memory Bank - ADK",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/agent-engine/memory/get_started_with_memory_bank_adk.ipynb",
+  "slug": "gemini-agent-engine-memory-get-started-with-memory-bank-adk",
+  "source_sha1": "30a2ad28af250cc955b7c2a7be9f42477825e361",
+  "signals": [
+    "adk",
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.adk",
+    "google.genai",
+    "tool",
+    "vertexai"
+  ]
+}

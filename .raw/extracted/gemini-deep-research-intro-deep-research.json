@@ -1,0 +1,95 @@
+{
+  "one_liner": "Shows how to run Gemini Deep Research Agent with streaming, multimodal input/output, and grounding tools.",
+  "summary": "This notebook introduces the Deep Research Agent on Agent Platform as an autonomous research agent for multi-step research tasks. It demonstrates setting up the Google Gen AI SDK, creating background interactions, reconnecting to streams, handling text, PDF, HTML, image, and citation outputs, and grounding research with MCP servers, enterprise web search, and Agent Search.",
+  "models": [
+    "Gemini 3.1 Pro"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Agent Platform",
+    "Agent Platform API",
+    "Google Search",
+    "Agent Search"
+  ],
+  "sdks": [
+    "google-genai",
+    "beautifulsoup4"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create GenAI client",
+      "snippet": "from google import genai\n\nclient = genai.Client(\n    enterprise=True,\n    project=PROJECT_ID,\n    location=\"global\",\n)",
+      "note": "Configures the enterprise Gen AI client for Agent Platform in the global location."
+    },
+    {
+      "label": "Start background interaction",
+      "snippet": "interaction = client.interactions.create(\n    agent=AGENT_ID,\n    input=[UserInputStep(\n        type=\"user_input\",\n        content=[TextContent(type=\"text\", text=prompt)],\n    )],\n    background=True,\n    tools=[],\n)\ninteraction_id = interaction.id",
+      "note": "Starts a long-running Deep Research task and preserves the interaction ID for retrieval."
+    },
+    {
+      "label": "Stream or reconnect results",
+      "snippet": "stream = client.interactions.get(\n    id=interaction_id,\n    stream=True,\n)\nfor event in stream:\n    if content := getattr(event, \"delta\", getattr(event, \"step\", None)):\n        render_content(content)",
+      "note": "Streams progress and output, supporting recovery after network interruption or timeout."
+    },
+    {
+      "label": "PDF input",
+      "snippet": "DocumentContent(\n    type=\"document\",\n    mime_type=\"application/pdf\",\n    uri=http_url,\n)",
+      "note": "Adds a PDF from an HTTP URL or Cloud Storage URI as multimodal input."
+    },
+    {
+      "label": "Vertex AI Search retrieval",
+      "snippet": "tools=[{\n    \"type\": \"retrieval\",\n    \"retrieval_types\": [\"vertex_ai_search\"],\n    \"vertex_ai_search_config\": {\n        \"engine\": engine_path,\n        \"datastores\": [datastore_path],\n    },\n}]",
+      "note": "Connects Deep Research Agent to an Agent Search data store for internal corpus grounding."
+    }
+  ],
+  "when_to_use": "Use this pattern for comprehensive, long-running research tasks that need web, document, or enterprise corpus grounding.",
+  "gotchas": [
+    "Agent Platform API must be enabled in an existing Google Cloud project.",
+    "LOCATION is set to global.",
+    "Deep Research requires background=True and stream=True for the documented workflow.",
+    "Only text inputs are supported for the single-turn query flow described.",
+    "Stateful conversation management is not supported.",
+    "Deep Research tasks may take minutes to complete.",
+    "The interaction_id must be saved to retrieve results after timeout or interruption.",
+    "Uploaded files should come from trusted sources due to prompt injection risk."
+  ],
+  "best_practices": [
+    "Save the interaction_id immediately after initialization.",
+    "Use specific formatting instructions in the prompt to shape reports, sections, tables, and tone.",
+    "Prompt the agent to state when data is unavailable instead of estimating it.",
+    "Be cautious when combining sensitive internal data with public web browsing.",
+    "Verify citations returned by the agent."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "RAG & Grounding",
+    "Multimodal Live API"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vertex AI Search",
+    "Grounding",
+    "Model Context Protocol",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/deep-research/intro_deep_research.ipynb",
+  "title": "Introduction to Gemini Deep Research Agent",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/deep-research/intro_deep_research.ipynb",
+  "slug": "gemini-deep-research-intro-deep-research",
+  "source_sha1": "d3e700325980f77c9fd6d0c19c4152b261346829",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.genai",
+    "grounding",
+    "rag",
+    "tool"
+  ]
+}

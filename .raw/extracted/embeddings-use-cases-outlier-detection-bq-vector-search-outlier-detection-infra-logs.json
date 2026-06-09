@@ -1,0 +1,99 @@
+{
+  "one_liner": "Detects HDFS log anomalies with Gemini summaries, text embeddings, and BigQuery Vector Search.",
+  "summary": "This notebook shows how to ingest parsed HDFS infrastructure logs into BigQuery, group them by block ID, label sessions, and summarize each log sequence with Gemini from BigQuery ML. It generates text embeddings for the Gemini summaries, stores them in BigQuery, builds a TREE_AH vector index, visualizes clusters with t-SNE, and uses VECTOR_SEARCH SQL to classify outliers. It also frames recall as the primary metric and compares the vector-search approach with unsupervised and semi-supervised anomaly detection methods.",
+  "models": [
+    "gemini-2.0-flash",
+    "text-embedding-005"
+  ],
+  "apis": [
+    "Vertex AI",
+    "BigQuery",
+    "BigQuery ML",
+    "BigQuery Vector Search",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "google-cloud-bigquery",
+    "bigframes.pandas",
+    "scikit-learn"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "BigQuery remote Gemini model",
+      "snippet": "CREATE OR REPLACE MODEL `vs_logs_demo.gemini_1_5_flash`\nREMOTE WITH CONNECTION `us.bq-llm-connection`\nOPTIONS (endpoint = 'gemini-2.0-flash')",
+      "note": "Lets BigQuery call Gemini through a cloud resource connection."
+    },
+    {
+      "label": "Generate log summaries",
+      "snippet": "FROM ML.GENERATE_TEXT(\n  MODEL `vs_logs_demo.gemini_1_5_flash`,\n  (SELECT CONCAT(prompt_prefix, eventSequence) AS prompt FROM ...),\n  STRUCT(0.2 AS temperature, 2048 AS max_output_tokens, FALSE AS flatten_json_output)\n)",
+      "note": "Turns raw chronological HDFS log sessions into concise natural-language event summaries."
+    },
+    {
+      "label": "Embedding generation",
+      "snippet": "FROM ML.GENERATE_EMBEDDING(\n  MODEL `vs_logs_demo.text_embedding`,\n  (SELECT response AS content FROM `vs_logs_demo.hdfs_full_explained` WHERE status=''),\n  STRUCT(TRUE AS flatten_json_output, 'CLUSTERING' AS task_type)\n)",
+      "note": "Creates embeddings optimized for clustering-based anomaly detection."
+    },
+    {
+      "label": "Vector index",
+      "snippet": "CREATE VECTOR INDEX index_treeah_1000\nON `vs_logs_demo.hdfs_full_embeddings`(embeddings)\nOPTIONS (index_type = 'TREE_AH', distance_type = 'COSINE', tree_ah_options = '{\"leaf_node_embedding_count\": 1000}')",
+      "note": "Builds an indexed vector store in BigQuery for fast nearest-neighbor lookup."
+    },
+    {
+      "label": "Anomaly prediction with VECTOR_SEARCH",
+      "snippet": "SELECT query.blockId,\n  COUNTIF(distance < threshold) AS similar_normal_instances,\n  IF(COUNTIF(distance < threshold) >= n_neighbors, 0, 1) AS predicted\nFROM VECTOR_SEARCH(base_table, 'embeddings', TABLE test_table, top_k => n_neighbors, distance_type => 'COSINE', options => '{\"use_brute_force\":true}')",
+      "note": "Flags sessions as anomalous when they lack enough nearby normal examples."
+    }
+  ],
+  "when_to_use": "Use this pattern to detect novel anomalies in large infrastructure log datasets where normal behavior can be represented by semantic embeddings.",
+  "gotchas": [
+    "Requires a BigQuery cloud resource connection and its service account needs roles/aiplatform.user.",
+    "The notebook uses us-central1 for Vertex AI and US for BigQuery location.",
+    "Gemini summarization over 70k sessions may take up to 6 hours depending on quota.",
+    "Default noted quota for gemini-2.0-flash is 200 requests per minute in us-central1 at the time of writing.",
+    "BigQuery ML ML.GENERATE_TEXT row limits require batching around 20k rows for this workflow.",
+    "ML.GENERATE_EMBEDDING is run as one job because the notebook states a 2,700,000 rows per job limit.",
+    "TREE_AH prefilters on the base table are treated as post-filters and may reduce top-k results.",
+    "Runtime restart is required after installing packages."
+  ],
+  "best_practices": [
+    "Group raw logs by a meaningful session identifier before summarization.",
+    "Use a one-shot prompt and instruct Gemini not to repeat raw logs or speculate.",
+    "Persist intermediate outputs in BigQuery tables so long-running jobs can resume after failures.",
+    "Batch ML.GENERATE_TEXT calls to reduce loss from timeouts or quota exhaustion.",
+    "Use CLUSTERING task_type for embeddings when the downstream task is clustering-based anomaly detection.",
+    "Split training and test chronologically and train only on normal sessions for novelty detection.",
+    "Use brute force VECTOR_SEARCH when maximizing recall for outlier detection evaluation.",
+    "Inspect VECTOR_INDEXES to confirm vector index coverage and storage."
+  ],
+  "concepts": [
+    "Embeddings & Vector Search",
+    "Applied Use Cases",
+    "Gemini Capabilities"
+  ],
+  "entities": [
+    "Vertex AI",
+    "BigQuery",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "infrastructure",
+  "rel_path": "embeddings/use-cases/outlier-detection/bq-vector-search-outlier-detection-infra-logs.ipynb",
+  "title": "Anomaly Detection of Infrastructure Logs using Gemini and BigQuery Vector Search",
+  "area": "embeddings",
+  "area_label": "Embeddings & Vector Search",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/embeddings/use-cases/outlier-detection/bq-vector-search-outlier-detection-infra-logs.ipynb",
+  "slug": "embeddings-use-cases-outlier-detection-bq-vector-search-outlier-detection-infra-logs",
+  "source_sha1": "b1e17f785a785208b2e6f8b5f4254088f1c24954",
+  "signals": [
+    "agent",
+    "bigquery",
+    "embedding",
+    "evaluation",
+    "gemini",
+    "rag",
+    "vector_search",
+    "vertexai"
+  ]
+}

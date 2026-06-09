@@ -1,0 +1,109 @@
+{
+  "one_liner": "Deploys a Gemini hotel-booking agent on Agent Engine using Cloud SQL, Cloud Run Toolbox, and LangGraph.",
+  "summary": "This notebook teaches how to create a Cloud SQL PostgreSQL hotel table, expose database operations through MCP Toolbox for Databases on Cloud Run, and bind those tools to a Gemini ReAct agent built with LangGraph and LangChain. It tests the agent locally, then deploys a custom HotelBookingAgent class to Vertex AI Agent Engine with pinned runtime requirements and a Cloud Storage staging bucket. The workflow includes IAM setup, API enabling, secret-backed Toolbox configuration, remote querying, and resource cleanup.",
+  "models": [
+    "gemini-2.0-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Agent Engine",
+    "Cloud SQL for PostgreSQL",
+    "Cloud SQL Admin API",
+    "Cloud Run",
+    "Cloud Storage",
+    "Secret Manager",
+    "Cloud Build",
+    "Artifact Registry",
+    "IAM",
+    "Service Networking"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "toolbox-langchain",
+    "langchain-google-cloud-sql-pg",
+    "langchain-google-vertexai",
+    "langgraph",
+    "sqlalchemy"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Cloud SQL connection",
+      "snippet": "engine = await PostgresEngine.afrom_instance(\n    PROJECT_ID,\n    REGION,\n    INSTANCE,\n    database=DATABASE,\n    user=USER,\n    password=PASSWORD,\n)",
+      "note": "Creates the async PostgreSQL connection used to create tables, insert hotel data, and grant database access."
+    },
+    {
+      "label": "Toolbox SQL tools",
+      "snippet": "tools:\n  search-hotels-by-location:\n    kind: postgres-sql\n    source: my-cloud-sql-source\n    parameters:\n      - name: location\n        type: string\n    statement: SELECT * FROM hotels WHERE location ILIKE '%' || $1 || '%';",
+      "note": "Turns parameterized PostgreSQL statements into callable tools for the hotel-booking agent."
+    },
+    {
+      "label": "Cloud Run Toolbox deploy",
+      "snippet": "!gcloud run deploy toolbox \\\n  --image {IMAGE} \\\n  --service-account toolbox-identity \\\n  --region us-central1 \\\n  --set-secrets /app/tools.yaml=tools:latest \\\n  --args=--tools_file=/app/tools.yaml,--address=0.0.0.0,--port=8080 \\\n  --allow-unauthenticated",
+      "note": "Deploys the Toolbox server remotely and mounts its tool configuration from Secret Manager."
+    },
+    {
+      "label": "LangGraph ReAct agent",
+      "snippet": "model = ChatVertexAI(model_name=self.model, project=self.project_id)\nclient = ToolboxClient(self.toolbox_endpoint)\ntools = client.load_toolset()\nself.runnable = create_react_agent(\n    model, tools, checkpointer=MemorySaver()\n)",
+      "note": "Binds Gemini to the remote Toolbox tools and creates the LangGraph ReAct reasoning loop."
+    },
+    {
+      "label": "Agent Engine deployment",
+      "snippet": "vertexai.init(project=PROJECT_ID, location=REGION, staging_bucket=STAGING_BUCKET)\nremote_agent = agent_engines.create(\n    HotelBookingAgent(...),\n    requirements=[\n        \"toolbox-langchain==0.1.0\",\n        \"google-cloud-aiplatform[agent_engines,langchain]==1.87.0\",\n    ],\n    display_name=\"HotelBookingAgent\",\n)",
+      "note": "Packages the custom agent class and runtime dependencies for deployment to Vertex AI Agent Engine."
+    }
+  ],
+  "when_to_use": "Use this pattern when a Gemini agent needs to safely query or mutate a Cloud SQL PostgreSQL database through remote, deployable tools.",
+  "gotchas": [
+    "The tutorial states that only us-central1 is supported and hardcodes several resources to us-central1.",
+    "It requires billing, enabled Google Cloud APIs, and broad setup permissions such as Owner or the listed service account, Secret Manager, and Cloud Run roles.",
+    "The Cloud SQL instance is created with public IP enabled and cloudsql.iam_authentication=On, while the setup also uses the postgres password for onboarding.",
+    "Local and remote agent tests mutate the remote hotels table, so repeat runs require repopulating the data.",
+    "The prose says to call repopulate_date(), but the defined function is named repopulate_data().",
+    "The shown repopulate_data function uses async with inside a non-async def, so it would need to be made async or wrapped to run as written.",
+    "The Toolbox Cloud Run service is deployed with allUsers invoker access and --allow-unauthenticated.",
+    "The Agent Engine deployment pins toolbox-langchain==0.1.0 and google-cloud-aiplatform[agent_engines,langchain]==1.87.0."
+  ],
+  "best_practices": [
+    "Test the HotelBookingAgent locally before deploying it to Agent Engine.",
+    "Use Secret Manager to provide the Toolbox tools file to Cloud Run.",
+    "Grant service accounts explicit roles for Cloud SQL, Vertex AI, Secret Manager, and service usage.",
+    "Use parameterized SQL statements in Toolbox tool definitions.",
+    "Initialize Vertex AI with a Cloud Storage staging bucket before Agent Engine deployment.",
+    "Clean up Agent Engine, Cloud Run, and Cloud SQL resources after the tutorial to avoid charges."
+  ],
+  "concepts": [
+    "Agent Engine",
+    "Function Calling & Tools",
+    "MLOps & Deployment"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Agent Engine",
+    "LangChain",
+    "LangGraph",
+    "Model Context Protocol",
+    "Cloud Run",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "hospitality",
+  "rel_path": "gemini/agent-engine/tutorial_mcp_toolbox_for_databases.ipynb",
+  "title": "Deploying an Agent with Agent Engine and MCP Toolbox for Databases",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/agent-engine/tutorial_mcp_toolbox_for_databases.ipynb",
+  "slug": "gemini-agent-engine-tutorial-mcp-toolbox-for-databases",
+  "source_sha1": "5d163f95b9a5df954f649b2a57f78164b07aee39",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "langchain",
+    "langgraph",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

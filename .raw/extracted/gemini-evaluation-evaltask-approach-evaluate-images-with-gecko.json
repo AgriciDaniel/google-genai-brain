@@ -1,0 +1,80 @@
+{
+  "one_liner": "Evaluates prompt-image alignment with Gecko-style rubric generation and VQA validation in Vertex AI.",
+  "summary": "This notebook teaches how to use Vertex AI evaluation with a Gecko-style two-stage workflow for image evaluation. It generates prompt-specific question-answer rubrics, validates generated images against those questions with a Gemini model, then computes final and per-question scores. The example builds a prompt/image dataset from Cloud Storage image URIs and runs EvalTask with a custom RubricBasedMetric.",
+  "models": [],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "pandas",
+    "numpy"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = \"your-project-id\"\nLOCATION = \"us-central1\"\n\nimport vertexai\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the Google Cloud project and region before using Vertex AI evaluation."
+    },
+    {
+      "label": "Parse generated rubrics",
+      "snippet": "def parse_json_to_qa_records(json_response):\n    json_response = re.sub(r\"(.*```json|```.*)\", \"\", json_response.strip())\n    data = json.loads(json_response)\n    qa_records = []\n    for qa in data[\"qas\"]:\n        qa_records.append(QARecord(\n            question=qa[\"question\"],\n            question_type=qa[\"question_type\"],\n            gt_answer=qa[\"answer\"],\n            answer_choices=qa[\"choices\"],\n            justification=qa[\"justification\"],\n        ))",
+      "note": "Custom parsing converts rubric-generation JSON into QARecord objects used by the metric."
+    },
+    {
+      "label": "Build Gecko metric",
+      "snippet": "rubric_generation_config = RubricGenerationConfig(\n    prompt_template=RUBRIC_GENERATION_PROMPT,\n    parsing_fn=parse_json_to_qa_records,\n)\npointwise_metric = PointwiseMetric(\n    metric=\"gecko_metric\",\n    metric_prompt_template=RUBRIC_VALIDATOR_PROMPT,\n    custom_output_config=CustomOutputConfig(return_raw_output=True, parsing_fn=parse_rubric_results),\n)\nrubric_based_gecko = RubricBasedMetric(generation_config=rubric_generation_config, critique_metric=pointwise_metric)",
+      "note": "Combines prompt-specific rubric generation with pointwise validation over image responses."
+    },
+    {
+      "label": "Run evaluation",
+      "snippet": "eval_dataset = pd.DataFrame({\"prompt\": prompts, \"image\": images})\ndataset_with_rubrics = rubric_based_gecko.generate_rubrics(eval_dataset)\neval_task = EvalTask(dataset=dataset_with_rubrics, metrics=[rubric_based_gecko])\neval_result = eval_task.evaluate(response_column_name=\"image\")\ndataset_with_final_scores = compute_scores(eval_result.metrics_table)\nnp.mean(dataset_with_final_scores[\"final_score\"])",
+      "note": "Separates rubric generation from image evaluation and aggregates final scores."
+    }
+  ],
+  "when_to_use": "Use this pattern when evaluating whether generated images satisfy prompt-specific visual requirements with custom QA rubrics.",
+  "gotchas": [
+    "Vertex AI is billable and the Vertex AI API must be enabled for the project.",
+    "Google Colab requires installing google-cloud-aiplatform, restarting the runtime, and authenticating the user.",
+    "The example initializes Vertex AI in us-central1.",
+    "Gecko outputs need custom parsing beyond predefined rubric-based metric defaults.",
+    "Image inputs are JSON strings with file_data containing mime_type and a gs:// file_uri."
+  ],
+  "best_practices": [
+    "Generate rubrics from each prompt before validation so the metric adapts to prompt-specific challenges.",
+    "Use CustomOutputConfig with return_raw_output=True and parsing_fn for custom validator outputs.",
+    "Compare matching prompts with similar counterexample prompts to show high-quality and low-quality responses.",
+    "Inspect generated questions and validator reliability, and manually add questions when needed.",
+    "Aggregate validation results into final scores and per-question QA results."
+  ],
+  "concepts": [
+    "Evaluation",
+    "Vision",
+    "Image & Video Generation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Gen AI Evaluation Service",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/evaluation/evaltask_approach/evaluate_images_with_gecko.ipynb",
+  "title": "Evaluate images with Gecko",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/evaluation/evaltask_approach/evaluate_images_with_gecko.ipynb",
+  "slug": "gemini-evaluation-evaltask-approach-evaluate-images-with-gecko",
+  "source_sha1": "3538b58d1a4f3931fb23331ee53e112fa7168ac5",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

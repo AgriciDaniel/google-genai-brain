@@ -1,0 +1,96 @@
+{
+  "one_liner": "Builds, tests, deploys, and deletes a Gemini LangGraph agent on Vertex AI Agent Engine.",
+  "summary": "This notebook teaches how to define a Python tool, wrap it in an Agent Engine LanggraphAgent using Gemini, and test it locally. It then deploys the same agent to Vertex AI Agent Engine with a staging bucket and requirements, tests the remote agent, and deletes the deployed resource.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Agent Engine",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform[agent_engines,langchain]",
+    "vertexai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = \"[your-project-id]\"\nLOCATION = \"us-central1\"\nSTAGING_BUCKET = f\"gs://{PROJECT_ID}-agent-engine-staging\"\n\nimport vertexai\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the Google Cloud project and region before using Vertex AI resources."
+    },
+    {
+      "label": "Define a tool",
+      "snippet": "def get_product_details(product_name: str):\n    details = {\n        \"headphones\": \"Wireless headphones with advanced noise cancellation technology for immersive audio.\",\n        \"shoes\": \"High-performance running shoes designed for comfort, support, and speed.\",\n    }\n    return details.get(product_name, \"Product details not found.\")",
+      "note": "Shows how a plain Python function can become an agent tool."
+    },
+    {
+      "label": "Create LangGraph agent",
+      "snippet": "from vertexai import agent_engines\n\nagent = agent_engines.LanggraphAgent(\n    model=\"gemini-2.5-flash\",\n    tools=[get_product_details],\n)",
+      "note": "Uses the Agent Engine LanggraphAgent template with Gemini and a custom tool."
+    },
+    {
+      "label": "Test locally",
+      "snippet": "response = agent.query(\n    input={\"messages\": [(\"user\", \"Get product details for headphones\")]}\n)\n\nprint(response[\"messages\"][-1][\"kwargs\"][\"content\"])",
+      "note": "Verifies agent behavior before deployment."
+    },
+    {
+      "label": "Deploy to Agent Engine",
+      "snippet": "client = vertexai.Client(project=PROJECT_ID, location=LOCATION)\nremote_agent = client.agent_engines.create(\n    agent=agent,\n    config={\"staging_bucket\": STAGING_BUCKET,\n            \"requirements\": [\"google-cloud-aiplatform[agent_engines,langchain]\"]},\n)",
+      "note": "Creates a remote Agent Engine deployment with dependency and staging configuration."
+    },
+    {
+      "label": "Clean up deployment",
+      "snippet": "client.agent_engines.delete(name=remote_agent.api_resource.name)",
+      "note": "Removes the deployed agent to avoid unnecessary charges."
+    }
+  ],
+  "when_to_use": "Use this pattern to deploy a LangGraph agent with custom Python tools to Vertex AI Agent Engine.",
+  "gotchas": [
+    "A Google Cloud project is required.",
+    "The Vertex AI API must be enabled.",
+    "Colab requires auth.authenticate_user().",
+    "The notebook uses LOCATION = \"us-central1\".",
+    "A Cloud Storage staging bucket is configured as gs://{PROJECT_ID}-agent-engine-staging.",
+    "Remote deployment requires listing runtime requirements.",
+    "Deployed Agent Engine resources should be deleted to avoid charges."
+  ],
+  "best_practices": [
+    "Test the LangGraph agent locally before deployment.",
+    "Provide deployment requirements in the Agent Engine config.",
+    "Use a staging bucket for Agent Engine deployment artifacts.",
+    "Delete the deployed agent after experimentation.",
+    "Optionally delete the staging bucket after cleanup."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Function Calling & Tools"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Agent Engine",
+    "LangGraph",
+    "Gemini",
+    "Cloud Storage"
+  ],
+  "difficulty": "intermediate",
+  "domain": "retail",
+  "rel_path": "gemini/agent-engine/tutorial_langgraph.ipynb",
+  "title": "Building and Deploying a LangGraph Agent with Agent Engine in Vertex AI",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/agent-engine/tutorial_langgraph.ipynb",
+  "slug": "gemini-agent-engine-tutorial-langgraph",
+  "source_sha1": "9fe5abe55632014a8e2e9c58c0a298f336ce5eae",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "langchain",
+    "langgraph",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

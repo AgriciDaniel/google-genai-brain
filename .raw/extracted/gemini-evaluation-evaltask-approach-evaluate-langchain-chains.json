@@ -1,0 +1,98 @@
+{
+  "one_liner": "Evaluates a LangChain recipe chatbot with Vertex AI Rapid Evaluation and custom Gemini-based metrics.",
+  "summary": "This notebook teaches how to prepare multi-turn chat data, score a LangChain conversational chain, and evaluate its outputs with Vertex AI Rapid Evaluation. It builds a recipe chatbot using ChatVertexAI, defines a custom faithfulness metric backed by Gemini, combines it with built-in metrics, logs results to a Vertex AI experiment, and compares prompt iterations.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Rapid Evaluation",
+    "Vertex AI Experiments"
+  ],
+  "sdks": [
+    "vertexai",
+    "google-cloud-aiplatform",
+    "langchain",
+    "langchain-core",
+    "langchain-google-vertexai",
+    "pandas",
+    "yaml"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = \"[your-project-id]\"\nLOCATION = \"us-central1\"\n\nimport vertexai\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the Google Cloud project and region before using Vertex AI models and evaluation."
+    },
+    {
+      "label": "Build LangChain Gemini chain",
+      "snippet": "llm = ChatVertexAI(model_name=\"gemini-2.5-flash\", temperature=0)\ntemplate = ChatPromptTemplate.from_messages([\n    (\"system\", \"You are a conversational bot that produce nice recipes for users based on a question.\"),\n    MessagesPlaceholder(variable_name=\"messages\"),\n])\nchain = template | llm",
+      "note": "Combines a chat prompt template with Gemini through LangChain for conversational response generation."
+    },
+    {
+      "label": "Batch score conversations",
+      "snippet": "with ThreadPoolExecutor(max_workers) as pool:\n    partial_func = partial(batch_generate_message, callable=callable)\n    for message in tqdm(pool.map(partial_func, messages.iterrows()), total=len(messages)):\n        predicted_messages.append(message)\nreturn pd.DataFrame(predicted_messages)",
+      "note": "Runs chain.invoke across decomposed chat turns in parallel and stores model responses for evaluation."
+    },
+    {
+      "label": "Define custom metric",
+      "snippet": "custom_faithfulness_metric = CustomMetric(\n    name=\"custom_faithfulness\",\n    metric_function=custom_faithfulness,\n)",
+      "note": "Registers a client-side custom metric that asks Gemini to return JSON with an explanation and score."
+    },
+    {
+      "label": "Run EvalTask",
+      "snippet": "metrics = [\"fluency\", \"coherence\", \"safety\", custom_faithfulness_metric]\neval_task = EvalTask(\n    dataset=scored_data,\n    metrics=metrics,\n    experiment=experiment_name,\n    metric_column_mapping={\"prompt\": \"user\"},\n)\neval_result = eval_task.evaluate()",
+      "note": "Evaluates scored responses with built-in and custom metrics while logging results to an experiment."
+    }
+  ],
+  "when_to_use": "Use this pattern to evaluate and compare LangChain conversational chains on multi-turn datasets with Vertex AI metrics and experiment tracking.",
+  "gotchas": [
+    "Vertex AI API must be enabled for the selected Google Cloud project.",
+    "The notebook uses billable Vertex AI components.",
+    "Newly installed packages require a runtime restart in the notebook environment.",
+    "Colab users may need to authenticate with google.colab.auth.authenticate_user().",
+    "The default location is us-central1.",
+    "CustomMetric functions are computed client-side without online evaluation service APIs.",
+    "The custom metric expects the evaluator model to return valid JSON."
+  ],
+  "best_practices": [
+    "Decompose multi-turn chats into per-turn examples with conversation_history before batch prediction.",
+    "Use temperature=0 for repeatable chatbot and evaluator outputs.",
+    "Map dataset columns explicitly with metric_column_mapping={\"prompt\": \"user\"}.",
+    "Combine built-in metrics such as fluency, coherence, and safety with a task-specific custom metric.",
+    "Log evaluation results under an experiment name for run comparison.",
+    "Compare prompt iterations using Vertex AI experiment data.",
+    "Clean up created experiments when finished."
+  ],
+  "concepts": [
+    "Evaluation",
+    "Prompt Engineering",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "LangChain",
+    "Gen AI Evaluation Service",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "food",
+  "rel_path": "gemini/evaluation/evaltask_approach/evaluate_langchain_chains.ipynb",
+  "title": "Evaluate LangChain",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/evaluation/evaltask_approach/evaluate_langchain_chains.ipynb",
+  "slug": "gemini-evaluation-evaltask-approach-evaluate-langchain-chains",
+  "source_sha1": "a1cdc850f15c6b7d2aebba0de81cd44bdfea657a",
+  "signals": [
+    "agent",
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "langchain",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

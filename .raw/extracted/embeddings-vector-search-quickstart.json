@@ -1,0 +1,88 @@
+{
+  "one_liner": "Builds and queries a streaming-update Vector Search index from product embeddings.",
+  "summary": "This notebook shows how to create an Agent Platform Vector Search index, deploy it to a public index endpoint, stream product embeddings into the index, and query nearest neighbors. It uses a precomputed JSONL file of TheLook product-name embeddings, upserts datapoints in batches, runs a semantic product similarity query, and then deletes the index resources to avoid costs.",
+  "models": [],
+  "apis": [
+    "Vertex AI",
+    "Compute Engine",
+    "Cloud Storage",
+    "Agent Platform Vector Search",
+    "Agent Platform Embeddings for Text",
+    "Agent Platform Workbench"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize aiplatform",
+      "snippet": "from google.cloud import aiplatform\n\naiplatform.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the project and region before creating Vector Search resources."
+    },
+    {
+      "label": "Create stream-update index",
+      "snippet": "my_index = aiplatform.MatchingEngineIndex.create_tree_ah_index(\n    display_name=INDEX_NAME,\n    dimensions=768,\n    approximate_neighbors_count=10,\n    index_update_method=\"STREAM_UPDATE\",\n)",
+      "note": "Creates a 768-dimensional index that supports near real-time datapoint updates."
+    },
+    {
+      "label": "Deploy index endpoint",
+      "snippet": "my_index_endpoint = aiplatform.MatchingEngineIndexEndpoint.create(\n    display_name=f\"vs-quickstart-index-endpoint-{UID}\",\n    public_endpoint_enabled=True,\n)\nmy_index_endpoint.deploy_index(\n    index=my_index,\n    deployed_index_id=DEPLOYED_INDEX_ID,\n)",
+      "note": "Creates a public IAM-secured endpoint and deploys the index for querying."
+    },
+    {
+      "label": "Batch upsert datapoints",
+      "snippet": "for i in range(0, len(datapoints), 1000):\n    my_index.upsert_datapoints(\n        datapoints=datapoints[i : i + 1000]\n    )",
+      "note": "Uses the documented 1000-item batch limit for streaming updates."
+    },
+    {
+      "label": "Find nearest neighbors",
+      "snippet": "response = my_index_endpoint.find_neighbors(\n    deployed_index_id=DEPLOYED_INDEX_ID,\n    queries=[query_emb],\n    num_neighbors=10,\n)",
+      "note": "Queries the deployed index with an embedding to retrieve similar products."
+    }
+  ],
+  "when_to_use": "Use this pattern when building semantic search or recommendation features over embeddings that need near real-time updates.",
+  "gotchas": [
+    "A Google Cloud project linked to billing is required.",
+    "The default compute service account needs Agent Platform User and Service Usage Admin roles.",
+    "Colab requires explicit user authentication; Workbench is pre-authenticated.",
+    "Compute Engine and aiplatform APIs must be enabled.",
+    "Index creation can take minutes or about 60 minutes or more depending on dataset size.",
+    "First index deployment to an endpoint can take around 30 minutes.",
+    "DEPLOYED_INDEX_ID only allows underscores, while INDEX_NAME may include dashes.",
+    "upsert_datapoints accepts up to 1000 items at a time.",
+    "Undeleted indexes, index endpoints, and Workbench instances can incur unexpected costs."
+  ],
+  "best_practices": [
+    "Use STREAM_UPDATE when product catalog changes should appear in search results quickly.",
+    "Use a public endpoint unless there is a specific VPC requirement; it is IAM-secured by default.",
+    "Batch streaming upserts in chunks of 1000 datapoints.",
+    "Reuse existing indexes and endpoints if a Colab runtime disconnects during long operations.",
+    "Delete index endpoints and indexes after the tutorial to avoid unexpected costs."
+  ],
+  "concepts": [
+    "Embeddings & Vector Search"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Vector Search",
+    "Cloud Storage"
+  ],
+  "difficulty": "intermediate",
+  "domain": "retail",
+  "rel_path": "embeddings/vector-search-quickstart.ipynb",
+  "title": "Agent Platform Vector Search Quickstart",
+  "area": "embeddings",
+  "area_label": "Embeddings & Vector Search",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/embeddings/vector-search-quickstart.ipynb",
+  "slug": "embeddings-vector-search-quickstart",
+  "source_sha1": "3312fb111e82f364ed2b9960a60dbadb52914518",
+  "signals": [
+    "agent",
+    "bigquery",
+    "embedding",
+    "gemini",
+    "google.cloud.aiplatform",
+    "rag"
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "one_liner": "Deploy Vertex AI Agent Engine agents with Terraform, cloudpickle packaging, and ADK tools.",
+  "summary": "This notebook teaches how to deploy AI agents on Vertex AI Agent Engine using Terraform infrastructure as code. It builds and packages a custom Python agent with cloudpickle, uploads artifacts to Cloud Storage through Terraform, deploys a google_vertex_ai_reasoning_engine resource, and queries it with the Vertex AI SDK. It then repeats the workflow for an ADK LlmAgent that uses a function tool to fetch exchange rates.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Agent Engine",
+    "Vertex AI API",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "google-adk",
+    "cloudpickle"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Custom Agent Template",
+      "snippet": "class SimpleAgent:\n    def __init__(self, model, project, location):\n        self.model_name = model\n        self.project = project\n        self.location = location\n\n    def set_up(self):\n        vertexai.init(project=self.project, location=self.location)\n        self.model = GenerativeModel(self.model_name)\n\n    def query(self, input: str) -> Dict:\n        response = self.model.generate_content(f\"Respond to: {input}\")\n        return {\"output\": response.text}",
+      "note": "Agent Engine custom agents are Python classes with pickle-able init state, setup logic, and query operations."
+    },
+    {
+      "label": "Serialize Agent",
+      "snippet": "agent = SimpleAgent(\n    model=\"gemini-2.5-flash\",\n    project=PROJECT_ID,\n    location=LOCATION,\n)\nagent.set_up()\nwith open(\"./agent.pkl\", \"wb\") as f:\n    cloudpickle.dump(agent, f)",
+      "note": "Terraform deployment references a pickled agent object stored as an artifact."
+    },
+    {
+      "label": "Terraform Reasoning Engine",
+      "snippet": "resource \"google_vertex_ai_reasoning_engine\" \"reasoning_engine\" {\n  display_name = \"simple_agent\"\n  region       = var.region\n\n  spec {\n    class_methods = jsonencode(local.class_methods)\n    package_spec {\n      pickle_object_gcs_uri = \"${google_storage_bucket.bucket.url}/agent.pkl\"\n      python_version = \"3.12\"\n      requirements_gcs_uri = \"${google_storage_bucket.bucket.url}/requirements.txt\"\n    }\n  }\n}",
+      "note": "The Reasoning Engine resource declares supported operations and points to Cloud Storage package artifacts."
+    },
+    {
+      "label": "ADK Tool Agent",
+      "snippet": "def get_exchange_rate(currency_from=\"USD\", currency_to=\"EUR\", currency_date=\"latest\"):\n    response = requests.get(\n        f\"https://api.frankfurter.app/{currency_date}\",\n        params={\"from\": currency_from, \"to\": currency_to},\n    )\n    return response.json()\n\nroot_agent = LlmAgent(\n    model=\"gemini-2.5-flash\",\n    tools=[get_exchange_rate],\n)",
+      "note": "ADK agents can be deployed with function tools and exposed through async Agent Engine operations."
+    },
+    {
+      "label": "Query Deployed Agent",
+      "snippet": "client = vertexai.Client(project=PROJECT_ID, location=LOCATION)\nagent = client.agent_engines.get(name=agent_engine_resource_name)\nresponse = agent.query(input=\"What is artificial intelligence?\")\n\nasync for event in agent.async_stream_query(\n    user_id=\"user_123\",\n    message=\"What is the exchange rate from US dollars to SEK today?\",\n):\n    print(event)",
+      "note": "The deployed custom agent uses query, while the ADK agent uses async streaming query operations."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need repeatable Terraform-based deployment of custom or ADK agents to Vertex AI Agent Engine.",
+  "gotchas": [
+    "Requires a Google Cloud project with billing enabled.",
+    "Vertex AI API must be enabled before deployment.",
+    "Requires sufficient IAM permissions such as Vertex AI Administrator or Editor.",
+    "Agent artifacts must be stored in a Cloud Storage bucket.",
+    "Agent objects must be pickle-able before cloudpickle serialization.",
+    "Terraform apply prompts for confirmation unless -auto-approve is used.",
+    "The notebook pins Terraform provider version 7.6.0 and installs Terraform 1.13.3 for Linux.",
+    "Agent Engine package spec uses python_version 3.12.",
+    "Deployment typically takes around 5 minutes."
+  ],
+  "best_practices": [
+    "Use Terraform configuration files for version-controlled, repeatable Agent Engine deployments.",
+    "Define class_methods for the operations the deployed agent supports.",
+    "Package requirements.txt, agent.pkl, and dependencies.tar.gz as deployment artifacts.",
+    "Use set_up() for initialization logic and keep __init__() configuration pickle-able.",
+    "Use terraform output to retrieve deployed Reasoning Engine resource information.",
+    "Clean up deployments with terraform destroy to avoid unnecessary charges."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Function Calling & Tools"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Agent Development Kit",
+    "Agent Engine",
+    "Cloud Storage",
+    "Function Calling",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "finance",
+  "rel_path": "agents/agent_engine/tutorial_get_started_with_agent_engine_terraform_deployment.ipynb",
+  "title": "Get started with Agent Engine Terraform Deployment",
+  "area": "agents",
+  "area_label": "Agents & ADK",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/agents/agent_engine/tutorial_get_started_with_agent_engine_terraform_deployment.ipynb",
+  "slug": "agents-agent-engine-tutorial-get-started-with-agent-engine-terraform-deployment",
+  "source_sha1": "60e4a7fb8777d5d874413cb44e258633e724b608",
+  "signals": [
+    "adk",
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.adk",
+    "langchain",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

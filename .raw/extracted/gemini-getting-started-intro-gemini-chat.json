@@ -1,0 +1,92 @@
+{
+  "one_liner": "Shows stateful Gemini chat with Google GenAI SDK and LangChain on Vertex AI.",
+  "summary": "This notebook teaches how to send chat prompts to a Gemini model on Vertex AI. It demonstrates GenAI SDK chat sessions, system instructions, response metadata, chat history, code generation, seeded history, and LangChain chat patterns with safety settings and memory.",
+  "models": [
+    "gemini-3.5-flash"
+  ],
+  "apis": [
+    "Vertex AI"
+  ],
+  "sdks": [
+    "google-genai",
+    "langchain-google-vertexai",
+    "langchain"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize GenAI client",
+      "snippet": "from google import genai\n\nPROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"global\")\nclient = genai.Client(enterprise=True, project=PROJECT_ID, location=LOCATION)",
+      "note": "Creates a Vertex AI-backed GenAI SDK client using project and location settings."
+    },
+    {
+      "label": "Stateful chat with system instruction",
+      "snippet": "chat = client.chats.create(\n    model=MODEL_ID,\n    config=GenerateContentConfig(\n        system_instruction=\"You are an astronomer, knowledgeable about the solar system..\"\n    ),\n)\nresponse = chat.send_message(\"How many moons does Mars have?\")",
+      "note": "Starts a chat session that preserves context across messages."
+    },
+    {
+      "label": "Inspect response and history",
+      "snippet": "print(response)\nprint(chat.get_history())",
+      "note": "Shows how to view response metadata such as safety ratings, usage metadata, and chat turns."
+    },
+    {
+      "label": "Seed chat history",
+      "snippet": "chat2 = client.chats.create(\n    model=MODEL_ID,\n    history=[\n        UserContent(\"My name is Ned...\"),\n        ModelContent(\"I work for Ned.\"),\n    ],\n)",
+      "note": "Preloads alternating user and model messages so later turns can reference prior context."
+    },
+    {
+      "label": "LangChain ChatVertexAI",
+      "snippet": "chat = ChatVertexAI(\n    project=PROJECT_ID,\n    model_name=MODEL_ID,\n    convert_system_message_to_human=True,\n    safety_settings={HarmCategory.HARM_CATEGORY_HATE_SPEECH: HarmBlockThreshold.BLOCK_LOW_AND_ABOVE},\n)\nresult = chat.generate([messages])",
+      "note": "Uses Gemini through LangChain with explicit safety settings and system-message conversion."
+    },
+    {
+      "label": "ConversationChain memory",
+      "snippet": "memory = ConversationBufferMemory(memory_key=\"history\", return_messages=True)\nconversation = ConversationChain(llm=model, prompt=prompt, verbose=True, memory=memory)\nconversation.invoke(input=\"Translate this sentence from English to French. I love programming.\")",
+      "note": "Wraps ChatVertexAI in a LangChain conversation chain that remembers previous turns."
+    }
+  ],
+  "when_to_use": "Use this pattern when building text or code chat workflows with Gemini on Vertex AI, either directly or through LangChain.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "The tutorial uses billable Vertex AI components.",
+    "Colab requires explicit Google Cloud authentication; Vertex AI Workbench does not.",
+    "PROJECT_ID falls back to GOOGLE_CLOUD_PROJECT when the placeholder is not replaced.",
+    "LOCATION defaults to global from GOOGLE_CLOUD_REGION.",
+    "Gemini 3 does not support SystemMessage in LangChain at the moment, so convert_system_message_to_human=True is used."
+  ],
+  "best_practices": [
+    "Use environment variables for project and region fallback.",
+    "Set system instructions when creating GenAI SDK chat sessions.",
+    "Inspect response metadata including safety_ratings and usage_metadata.",
+    "Retrieve chat history when validating stateful behavior.",
+    "Add prior chat history as alternating user and model messages.",
+    "Configure LangChain safety settings explicitly."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Gemini Capabilities"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "LangChain",
+    "Gemini"
+  ],
+  "difficulty": "intro",
+  "domain": "",
+  "rel_path": "gemini/getting-started/intro_gemini_chat.ipynb",
+  "title": "Getting Started with Chat with Gemini",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/getting-started/intro_gemini_chat.ipynb",
+  "slug": "gemini-getting-started-intro-gemini-chat",
+  "source_sha1": "c61d5bcfe84b63a4b90ca07ee3b58159735a82fb",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.genai",
+    "langchain",
+    "rag",
+    "vertexai"
+  ]
+}

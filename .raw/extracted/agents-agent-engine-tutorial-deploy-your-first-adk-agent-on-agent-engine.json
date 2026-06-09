@@ -1,0 +1,107 @@
+{
+  "one_liner": "Deploys ADK agents to Vertex AI Agent Engine with Express Mode, agent object, and inline source workflows.",
+  "summary": "This notebook teaches how to deploy an Agent Development Kit agent with Google Search capability to Vertex AI Agent Engine. It starts with Express Mode using an API key and the ADK CLI, then shows production-oriented deployments from an in-memory AdkApp and from local inline source files. It demonstrates creating or downloading an agent, deploying it, streaming queries, managing sessions, and deleting deployed agents.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Agent Engine",
+    "Generative Language API",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-adk",
+    "google-cloud-aiplatform",
+    "vertexai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Express Mode ADK CLI deploy",
+      "snippet": "api_key = getpass(\"Enter your Generative Language API Key: \")\n!adk create my_agent --api_key={api_key}\n!adk deploy agent_engine my_agent",
+      "note": "Shows the fastest path for deploying a new ADK agent with an API key."
+    },
+    {
+      "label": "Get deployed agent",
+      "snippet": "import vertexai\nclient = vertexai.Client(api_key=api_key)\nagent_resource_name = \"projects/.../locations/us-central1/reasoningEngines/...\"\nexpress_agent = client.agent_engines.get(name=agent_resource_name)",
+      "note": "Connects to an Agent Engine resource returned by deployment."
+    },
+    {
+      "label": "Create Google Search ADK agent",
+      "snippet": "from google.adk.agents import LlmAgent\nfrom google.adk.tools import google_search\n\nlocal_agent = LlmAgent(\n    name=\"search_agent\",\n    model=\"gemini-2.5-flash\",\n    tools=[google_search],\n)",
+      "note": "Defines an ADK LLM agent with Google Search as a tool."
+    },
+    {
+      "label": "Wrap agent in AdkApp",
+      "snippet": "from vertexai import agent_engines\n\nadk_app = agent_engines.AdkApp(\n    agent=local_agent,\n    enable_tracing=True,\n)",
+      "note": "Provides the Agent Engine interface, session management, and tracing."
+    },
+    {
+      "label": "Deploy AdkApp",
+      "snippet": "remote_app = client.agent_engines.create(\n    agent=adk_app,\n    config={\n        \"requirements\": [\"google-cloud-aiplatform[adk,agent_engines]\"],\n        \"staging_bucket\": STAGING_BUCKET,\n    },\n)",
+      "note": "Packages and deploys an in-memory ADK app through the Vertex AI SDK."
+    },
+    {
+      "label": "Stream query with session",
+      "snippet": "remote_session = await remote_app.async_create_session(user_id=\"demo_user_adk\")\nasync for event in remote_app.async_stream_query(\n    user_id=\"demo_user_adk\",\n    session_id=remote_session[\"id\"],\n    message=\"What are the top tech trends in 2025?\",\n):\n    print(event)",
+      "note": "Uses persistent conversation state while streaming agent responses."
+    },
+    {
+      "label": "Inline source deployment",
+      "snippet": "inline_agent = client.agent_engines.create(\n    config={\n        \"source_packages\": [\"academic_research\", \"deployment\", \"requirements.txt\"],\n        \"entrypoint_module\": \"deployment.deploy\",\n        \"entrypoint_object\": \"adk_app\",\n        \"class_methods\": class_methods,\n    },\n)",
+      "note": "Deploys file-based source for automated and reproducible workflows."
+    }
+  ],
+  "when_to_use": "Use this pattern when deploying ADK agents with web search to managed Vertex AI Agent Engine for prototypes or production workflows.",
+  "gotchas": [
+    "Express Mode uses an API key and requires keeping the Generative Language API key private.",
+    "Agent object deployment requires a Google Cloud project with billing enabled, Vertex AI API enabled, IAM permissions, and a Cloud Storage staging bucket.",
+    "Inline Source deployment requires a Google Cloud project with billing enabled, Vertex AI API enabled, and IAM permissions.",
+    "The notebook uses us-central1 in resource names and configuration examples.",
+    "Deployments are described as taking 5-10 minutes.",
+    "The notebook installs packages from GitHub branches, including google-adk and google-cloud-aiplatform builds.",
+    "Deployed agents should be deleted after experimentation to avoid unexpected charges."
+  ],
+  "best_practices": [
+    "Start with Express Mode if new to Vertex AI Agent Engine.",
+    "Do not share or commit API keys publicly.",
+    "Use agent object deployment for interactive development in notebook environments like Colab.",
+    "Wrap ADK agents in AdkApp before deploying to Agent Engine.",
+    "Enable tracing on AdkApp for debugging.",
+    "Use Inline Source deployment for CI/CD pipelines, version control, reproducible builds, and infrastructure as code.",
+    "Create sessions when querying deployed agents that need conversation history and state.",
+    "Clean up deployed agents when finished."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Function Calling & Tools"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Agent Development Kit",
+    "Agent Engine",
+    "Cloud Storage",
+    "Function Calling",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "agents/agent_engine/tutorial_deploy_your_first_adk_agent_on_agent_engine.ipynb",
+  "title": "Deploy your first agent to Vertex AI Agent Engine",
+  "area": "agents",
+  "area_label": "Agents & ADK",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/agents/agent_engine/tutorial_deploy_your_first_adk_agent_on_agent_engine.ipynb",
+  "slug": "agents-agent-engine-tutorial-deploy-your-first-adk-agent-on-agent-engine",
+  "source_sha1": "ecd543a7fa0befee43a1b80c5719568c928f72eb",
+  "signals": [
+    "adk",
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.adk",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

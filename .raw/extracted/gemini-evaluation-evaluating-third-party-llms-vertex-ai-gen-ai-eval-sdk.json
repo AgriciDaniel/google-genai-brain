@@ -1,0 +1,106 @@
+{
+  "one_liner": "Evaluates third-party, MaaS, BYOM, and Gemini models with Vertex AI Gen AI Evaluation.",
+  "summary": "This notebook teaches how to use the Vertex AI Gen AI Evaluation SDK through the vertexai Client interface. It runs inference for LiteLLM-backed third-party APIs, Vertex AI Model Garden MaaS models, and a custom BYOM endpoint, then evaluates outputs with rubric and text metrics. It also demonstrates comparing multiple model response datasets side by side on shared prompts and rubrics.",
+  "models": [
+    "gpt-5-mini",
+    "deepseek-ai/deepseek-r1-0528-maas",
+    "meta/llama-3.1-70b-instruct-maas",
+    "gemini-2.5-flash",
+    "gemini-2.5-pro"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI GenAI Evaluation Service",
+    "Vertex AI Model Garden",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform[evaluation]",
+    "vertexai",
+    "litellm",
+    "google.colab",
+    "requests",
+    "pandas"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create eval client",
+      "snippet": "from vertexai import Client, types\n\nclient = Client(project=PROJECT_ID, location=LOCATION)",
+      "note": "Initializes the Vertex AI client used for inference, rubric generation, and evaluation."
+    },
+    {
+      "label": "Run third-party inference",
+      "snippet": "openai_responses = client.evals.run_inference(\n    model=\"gpt-5-mini\",\n    src=\"gs://vertex-evaluation-llm-dataset-us-central1/genai_eval_sdk/test_prompts.jsonl\",\n)",
+      "note": "Uses a LiteLLM model string so the eval SDK can call a third-party provider using its API key."
+    },
+    {
+      "label": "Evaluate with mixed metrics",
+      "snippet": "eval_result = client.evals.evaluate(\n    dataset=openai_responses,\n    metrics=[\n        types.RubricMetric.GENERAL_QUALITY,\n        types.RubricMetric.INSTRUCTION_FOLLOWING,\n        types.Metric(name=\"rouge_1\"),\n        types.Metric(name=\"bleu\"),\n    ],\n)",
+      "note": "Combines rubric-based quality checks with automatic text similarity metrics."
+    },
+    {
+      "label": "Evaluate MaaS model",
+      "snippet": "eval_dataset = client.evals.run_inference(\n    model=\"deepseek-ai/deepseek-r1-0528-maas\",\n    src=\"gs://vertex-evaluation-llm-dataset-us-central1/genai_eval_sdk/test_prompts.jsonl\",\n)\nmaas_eval_result = client.evals.evaluate(dataset=eval_dataset, metrics=metrics)",
+      "note": "Runs the same evaluation workflow against a managed Model Garden MaaS model."
+    },
+    {
+      "label": "Pass BYOM callable",
+      "snippet": "def custom_model_inference_fn(prompt: str) -> str | None:\n    response = requests.post(endpoint_url, headers=headers, data=json.dumps(payload))\n    response.raise_for_status()\n    return response.json()[\"predictions\"][\"choices\"][0][\"message\"][\"content\"]\n\nvertex_endpoint_responses = client.evals.run_inference(\n    model=custom_model_inference_fn,\n    src=\"gs://vertex-evaluation-llm-dataset-us-central1/genai_eval_sdk/test_prompts.jsonl\",\n)",
+      "note": "Shows that run_inference can accept a Python function for independently served models."
+    },
+    {
+      "label": "Compare model datasets",
+      "snippet": "comparison_eval_result = client.evals.evaluate(\n    dataset=[gemini_dataset, deepseek_dataset, llama_dataset],\n    metrics=[\n        types.RubricMetric.GENERAL_QUALITY(rubric_group_name=\"general_quality_rubrics\")\n    ],\n)",
+      "note": "Evaluates multiple EvaluationDataset objects side by side with the same rubric metric."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need one Vertex AI evaluation workflow for third-party APIs, Model Garden MaaS models, BYOM endpoints, and Gemini baselines.",
+  "gotchas": [
+    "Vertex AI API must be enabled and PROJECT_ID and LOCATION must be set.",
+    "The notebook uses billable Vertex AI components.",
+    "Third-party API evaluation requires provider API keys such as OPENAI_API_KEY or ANTHROPIC_API_KEY.",
+    "The notebook warns that setting API keys directly in code is insecure; use environment variables or secure storage.",
+    "The Colab userdata import is specific to Colab environments.",
+    "MaaS evaluation requires GOOGLE_APPLICATION_CREDENTIALS, VERTEXAI_PROJECT, VERTEXAI_LOCATION, and a service account with Vertex AI User role.",
+    "MaaS model availability depends on region.",
+    "BYOM inference depends on the dedicated endpoint URL, gcloud access token, and expected prediction response shape.",
+    "The 10-row comparison example is for demonstration, not rigorous benchmarking."
+  ],
+  "best_practices": [
+    "Use environment variables or secure storage for provider API keys.",
+    "Enable Vertex AI API before running the workflow.",
+    "Set project and region from parameters or GOOGLE_CLOUD_PROJECT and GOOGLE_CLOUD_REGION.",
+    "Use the same dataset and metrics when comparing multiple models.",
+    "Generate rubrics from prompts before rubric-based comparison evaluation.",
+    "Use a Python callable to adapt custom endpoint inference into the eval SDK workflow.",
+    "Call show() on response and evaluation objects to inspect generated datasets and reports."
+  ],
+  "concepts": [
+    "Evaluation",
+    "Open & Partner Models"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Gen AI Evaluation Service",
+    "Model Garden",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/evaluation/evaluating_third_party_llms_vertex_ai_gen_ai_eval_sdk.ipynb",
+  "title": "Evaluating Third-Party LLMs with the Vertex AI Gen AI Evaluation SDK",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/evaluation/evaluating_third_party_llms_vertex_ai_gen_ai_eval_sdk.ipynb",
+  "slug": "gemini-evaluation-evaluating-third-party-llms-vertex-ai-gen-ai-eval-sdk",
+  "source_sha1": "99e7def76d78ba072276cece711a7bd8f3c85e67",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

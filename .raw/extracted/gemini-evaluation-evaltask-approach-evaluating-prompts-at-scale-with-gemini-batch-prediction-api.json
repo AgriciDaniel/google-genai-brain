@@ -1,0 +1,99 @@
+{
+  "one_liner": "Evaluates Gemini image-classification prompts at scale with Batch Prediction and BigQuery.",
+  "summary": "The notebook evaluates a sports image-classification prompt by preparing ground truth in BigQuery, referencing images in Cloud Storage, and running Gemini Batch Prediction through Vertex AI. It first tests one image with the Google GenAI SDK, then writes per-image JSON requests to a BigQuery prompts table and submits a batch job with model gemini-2.5-flash. Results are parsed into BigQuery views, joined to ground truth for correctness, and intended for analysis in BigQuery and Looker Studio.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Gemini Batch Prediction API",
+    "BigQuery",
+    "Cloud Storage",
+    "Looker Studio"
+  ],
+  "sdks": [
+    "google-genai",
+    "google-cloud-aiplatform",
+    "vertexai",
+    "google-cloud-bigquery",
+    "google-cloud-storage",
+    "bigframes",
+    "pandas",
+    "pandas-gbq"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize clients",
+      "snippet": "bq_client = bigquery.Client(project=PROJECT_ID)\nstorage_client = storage.Client()\nvertexai.init(project=PROJECT_ID, location=LOCATION)\nbpd.options.bigquery.project = PROJECT_ID\nbpd.options.bigquery.location = LOCATION",
+      "note": "Configures BigQuery, Cloud Storage, Vertex AI, and BigQuery DataFrames from the notebook constants."
+    },
+    {
+      "label": "One-image JSON check",
+      "snippet": "client = genai.Client(vertexai=True, project=PROJECT_ID, location=LOCATION)\nresponse = client.models.generate_content(\n    model=MODEL_ID,\n    contents=[prompt, types.Part.from_uri(file_uri=f\"{GCS_PREFIX}/{blob_name}\", mime_type=\"image/jpeg\")],\n    config=types.GenerateContentConfig(response_mime_type=\"application/json\"),\n)\nreturn response.text",
+      "note": "Validates the multimodal prompt and JSON response format before launching the batch job."
+    },
+    {
+      "label": "Build batch requests",
+      "snippet": "request = json.dumps({\n    \"contents\": [{\"role\": \"user\", \"parts\": [\n        {\"text\": prompt},\n        {\"fileData\": {\"mimeType\": \"image/jpeg\", \"fileUri\": f\"{GCS_PREFIX}/{image_uri}\"}}\n    ]}],\n    \"generationConfig\": {\"responseMimeType\": \"application/json\"},\n})\nprompts_df.to_gbq(PROMPTS_TABLE, PROJECT_ID)",
+      "note": "Creates one BigQuery prompt row per image with the request payload expected by batch prediction."
+    },
+    {
+      "label": "Submit batch job",
+      "snippet": "text_generation_table = f\"{TEXT_GENERATION_TABLE_PREFIX}_{evaluation_id}\"\nbatch_job = BatchPredictionJob.submit(\n    source_model=MODEL_ID,\n    input_dataset=f\"bq://{PROMPTS_TABLE}\",\n    output_uri_prefix=f\"bq://{text_generation_table}\",\n)\nwhile not batch_job.has_ended:\n    time.sleep(10)\n    batch_job.refresh()",
+      "note": "Runs Gemini Batch Prediction from a BigQuery input table to a BigQuery output table and polls completion."
+    },
+    {
+      "label": "Parse and score",
+      "snippet": "results_sql = \"\"\"\nSELECT evaluation_id, evaluation_ts, prompt_text, gcs_uri,\nJSON_VALUE(JSON_VALUE(response, '$.candidates[0].content.parts[0].text'), '$.sport') AS label\nFROM `{text_generation_table_prefix}_*`\n\"\"\"\neval_sql = \"\"\"\nSELECT f.label, e.gcs_uri, f.label = e.label AS correct\nFROM `{files_table}` f JOIN `{results_view}` e ON f.path = e.gcs_uri\n\"\"\"",
+      "note": "Extracts the model's JSON sport label and joins it to ground truth for correctness analysis."
+    }
+  ],
+  "when_to_use": "Use this pattern to evaluate a Gemini prompt over many Cloud Storage images and analyze prediction quality in BigQuery.",
+  "gotchas": [
+    "PROJECT_ID is a placeholder and must be set before running the notebook.",
+    "The dependency cell is followed by an intentional Colab kernel restart.",
+    "Colab authentication only runs when the notebook detects google.colab.",
+    "LOCATION is set to us-central1 and is applied to Vertex AI and BigQuery DataFrames.",
+    "The request payload hard-codes image/jpeg for GCS image parts.",
+    "The BigQuery view creation cells are marked run only once and use exists_ok=False.",
+    "The results view reads tables matching the TEXT_GENERATION_TABLE_PREFIX wildcard."
+  ],
+  "best_practices": [
+    "Test the prompt on one image with generate_content before launching batch prediction.",
+    "Request JSON output in both the prompt and generation config.",
+    "Store evaluation_ts, evaluation_id, prompt_text, and gcs_uri with every request row.",
+    "Load ground truth into BigQuery and join predictions to compute correctness.",
+    "Use BigQuery views to parse raw responses and expose an evaluation table.",
+    "Use Gemini Batch Prediction to evaluate many examples with one request."
+  ],
+  "concepts": [
+    "Evaluation",
+    "Prompt Engineering",
+    "Vision"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vertex AI SDK",
+    "BigQuery",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "sports",
+  "rel_path": "gemini/evaluation/evaltask_approach/evaluating_prompts_at_scale_with_gemini_batch_prediction_api.ipynb",
+  "title": "Evaluating prompts at scale with Gemini Batch Prediction API",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/evaluation/evaltask_approach/evaluating_prompts_at_scale_with_gemini_batch_prediction_api.ipynb",
+  "slug": "gemini-evaluation-evaltask-approach-evaluating-prompts-at-scale-with-gemini-batch-prediction-api",
+  "source_sha1": "5f8332e11f4dc325110716a2400eb60f1ec50be7",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "google.genai",
+    "rag",
+    "vertexai"
+  ]
+}

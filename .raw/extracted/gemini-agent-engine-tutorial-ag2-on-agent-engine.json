@@ -1,0 +1,97 @@
+{
+  "one_liner": "Builds and deploys an AG2 multi-agent research app to Vertex AI Agent Engine.",
+  "summary": "This notebook teaches how to configure AG2 with Gemini on Vertex AI, define specialized research agents, and run a group chat workflow locally. It then wraps the agents in a Queryable ResearchApp, deploys it with AgentEngine.create, tests the deployed endpoint, monitors logs, writes a report, and cleans up deployments.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Agent Engine",
+    "Cloud Storage",
+    "Cloud Logging",
+    "Service Usage API"
+  ],
+  "sdks": [
+    "ag2",
+    "google-cloud-aiplatform",
+    "vertexai",
+    "autogen",
+    "google-generativeai",
+    "dask",
+    "cloudpickle"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Gemini config for AG2",
+      "snippet": "config_list = [{\n    \"model\": MODEL_NAME,\n    \"project_id\": PROJECT_ID,\n    \"location\": LOCATION,\n    \"api_type\": \"google\",\n}]",
+      "note": "AG2 agents use this config_list to call Gemini through Google Cloud."
+    },
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "vertexai.init(\n    project=PROJECT_ID,\n    location=LOCATION,\n    staging_bucket=STAGING_BUCKET,\n)",
+      "note": "Sets the project, region, and Cloud Storage staging bucket before Agent Engine deployment."
+    },
+    {
+      "label": "Create AG2 group chat",
+      "snippet": "groupchat = GroupChat(\n    agents=[user_proxy, researcher, literature_reviewer, fact_checker, data_analyst],\n    messages=[],\n    max_round=12,\n)\nmanager = GroupChatManager(\n    groupchat=groupchat,\n    llm_config={\"config_list\": config_list, \"seed\": seed},\n)",
+      "note": "Combines specialized agents into one orchestrated conversation managed by Gemini."
+    },
+    {
+      "label": "Run cached multi-agent chat",
+      "snippet": "with Cache.disk() as cache:\n    result = user_proxy.initiate_chat(\n        manager,\n        message=msg,\n        summary_method=\"reflection_with_llm\",\n        summary_args={\"summary_prompt\": custom_summary_prompt},\n        cache=cache,\n    )",
+      "note": "Uses disk caching to reduce inference cost and LLM reflection to generate the final report."
+    },
+    {
+      "label": "Deploy Queryable app",
+      "snippet": "agent_engine = AgentEngine.create(\n    ResearchApp(project_id=PROJECT_ID, location=LOCATION),\n    display_name=\"AG2 Research Application\",\n    gcs_dir_name=artifacts_gcs_dirname,\n    requirements=[\"ag2[gemini]==0.10.5\"],\n)",
+      "note": "Packages the Queryable ResearchApp and deploys it as a Vertex AI Agent Engine resource."
+    }
+  ],
+  "when_to_use": "Use this pattern when deploying an AG2 multi-agent workflow with Gemini to Vertex AI Agent Engine for remote execution.",
+  "gotchas": [
+    "Enable billing, Service Usage API, Vertex AI API, and Logs Explorer before running.",
+    "Agent Engine location is stated as only supported in us-central1.",
+    "The staging bucket must start with gs:// and be writable.",
+    "All agents and bootstrapping code must be initialized in set_up, not __init__.",
+    "Deployment is a long-running operation and should be monitored in Logs Explorer.",
+    "CACHING_SEED is best-effort deterministic sampling; determinism is not guaranteed.",
+    "Cleanup cells default to dry run, so deletion requires changing dry_run_delete_step."
+  ],
+  "best_practices": [
+    "Authenticate in Colab with google.colab.auth or use Application Default Credentials outside Colab.",
+    "Test ResearchApp locally before deploying to Vertex AI Agent Engine.",
+    "Use Cache.disk() to reduce inference cost.",
+    "Use human_input_mode=\"NEVER\" for the deployed UserProxyAgent query flow.",
+    "Clean up deployed Agent Engines to avoid unnecessary costs.",
+    "Specify pinned package versions in AgentEngine.create requirements.",
+    "Inspect deployment logs for agent initialization, conversation logs, progress indicators, and errors."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Agent Engine",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "",
+  "rel_path": "gemini/agent-engine/tutorial_ag2_on_agent_engine.ipynb",
+  "title": "AG2 (formerly Autogen) Multi-Agents Example on Vertex AI Agent Engine",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/agent-engine/tutorial_ag2_on_agent_engine.ipynb",
+  "slug": "gemini-agent-engine-tutorial-ag2-on-agent-engine",
+  "source_sha1": "6969ec91d1847ae992f3ab7e8f4a23bb8c47009a",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

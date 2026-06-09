@@ -1,0 +1,80 @@
+{
+  "one_liner": "Evaluates Gemini models on summarization with Vertex AI Gen AI Evaluation Service.",
+  "summary": "This notebook teaches how to use the Vertex AI Python SDK for Gen AI Evaluation Service to compare generative AI models on an EvalTask. It builds a small summarization dataset, defines pointwise metrics, evaluates gemini-2.5-pro and gemini-2.5-flash with the same prompt template, and visualizes results. It also demonstrates a PairwiseMetric run with a baseline model and candidate model comparison.",
+  "models": [
+    "gemini-2.5-pro",
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Gen AI Evaluation Service"
+  ],
+  "sdks": [
+    "vertexai",
+    "google-cloud-aiplatform[evaluation]",
+    "pandas",
+    "plotly"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = \"[your-project-id]\"\nLOCATION = \"us-central1\"\n\nimport vertexai\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the Google Cloud project and region before using Vertex AI evaluation APIs."
+    },
+    {
+      "label": "Create EvalTask",
+      "snippet": "summarization_eval_task = EvalTask(\n    dataset=eval_dataset,\n    metrics=[\n        MetricPromptTemplateExamples.Pointwise.TEXT_QUALITY,\n        MetricPromptTemplateExamples.Pointwise.FLUENCY,\n        MetricPromptTemplateExamples.Pointwise.SAFETY,\n        MetricPromptTemplateExamples.Pointwise.VERBOSITY,\n    ],\n    experiment=EXPERIMENT_NAME,\n)",
+      "note": "Defines the dataset, pointwise metrics, and experiment used for controlled model comparison."
+    },
+    {
+      "label": "Evaluate Multiple Models",
+      "snippet": "prompt_template = \"{instruction}. Article: {context}. Summary:\"\n\nfor model_name, model in models.items():\n    eval_result = summarization_eval_task.evaluate(\n        model=model,\n        prompt_template=prompt_template,\n    )\n    eval_results.append((f\"Model {model_name}\", eval_result))",
+      "note": "Runs the same evaluation task and prompt template across models to isolate model impact."
+    },
+    {
+      "label": "Pairwise Evaluation",
+      "snippet": "PairwiseMetric(\n    metric=\"pairwise_text_quality\",\n    metric_prompt_template=MetricPromptTemplateExamples.get_prompt_template(metric_name),\n    baseline_model=\"gemini-2.5-flash\",\n)",
+      "note": "Shows how to configure a side-by-side model comparison with a baseline model."
+    }
+  ],
+  "when_to_use": "Use this pattern when selecting between Gemini models for a specific task using repeatable evaluation metrics.",
+  "gotchas": [
+    "The notebook requires setting PROJECT_ID before running Vertex AI initialization.",
+    "LOCATION is set to us-central1 in the notebook.",
+    "Colab authentication is only run when google.colab is detected.",
+    "The notebook installs google-cloud-aiplatform[evaluation] and requires a runtime restart.",
+    "The pairwise example sets both baseline_model and candidate model to gemini-2.5-flash in the shown code."
+  ],
+  "best_practices": [
+    "Use the same dataset and prompt template across model runs for controlled comparison.",
+    "Define an EvalTask with explicit metrics before running evaluations.",
+    "Store runs under an experiment name for later display and comparison.",
+    "Inspect metric explanations, not only summary scores.",
+    "Visualize multiple metrics with a radar plot when comparing models."
+  ],
+  "concepts": [
+    "Evaluation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Gen AI Evaluation Service",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/evaluation/evaltask_approach/compare_generative_ai_models.ipynb",
+  "title": "Compare Generative AI Models",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/evaluation/evaltask_approach/compare_generative_ai_models.ipynb",
+  "slug": "gemini-evaluation-evaltask-approach-compare-generative-ai-models",
+  "source_sha1": "6ad15ce36a00ec19cd9fda6882e6d2dca732e227",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

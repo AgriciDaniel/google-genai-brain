@@ -1,0 +1,94 @@
+{
+  "one_liner": "Orchestrates and monitors Gemini batch predictions with Vertex AI Pipelines and BigQuery output.",
+  "summary": "The notebook shows how to compensate for Gemini API batch prediction jobs lacking built-in completion notifications by wrapping the job in Vertex AI Pipelines. It prepares Cloud Storage and BigQuery destinations, defines custom Kubeflow Pipelines components to submit and poll a Gemini batch prediction job, then samples the resulting BigQuery table into a Markdown artifact. The workflow compiles a pipeline YAML, runs an aiplatform.PipelineJob, sends email notification through VertexNotificationEmailOp, and includes cleanup steps.",
+  "models": [
+    "gemini-2.0-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Pipelines",
+    "BigQuery",
+    "Cloud Storage",
+    "Artifact Registry"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "google-cloud-bigquery",
+    "kfp",
+    "google-cloud-pipeline-components",
+    "vertexai",
+    "pandas"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create BigQuery output URI",
+      "snippet": "from google.cloud import bigquery\nfrom datetime import datetime\n\ndef create_bq_table(dataset_id, project_id=PROJECT_ID, location=LOCATION):\n    bq_client = bigquery.Client(project=project_id, location=location)\n    dataset = bigquery.Dataset(f\"{project_id}.{dataset_id}\")\n    dataset.location = location\n    bq_client.create_dataset(dataset, exists_ok=True, timeout=30)\n    timestamp = datetime.now().strftime(\"%Y%m%d%H%M%S\")\n    return f\"bq://{project_id}.{dataset_id}.prediction_result_{timestamp}\"",
+      "note": "Creates or reuses the BigQuery dataset and gives each batch prediction output a timestamped table URI."
+    },
+    {
+      "label": "Submit and poll batch job",
+      "snippet": "vertexai.init(project=project, location=location)\njob = BatchPredictionJob.submit(\n    source_model=model_id,\n    input_dataset=input_bq_table,\n    output_uri_prefix=output_bq_table,\n)\nwhile not job.has_ended:\n    time.sleep(60)\n    job.refresh()\nif not job.has_succeeded:\n    sys.exit(1)\nreturn NamedTuple(\"outputs\", dataset_uri=str)(job.output_location)",
+      "note": "Runs Gemini batch prediction from BigQuery input and turns polling status into a pipeline component result or failure."
+    },
+    {
+      "label": "Visualize result sample",
+      "snippet": "output_bq_table = output_bq_table.replace(\"bq://\", \"\")\nquery = f\"\"\"\n    SELECT *\n    FROM `{output_bq_table}`\n    LIMIT {sample_size}\n\"\"\"\ndf = client.query(query).to_dataframe()\nprocessed_records = [extract_text(r) for r in df.to_dict(\"records\")]\nprocessed_df = pd.DataFrame(processed_records)\nwith open(output_markdown_table.path, \"w\") as f:\n    f.write(markdown_table)",
+      "note": "Queries a limited BigQuery sample and writes request and response text as a Markdown pipeline artifact."
+    },
+    {
+      "label": "Pipeline exit notification",
+      "snippet": "@dsl.pipeline(name=\"genai-batch-prediction-pipeline\")\ndef pipeline(...):\n    notify_email_task = VertexNotificationEmailOp(recipients=recipients)\n    create_input_dataset_task = TabularDatasetCreateOp(...)\n    with dsl.ExitHandler(notify_email_task, name=\"Notification handler\"):\n        run_batch_prediction_task = GenAIModelBatchPredictOp(...).after(create_input_dataset_task)\n        VisualizeBatchPredictionTable(...).after(run_batch_prediction_task)",
+      "note": "Uses an ExitHandler so the Vertex AI Pipeline can send completion notification around the batch workflow."
+    },
+    {
+      "label": "Compile and run pipeline",
+      "snippet": "compiler.Compiler().compile(\n    pipeline_func=pipeline,\n    package_path=\"pipeline.yaml\",\n)\njob = aiplatform.PipelineJob(\n    display_name=\"census-demo-pipeline\",\n    parameter_values=parameter_values,\n    template_path=\"pipeline.yaml\",\n    pipeline_root=PIPELINE_ROOT,\n)\njob.run()",
+      "note": "Separates pipeline definition from execution by compiling YAML and launching it as a Vertex AI PipelineJob."
+    }
+  ],
+  "when_to_use": "Use this pattern when Gemini batch predictions need managed orchestration, polling, BigQuery outputs, and email notification through Vertex AI Pipelines.",
+  "gotchas": [
+    "The Google Cloud project must enable aiplatform.googleapis.com and artifactregistry.googleapis.com.",
+    "The notebook creates a Cloud Storage bucket with gsutil and uses it as the Vertex AI staging bucket and pipeline root.",
+    "The compute service account needs roles/aiplatform.user, roles/storage.objectAdmin, and roles/bigquery.dataEditor.",
+    "Colab authentication is only run when google.colab is present.",
+    "The monitoring loop polls every 60 seconds with job.refresh(), so completion is not instant.",
+    "Visualization assumes request.contents[0].parts[0].text and response.candidates[0].content.parts[0].text exist; missing fields become empty strings.",
+    "Cleanup flags can delete the pipeline job, Cloud Storage bucket, and BigQuery dataset."
+  ],
+  "best_practices": [
+    "Initialize Vertex AI with project, location, and staging_bucket before running the pipeline.",
+    "Use timestamped BigQuery output table names to avoid collisions across batch runs.",
+    "Wrap the batch job in a Vertex AI Pipeline and use VertexNotificationEmailOp because Gemini batch prediction lacks built-in completion notifications.",
+    "Poll BatchPredictionJob until has_ended and fail the component when has_succeeded is false.",
+    "Sample prediction results from BigQuery instead of loading the whole output table.",
+    "Escape pipe characters and newlines before writing Markdown table output.",
+    "Include cleanup controls for the pipeline job, bucket, and BigQuery dataset."
+  ],
+  "concepts": [
+    "Gemini Capabilities",
+    "MLOps & Deployment"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "BigQuery",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/batch-prediction/monitor_batch_prediction_gemini_api.ipynb",
+  "title": "Monitor batch prediction with Gemini API",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/batch-prediction/monitor_batch_prediction_gemini_api.ipynb",
+  "slug": "gemini-batch-prediction-monitor-batch-prediction-gemini-api",
+  "source_sha1": "5bf8bbf28a71a37c681a910982134994d2508c9a",
+  "signals": [
+    "bigquery",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

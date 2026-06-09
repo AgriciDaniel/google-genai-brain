@@ -1,0 +1,110 @@
+{
+  "one_liner": "Generates and edits images with Gemini 2.5 Flash Image using the Google Gen AI SDK on Agent Platform.",
+  "summary": "This notebook teaches how to use Gemini 2.5 Flash Image for text-to-image generation, interleaved text-and-image responses, and image editing. It demonstrates local byte uploads, Cloud Storage URI inputs, multi-turn chat editing, multiple reference images, aspect ratio configuration, and response part rendering.",
+  "models": [
+    "gemini-2.5-flash-image"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Agent Platform",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai",
+    "matplotlib",
+    "requests",
+    "IPython",
+    "Pillow"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create Gen AI client",
+      "snippet": "from google import genai\n\nclient = genai.Client(\n    enterprise=True,\n    project=PROJECT_ID,\n    location=\"global\",\n)",
+      "note": "Initializes the Google Gen AI SDK client for Agent Platform with a project and global location."
+    },
+    {
+      "label": "Text-to-image generation",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"a cartoon infographic on flying sneakers\",\n    config=GenerateContentConfig(\n        response_modalities=[\"IMAGE\"],\n        image_config=ImageConfig(aspect_ratio=\"9:16\"),\n        candidate_count=1,\n    ),\n)",
+      "note": "Shows the minimal pattern for requesting generated images and controlling aspect ratio."
+    },
+    {
+      "label": "Check finish reason",
+      "snippet": "if response.candidates[0].finish_reason != FinishReason.STOP:\n    reason = response.candidates[0].finish_reason\n    raise ValueError(f\"Prompt Content Error: {reason}\")",
+      "note": "Validates that image generation completed successfully before reading response parts."
+    },
+    {
+      "label": "Interleaved text and image",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"Create a tutorial...\",\n    config=GenerateContentConfig(\n        response_modalities=[\"TEXT\", \"IMAGE\"],\n        image_config=ImageConfig(aspect_ratio=\"4:3\"),\n    ),\n)",
+      "note": "Requests both text and image modalities so the model can return mixed content parts."
+    },
+    {
+      "label": "Local image editing",
+      "snippet": "with open(subject_image, \"rb\") as f:\n    image = f.read()\n\ncontents = [\n    Part.from_bytes(data=image, mime_type=\"image/jpeg\"),\n    \"Create a pencil sketch image of this dog...\",\n]",
+      "note": "Uses Part.from_bytes to send a local image as an editing reference."
+    },
+    {
+      "label": "Cloud Storage image input",
+      "snippet": "message = [\n    Part.from_uri(\n        file_uri=perfume_uri,\n        mime_type=\"image/jpeg\",\n    ),\n    \"change the perfume color to a light purple\",\n]",
+      "note": "Uses Part.from_uri to reference images stored in Cloud Storage without local upload."
+    },
+    {
+      "label": "Multi-turn editing chat",
+      "snippet": "chat = client.chats.create(model=MODEL_ID)\nresponse = chat.send_message(\n    message=[Part.from_uri(file_uri=perfume_uri, mime_type=\"image/jpeg\"), prompt],\n    config=GenerateContentConfig(response_modalities=[\"IMAGE\"]),\n)",
+      "note": "Maintains conversational context for iterative image edits."
+    },
+    {
+      "label": "Multiple reference images",
+      "snippet": "contents = [\n    Part.from_uri(file_uri=\"gs://.../suitcase.png\", mime_type=\"image/png\"),\n    Part.from_uri(file_uri=\"gs://.../woman.jpg\", mime_type=\"image/jpeg\"),\n    \"Generate an image...\",\n]",
+      "note": "Combines multiple input images in one generation request."
+    }
+  ],
+  "when_to_use": "Use this pattern when building image generation or conversational image editing workflows with Gemini on Agent Platform.",
+  "gotchas": [
+    "Agent Platform API must be enabled for the Google Cloud project.",
+    "Colab requires notebook authentication with google.colab.auth.authenticate_user().",
+    "PROJECT_ID must be set directly or via GOOGLE_CLOUD_PROJECT.",
+    "The notebook uses LOCATION = \"global\".",
+    "Image generation requires IMAGE in response_modalities.",
+    "For text plus image output, response_modalities must include both TEXT and IMAGE.",
+    "Valid aspect ratios are listed explicitly in the notebook.",
+    "Gemini 2.5 Flash Image retirement on Gemini Enterprise Agent Platform is stated as October 2, 2026.",
+    "Generated images include a SynthID watermark."
+  ],
+  "best_practices": [
+    "Set response_modalities to match the desired output modalities.",
+    "Use ImageConfig to specify aspect_ratio for generated images.",
+    "Check finish_reason before assuming an image was generated.",
+    "Iterate over response content parts and handle both text and inline_data.",
+    "Use Part.from_bytes for local image inputs.",
+    "Use Part.from_uri for Cloud Storage image inputs.",
+    "Use a chat session for multi-turn image editing.",
+    "Supply multiple Part.from_uri instances when editing with multiple reference images."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Gemini Capabilities",
+    "Image & Video Generation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/getting-started/intro_gemini_2_5_image_gen.ipynb",
+  "title": "Gemini 2.5 Flash Image (Nano Banana \ud83c\udf4c) Generation",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/getting-started/intro_gemini_2_5_image_gen.ipynb",
+  "slug": "gemini-getting-started-intro-gemini-2-5-image-gen",
+  "source_sha1": "428258751ad5b8d566aabb0a2df4e68a58d247d5",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.genai",
+    "rag"
+  ]
+}

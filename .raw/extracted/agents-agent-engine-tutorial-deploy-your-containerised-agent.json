@@ -1,0 +1,106 @@
+{
+  "one_liner": "Deploys a BYOC ADK weather agent to Agent Runtime and queries it through the Vertex AI API.",
+  "summary": "This notebook teaches how to containerize a Google ADK agent, build and push its Docker image to Artifact Registry with Cloud Build, and deploy it to Agent Runtime using the Vertex AI SDK client. It defines a FastAPI runtime around agent_engines.AdkApp, configures IAM for build, Agent Runtime, AI Platform, and tenant service accounts, then calls the deployed agent's streamQuery endpoint. The example agent uses a Gemini model and a get_temperature tool that returns simulated weather data.",
+  "models": [
+    "gemini-3.1-flash-lite"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Agent Runtime",
+    "Agent Platform API",
+    "Artifact Registry",
+    "Cloud Build",
+    "Compute Engine",
+    "IAM"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "google-adk",
+    "google-genai",
+    "FastAPI",
+    "pydantic",
+    "uvicorn",
+    "requests",
+    "google-auth"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "ADK tool agent",
+      "snippet": "def get_temperature(place: str) -> str:\n    temp = random.randint(-10, 40)\n    return f\"The current temperature in {place} is {temp}\u00b0C.\"\n\nroot_agent = Agent(\n    model=llm_model,\n    name=\"weather_agent\",\n    tools=[get_temperature],\n)",
+      "note": "Defines an ADK agent with a Python function tool that the LLM can call."
+    },
+    {
+      "label": "Global Gemini override",
+      "snippet": "class GlobalGemini(Gemini):\n  @cached_property\n  def api_client(self) -> Client:\n    return Client(vertexai=True, location=\"global\")\n\nllm_model = GlobalGemini(model=MODEL) if MODEL_REGION == \"global\" else Gemini(model=MODEL)",
+      "note": "Handles models configured to use the global endpoint instead of a regional endpoint."
+    },
+    {
+      "label": "FastAPI runtime wrapper",
+      "snippet": "app = FastAPI()\nadk_app = agent_engines.AdkApp(agent=root_agent)\n\n@app.post(\"/api/reasoning_engine\")\nasync def query(request: QueryRequest):\n    method = getattr(adk_app, request.class_method)\n    output = await _invoke_callable_or_raise(method, request.input or {})\n    return responses.JSONResponse(content={\"output\": output})",
+      "note": "Exposes ADK app methods through the container contract expected by Agent Runtime."
+    },
+    {
+      "label": "BYOC deployment",
+      "snippet": "remote_agent = client.agent_engines.create(\n    config={\n        \"display_name\": \"byoc_weather_agent\",\n        \"container_spec\": {\"image_uri\": image_uri},\n        \"class_methods\": [{\"api_mode\": \"stream\", \"name\": \"stream_query\"}],\n        \"agent_framework\": \"google-adk\",\n    },\n)",
+      "note": "Deploys a pre-built container image instead of relying on platform bundling."
+    },
+    {
+      "label": "streamQuery call",
+      "snippet": "response = requests.post(\n    f\"https://{LOCATION}-aiplatform.googleapis.com/v1/{remote_agent.api_resource.name}:streamQuery\",\n    headers={\"Authorization\": f\"Bearer {get_identity_token()}\"},\n    data=json.dumps({\"class_method\": \"async_stream_query\", \"input\": input}),\n    stream=True,\n)",
+      "note": "Shows how to invoke the deployed remote agent with an authenticated streaming request."
+    }
+  ],
+  "when_to_use": "Use this pattern when an enterprise agent needs a fully controlled custom container runtime on Agent Runtime.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with Agent Platform API enabled.",
+    "Notebook installs google-cloud-aiplatform[agent_engines,adk]>=1.144.",
+    "Requires authentication through Colab auth or application default credentials.",
+    "PROJECT_ID and LOCATION must be set or available from GOOGLE_CLOUD_PROJECT and GOOGLE_CLOUD_REGION.",
+    "Artifact Registry, Cloud Build, and Compute Engine APIs are enabled with gcloud.",
+    "Default Compute Service Account needs Artifact Registry Writer and Storage Object Viewer roles.",
+    "Reasoning Engine Service Agent, AI Platform Service Agent, and tenant service account need Artifact Registry Reader role.",
+    "If iam.allowedPolicyMemberDomains is enforced, Google's customer domain must be allowed before granting tenant service account permissions.",
+    "The weather tool returns simulated random temperatures, not real weather API data."
+  ],
+  "best_practices": [
+    "Stores project, model, model region, and location settings in config.json for the containerized agent.",
+    "Uses a Dockerfile and requirements.txt to make the agent runtime reproducible.",
+    "Wraps the ADK root_agent with agent_engines.AdkApp before exposing runtime endpoints.",
+    "Defines both regular and streaming FastAPI endpoints for agent invocation.",
+    "Uses agent_framework=\"google-adk\" so the deployed agent can be used through the Google Cloud console playground.",
+    "Deletes temporary agents, Artifact Registry repository, and local directories during cleanup."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "MLOps & Deployment"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Agent Development Kit",
+    "Agent Engine",
+    "Gemini",
+    "Google GenAI SDK"
+  ],
+  "difficulty": "advanced",
+  "domain": "",
+  "rel_path": "agents/agent_engine/tutorial_deploy_your_containerised_agent.ipynb",
+  "title": "Deploy your containerized agent on Agent Runtime (prev. Agent Engine)",
+  "area": "agents",
+  "area_label": "Agents & ADK",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/agents/agent_engine/tutorial_deploy_your_containerised_agent.ipynb",
+  "slug": "agents-agent-engine-tutorial-deploy-your-containerised-agent",
+  "source_sha1": "8d17f659732ee7c03407aa0c0431f9ab88072b5f",
+  "signals": [
+    "adk",
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.adk",
+    "google.genai",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

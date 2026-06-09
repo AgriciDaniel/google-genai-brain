@@ -1,0 +1,102 @@
+{
+  "one_liner": "Compares model migration candidates with Vertex AI Gen AI Evaluation and prompt optimization workflows.",
+  "summary": "This notebook teaches how to use the Vertex AI SDK for Gen AI Evaluation Service to generate rubrics, run inference, compare candidate model outputs, and visualize results. It demonstrates comparing Gemini 2.0 Flash and Gemini 2.5 Flash, evaluating a third-party OpenAI model via LiteLLM, running asynchronous batch evaluation to Cloud Storage, and optimizing prompts with VAPO before reading evaluation results.",
+  "models": [
+    "gemini-2.0-flash",
+    "gemini-2.5-flash",
+    "gpt-4o",
+    "gemini-1.5-flash-002",
+    "gemini-1.5-pro-002"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "pandas",
+    "gcsfs",
+    "litellm"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create Vertex AI client",
+      "snippet": "from vertexai import Client, types\nclient = Client(project=PROJECT_ID, location=LOCATION)",
+      "note": "Initializes the Vertex AI SDK client used for evaluation and prompt optimization."
+    },
+    {
+      "label": "Generate adaptive rubrics",
+      "snippet": "data_with_rubrics = client.evals.generate_rubrics(\n    src=prompts_df,\n    rubric_group_name=\"general_quality_rubrics\",\n    predefined_spec_name=types.RubricMetric.GENERAL_QUALITY,\n)",
+      "note": "Creates rubric data from prompts using the predefined GENERAL_QUALITY rubric metric."
+    },
+    {
+      "label": "Run inference for candidates",
+      "snippet": "candidate_1 = client.evals.run_inference(\n    model=\"gemini-2.0-flash\",\n    src=data_with_rubrics,\n    config={\"generate_content_config\": {\"temperature\": 1.6}}\n)\ncandidate_2 = client.evals.run_inference(\n    model=\"gemini-2.5-flash\",\n    src=data_with_rubrics,\n)",
+      "note": "Produces comparable evaluation datasets for two model migration candidates."
+    },
+    {
+      "label": "Compare model outputs",
+      "snippet": "comparison_result = client.evals.evaluate(\n    dataset=[candidate_1, candidate_2],\n    metrics=[types.RubricMetric.GENERAL_QUALITY(\n        rubric_group_name=\"general_quality_rubrics\")]\n)\ncomparison_result.show()",
+      "note": "Evaluates multiple candidates in one run and renders the comparison report."
+    },
+    {
+      "label": "Batch evaluation to GCS",
+      "snippet": "batch_eval_job = client.evals.batch_evaluate(\n    dataset=inference_result_saved,\n    metrics=[types.RubricMetric.FLUENCY, types.Metric(name=\"bleu\")],\n    dest=GCS_DEST_BUCKET\n)",
+      "note": "Uses a long-running operation for large-scale evaluation jobs with output stored in Cloud Storage."
+    },
+    {
+      "label": "Prompt optimization",
+      "snippet": "prompt_optimizer_result = client.prompt_optimizer.optimize(\n    method=\"vapo\",\n    config={\n        \"config_path\": vapo_config_json_path,\n        \"service_account\": SERVICE_ACCOUNT,\n        \"wait_for_completion\": True\n    }\n)",
+      "note": "Runs VAPO prompt optimization from a GCS-hosted config and waits for completion."
+    }
+  ],
+  "when_to_use": "Use this pattern when comparing foundation model migration candidates or prompt variants with rubric and metric-based Vertex AI evaluations.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "The tutorial uses billable Vertex AI components.",
+    "Colab authentication is needed when running in Google Colab.",
+    "Third-party model evaluation requires provider API keys such as OPENAI_API_KEY.",
+    "The notebook warns that setting API keys directly in code is insecure.",
+    "Batch evaluation and prompt optimization require a GCS destination bucket.",
+    "Prompt optimization config requires a project number-derived service account.",
+    "The SDK install requires google-cloud-aiplatform[evaluation]>=1.111.0."
+  ],
+  "best_practices": [
+    "Use predefined rubric metrics such as GENERAL_QUALITY for structured model comparison.",
+    "Compare multiple candidates by passing a list of datasets to evaluate().",
+    "Use .show() on EvaluationDataset and EvaluationResult for in-notebook reports.",
+    "Use batch_evaluate() for large datasets or when immediate results are not required.",
+    "Use environment variables or secure storage for API keys instead of hardcoding them.",
+    "Re-evaluate after prompt optimization to quantify prompt changes."
+  ],
+  "concepts": [
+    "Evaluation",
+    "Tuning & Customization",
+    "Open & Partner Models"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Gen AI Evaluation Service",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "",
+  "rel_path": "gemini/evaluation/model_migration_with_gen_ai_eval.ipynb",
+  "title": "Migrating Foundation Models: A Practical Guide with Gen AI Evaluation Serivce",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/evaluation/model_migration_with_gen_ai_eval.ipynb",
+  "slug": "gemini-evaluation-model-migration-with-gen-ai-eval",
+  "source_sha1": "598a94ad0570906ae06dfbbe60c10deac40dd028",
+  "signals": [
+    "agent",
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

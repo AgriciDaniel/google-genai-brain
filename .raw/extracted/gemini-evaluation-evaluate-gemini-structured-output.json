@@ -1,0 +1,108 @@
+{
+  "one_liner": "Evaluates Gemini structured JSON extraction from scanned order forms with Vertex AI Gen AI Evaluation.",
+  "summary": "This notebook teaches how to compare Gemini models on a scanned handwritten order-form extraction task. It configures Gemini structured output with a JSON schema, runs multiple models over Cloud Storage images, builds a ground-truth evaluation dataset, and evaluates results with Vertex AI Gen AI Evaluation using exact match plus custom schema and accuracy metrics. It also uses Gemini 2.5 Flash to summarize the experiment results.",
+  "models": [
+    "gemini-2.0-flash",
+    "gemini-2.5-flash",
+    "gemini-2.5-pro"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Gen AI Evaluation Service",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai",
+    "google-cloud-aiplatform",
+    "vertexai",
+    "jsonschema",
+    "deepdiff",
+    "pandas",
+    "IPython"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Vertex AI setup",
+      "snippet": "client = genai.Client(vertexai=True, project=PROJECT_ID, location=LOCATION)\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Uses the Google GenAI SDK against Vertex AI and initializes Vertex AI evaluation context."
+    },
+    {
+      "label": "Structured JSON config",
+      "snippet": "generate_content_config = GenerateContentConfig(\n    response_mime_type=\"application/json\",\n    response_schema=schema,\n)",
+      "note": "Constrains Gemini responses to JSON shaped by the order-form schema."
+    },
+    {
+      "label": "Image extraction loop",
+      "snippet": "image = Part.from_uri(file_uri=image_info[\"image_uri\"], mime_type=image_info[\"image_type\"])\nresponse = client.models.generate_content(\n    model=model,\n    contents=[prompt, image],\n    config=generate_content_config,\n)\nresponse_json = json.dumps(response.parsed, indent=4)",
+      "note": "Runs each Gemini model on each scanned form and stores parsed structured output."
+    },
+    {
+      "label": "Evaluation rows",
+      "snippet": "eval_dataset_rows.append({\n    \"model\": model_name,\n    \"prompt\": prompt,\n    \"image\": image_name,\n    \"reference\": reference_str,\n    \"response\": response_text,\n    \"differences\": DeepDiff(json.loads(reference_str), json.loads(response_text)).pretty(),\n})\neval_dataset = pd.DataFrame(eval_dataset_rows)",
+      "note": "Creates a bring-your-own-response dataset with references, responses, and field-wise differences."
+    },
+    {
+      "label": "Schema metric",
+      "snippet": "def is_valid_schema(instance):\n    try:\n        validate(instance=json.loads(instance[\"response\"]), schema=schema)\n    except Exception:\n        return {\"valid_schema\": False}\n    return {\"valid_schema\": True}\nvalid_schema = CustomMetric(name=\"valid_schema\", metric_function=is_valid_schema)",
+      "note": "Adds a custom metric that verifies whether generated JSON conforms to the schema."
+    },
+    {
+      "label": "Accuracy metric",
+      "snippet": "def calculate_accuracy(instance):\n    try:\n        reference_data = json.loads(instance[\"reference\"])\n        response_data = json.loads(instance[\"response\"])\n    except json.JSONDecodeError:\n        return {\"accuracy\": 0.0}\n    deep_distance = DeepDiff(reference_data, response_data, ignore_order=True, get_deep_distance=True).get(\"deep_distance\")\n    return {\"accuracy\": 1.0 - deep_distance}",
+      "note": "Computes a graded accuracy score from DeepDiff instead of only exact string equality."
+    },
+    {
+      "label": "EvalTask run",
+      "snippet": "extraction_eval_task = EvalTask(\n    dataset=eval_dataset,\n    metrics=[\"exact_match\", valid_schema, accuracy],\n    experiment=EXPERIMENT_NAME,\n)\neval_result = extraction_eval_task.evaluate(experiment_run_name=experiment_run_name)",
+      "note": "Runs the Vertex AI evaluation experiment with built-in and custom metrics."
+    }
+  ],
+  "when_to_use": "Use this pattern when comparing Gemini models for structured JSON extraction from images against ground-truth records.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "Colab requires auth.authenticate_user before running Google Cloud calls.",
+    "The notebook says to restart the runtime after installing packages.",
+    "LOCATION defaults to us-central1 and model access must match the project and location.",
+    "Cloud Storage image URIs must be accessible to the Vertex AI Gemini request.",
+    "The prompt asks for null on missing fields, but the schema uses string, integer, and number types without null.",
+    "exact_match is sensitive to JSON formatting, so the notebook treats custom accuracy as the better metric."
+  ],
+  "best_practices": [
+    "Use structured output with response_mime_type application/json and response_schema for consistent JSON.",
+    "Keep reference ground truth alongside each model response in the evaluation dataset.",
+    "Evaluate both schema validity and extraction accuracy with custom metrics.",
+    "Use DeepDiff to inspect field-wise differences between reference and response.",
+    "Compare multiple Gemini model ids over the same prompt and input images.",
+    "Use an experiment name and generated run ids for repeatable evaluation tracking."
+  ],
+  "concepts": [
+    "Evaluation",
+    "Gemini Capabilities",
+    "Vision"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vertex AI SDK",
+    "Gen AI Evaluation Service",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "document processing",
+  "rel_path": "gemini/evaluation/evaluate_gemini_structured_output.ipynb",
+  "title": "Evaluate Gemini Structured Output",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/evaluation/evaluate_gemini_structured_output.ipynb",
+  "slug": "gemini-evaluation-evaluate-gemini-structured-output",
+  "source_sha1": "6b88e0e6b64be1d0a5506362377473296e5145fc",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "google.genai",
+    "rag",
+    "vertexai"
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "one_liner": "Runs LLM-generated Python securely with Vertex AI Agent Engine Sandbox and ADK agents.",
+  "summary": "This notebook teaches how to create an Agent Engine Sandbox, execute Python code through the Vertex AI SDK, and parse stdout, stderr, and generated files. It then shows direct and tool-calling integrations with Gemini and Claude on Vertex AI. The end-to-end workflow compares ADK agents using AgentEngineSandboxCodeExecutor versus BuiltInCodeExecutor and finishes with a sales data analyst agent and sandbox lifecycle operations.",
+  "models": [
+    "gemini-2.5-flash",
+    "claude-sonnet-4@20250514"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Agent Engine",
+    "Agent Engine Sandbox",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "google-adk",
+    "google-genai",
+    "anthropic",
+    "pydantic",
+    "matplotlib"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "os.environ[\"GOOGLE_CLOUD_PROJECT\"] = PROJECT_ID\nos.environ[\"GOOGLE_CLOUD_LOCATION\"] = LOCATION\nos.environ[\"GOOGLE_GENAI_USE_VERTEXAI\"] = \"1\"\nvertexai.init(project=PROJECT_ID, location=LOCATION)\nclient = vertexai.Client(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets project, region, and ADK Vertex AI mode before creating Agent Engine resources."
+    },
+    {
+      "label": "Create sandbox",
+      "snippet": "agent_engine = client.agent_engines.create()\nsandbox_operation = client.agent_engines.sandboxes.create(\n    name=agent_engine.api_resource.name,\n    config=types.CreateAgentEngineSandboxConfig(display_name=\"my_custom_sandbox\"),\n    spec={\"code_execution_environment\": {\"code_language\": language_config, \"machine_config\": machine_config}},\n)\nsandbox_resource_name = sandbox_operation.response.name",
+      "note": "Creates a managed, isolated code execution environment with configurable language and machine resources."
+    },
+    {
+      "label": "Execute and parse output",
+      "snippet": "response = client.agent_engines.sandboxes.execute_code(\n    name=sandbox_resource_name, input_data={\"code\": code}\n)\nfor output in response.outputs:\n    if output.mime_type == \"application/json\" and output.metadata is None:\n        result = json.loads(output.data.decode(\"utf-8\"))\n        stdout = result.get(\"msg_out\")\n        stderr = result.get(\"msg_err\")",
+      "note": "The sandbox returns typed byte outputs, so JSON stdout and stderr must be decoded explicitly."
+    },
+    {
+      "label": "Gemini direct execution",
+      "snippet": "model = GenerativeModel(\"gemini-2.5-flash\")\nresponse = model.generate_content(prompt)\ngenerated_code = response.text.replace(\"```python\", \"\").replace(\"```\", \"\").strip()\nexec_response = client.agent_engines.sandboxes.execute_code(\n    name=sandbox_resource_name, input_data={\"code\": generated_code}\n)",
+      "note": "Separates code generation from execution for one-off tasks where the engineer controls the run step."
+    },
+    {
+      "label": "Gemini tool calling",
+      "snippet": "code_tool = Tool(function_declarations=[FunctionDeclaration.from_func(execute_python_code)])\nresponse = model.generate_content(contents=[user_content], generation_config=GenerationConfig(temperature=0), tools=[code_tool])\nfor function_call in response.candidates[0].function_calls:\n    execution_output = execute_python_code(function_call.args[\"code\"])\n    parts.append(Part.from_function_response(name=function_call.name, response={\"result\": execution_output}))\nfinal_response = model.generate_content([user_content, response.candidates[0].content, Content(role=\"function\", parts=parts)], tools=[code_tool])",
+      "note": "Lets Gemini decide when to call the sandbox tool, then feeds execution results back for a final answer."
+    },
+    {
+      "label": "Claude tool use",
+      "snippet": "claude = AnthropicVertex(project_id=PROJECT_ID, region=\"us-east5\")\nmessage = claude.messages.create(\n    model=\"claude-sonnet-4@20250514\",\n    max_tokens=1000,\n    messages=[{\"role\": \"user\", \"content\": prompt}],\n    tools=[code_execution_tool],\n)\nif message.stop_reason == \"tool_use\":\n    result = execute_code_tool(content.input[\"code\"])",
+      "note": "Shows the same sandbox pattern is model-agnostic and can be used with Claude on Vertex AI."
+    },
+    {
+      "label": "ADK managed executor",
+      "snippet": "vertex_agent = LlmAgent(\n    model=\"gemini-2.5-flash\",\n    name=\"vertex_code_executor_agent\",\n    code_executor=AgentEngineSandboxCodeExecutor(sandbox_resource_name=sandbox_resource_name),\n)\nrunner = Runner(agent=vertex_agent, app_name=\"vertex_code_app\", session_service=vertex_session_service, artifact_service=artifact_session_service)\nasync for event in runner.run_async(user_id=\"user1\", session_id=\"session1\", new_message=message):\n    parse_event(event)",
+      "note": "Connects an ADK LlmAgent to the managed sandbox with session and artifact services."
+    },
+    {
+      "label": "ADK built-in executor",
+      "snippet": "builtin_agent = LlmAgent(\n    model=\"gemini-2.5-flash\",\n    name=\"builtin_code_executor_agent\",\n    code_executor=BuiltInCodeExecutor(),\n)\nbuiltin_runner = Runner(agent=builtin_agent, app_name=\"builtin_code_app\", session_service=builtin_session_service)",
+      "note": "Provides a simpler Gemini-only path for prototypes without creating a separate sandbox."
+    }
+  ],
+  "when_to_use": "Use this pattern when building agents that need to generate, execute, inspect, and explain Python code in a managed Vertex AI environment.",
+  "gotchas": [
+    "Install google-cloud-aiplatform>=1.112.0, anthropic, and google-adk before running the notebook.",
+    "Colab requires authenticate_user() before accessing Vertex AI services.",
+    "PROJECT_ID and LOCATION must be set, and GOOGLE_GENAI_USE_VERTEXAI is set to 1 for ADK Vertex AI use.",
+    "Claude model availability varies by region; the notebook uses us-east5 for AnthropicVertex.",
+    "BuiltInCodeExecutor works only with Gemini models, while AgentEngineSandboxCodeExecutor can be used with other LLMs.",
+    "AgentEngineSandboxCodeExecutor artifacts are auto-saved to GCS, and the notebook says users cannot manage those GCS artifacts at this moment.",
+    "Managed sandbox state can persist variables across calls for up to 14 days.",
+    "Delete sandboxes no longer needed to avoid unnecessary costs."
+  ],
+  "best_practices": [
+    "Run generated or untrusted code in an isolated Agent Engine Sandbox instead of the host system.",
+    "Initialize Vertex AI with explicit project and location before creating Agent Engine resources.",
+    "Parse sandbox outputs by mime_type and metadata, handling stdout, stderr, and generated files separately.",
+    "Use temperature=0 for the Gemini tool-calling example to make the function-call flow more deterministic.",
+    "Send function_response or tool_result messages back to the model before asking for the final answer.",
+    "Use ADK session, memory, and artifact services when building stateful agents.",
+    "Choose AgentEngineSandboxCodeExecutor for production agents needing isolation, artifacts, multi-model support, or resource control.",
+    "Choose BuiltInCodeExecutor for rapid Gemini-only prototypes and demos."
+  ],
+  "concepts": [
+    "Agent Engine",
+    "Function Calling & Tools",
+    "Agents & ADK"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vertex AI SDK",
+    "Agent Development Kit",
+    "Agent Engine",
+    "Function Calling",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "agents/agent_engine/tutorial_get_started_with_code_execution.ipynb",
+  "title": "Get started with Code Execution on Vertex AI Agent Engine",
+  "area": "agents",
+  "area_label": "Agents & ADK",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/agents/agent_engine/tutorial_get_started_with_code_execution.ipynb",
+  "slug": "agents-agent-engine-tutorial-get-started-with-code-execution",
+  "source_sha1": "c5c3a60dd2e1a1d5ef7b30d43739690eb10ae4e4",
+  "signals": [
+    "adk",
+    "agent",
+    "bigquery",
+    "function_call",
+    "gemini",
+    "google.adk",
+    "google.genai",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

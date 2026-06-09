@@ -1,0 +1,103 @@
+{
+  "one_liner": "Builds and deploys a Claude-powered ADK Reddit agent on Vertex AI Agent Engine with memory and tracing.",
+  "summary": "This notebook teaches how to build a Google ADK agent using Anthropic Claude on Vertex AI, first as a local social media assistant and then with Reddit tools through MCP. It demonstrates local testing with an ADK Runner, deployment to Vertex AI Agent Engine as an AdkApp, session-based remote chat, generated memories, and an optional update that adds Memory Bank retrieval and tracing.",
+  "models": [
+    "claude-sonnet-4@20250514"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Agent Engine",
+    "Vertex AI Memory Bank",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "google-adk",
+    "anthropic",
+    "vertexai",
+    "google-genai",
+    "litellm",
+    "fastmcp",
+    "redditwarp",
+    "praw"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Register Claude for ADK",
+      "snippet": "from google.adk.models.anthropic_llm import Claude\nfrom google.adk.models.registry import LLMRegistry\n\nMODEL_ID = \"claude-sonnet-4@20250514\"\nLLMRegistry.register(Claude)",
+      "note": "Registers the Anthropic Claude model class so ADK agents can use the Vertex-hosted Claude model id."
+    },
+    {
+      "label": "Local ADK agent",
+      "snippet": "root_agent = LlmAgent(\n    name=\"SocialMediaAssistant\",\n    model=os.getenv(\"MODEL_ID\", \"claude-sonnet-4@20250514\"),\n    instruction=\"You are a creative and knowledgeable Social Media Assistant.\",\n    tools=[],\n)",
+      "note": "Defines the agent identity, system instruction, model, and tool list before local or remote execution."
+    },
+    {
+      "label": "MCP Reddit toolset",
+      "snippet": "MCPToolset(\n    connection_params=StdioConnectionParams(\n        server_params=StdioServerParameters(command=\"mcp-reddit\"),\n    ),\n    errlog=errlog,\n)",
+      "note": "Connects the ADK agent to an external Reddit MCP server and redirects errors for Colab compatibility."
+    },
+    {
+      "label": "Deploy ModuleAgent",
+      "snippet": "remote_app = agent_engines.create(\n    display_name=\"reddit_assistant_agent\",\n    agent_engine=agent_engines.ModuleAgent(\n        module_name=\"root_agent\",\n        agent_name=\"agent_app\",\n    ),\n    extra_packages=[\"root_agent.py\", \"installation_scripts/install_local_mcp.sh\"],\n)",
+      "note": "Packages the ADK app module and installer script for managed deployment on Vertex AI Agent Engine."
+    },
+    {
+      "label": "Memory and tracing",
+      "snippet": "agent_app = AdkApp(\n    agent=root_agent,\n    session_service_builder=session_service_builder,\n    memory_service_builder=memory_service_builder,\n    enable_tracing=True,\n)",
+      "note": "Adds Agent Engine tracing and connects the deployed app to Vertex AI Memory Bank."
+    }
+  ],
+  "when_to_use": "Use this pattern to deploy an ADK agent powered by Claude on Vertex AI Agent Engine with MCP tools, sessions, memory, and tracing.",
+  "gotchas": [
+    "The notebook requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "A Cloud Storage bucket is created and used as the Vertex AI staging bucket for deployment artifacts.",
+    "The location is set to europe-west1 throughout the notebook.",
+    "Reddit client id, client secret, and refresh token are required for the Reddit MCP tool.",
+    "The mcp-reddit server is installed from GitHub with uv through a custom shell installation script.",
+    "The notebook redirects MCP tool stderr to an aiofiles errlog in Colab to avoid a fileno error.",
+    "Environment variables are passed into the deployed Agent Engine app for model and Reddit credentials.",
+    "The cleanup section explicitly deletes the Agent Engine deployment and Cloud Storage bucket to avoid charges."
+  ],
+  "best_practices": [
+    "Test the ADK agent locally with InMemorySessionService and Runner before deploying.",
+    "Package the deployable agent in a root_agent.py module and expose an AdkApp entry point.",
+    "Use a VertexAiSessionService builder for production sessions on Agent Engine.",
+    "Pass runtime credentials and model settings through environment variables for the deployed app.",
+    "Use build_options installation steps to install external MCP runtime dependencies during deployment.",
+    "Use generate_memories or async_add_session_to_memory to persist useful facts from prior sessions.",
+    "Use PreloadMemoryTool to retrieve relevant Memory Bank facts at the start of each turn.",
+    "Delete deployed Agent Engine resources and staging buckets when finished."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Function Calling & Tools"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Agent Development Kit",
+    "Agent Engine",
+    "Model Context Protocol",
+    "Cloud Storage"
+  ],
+  "difficulty": "advanced",
+  "domain": "media",
+  "rel_path": "agents/agent_engine/tutorial_claude_with_adk_on_agent_engine.ipynb",
+  "title": "Claude with ADK on Vertex AI Agent Engine",
+  "area": "agents",
+  "area_label": "Agents & ADK",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/agents/agent_engine/tutorial_claude_with_adk_on_agent_engine.ipynb",
+  "slug": "agents-agent-engine-tutorial-claude-with-adk-on-agent-engine",
+  "source_sha1": "a1fb1c7609c5bc69fd276061caaa5bd1db2d3956",
+  "signals": [
+    "adk",
+    "agent",
+    "bigquery",
+    "google.adk",
+    "google.genai",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "one_liner": "Builds a Gemini LangGraph agent on Agent Engine and evaluates tools, trajectories, and responses.",
+  "summary": "This notebook builds a customer support LangGraph agent with Gemini and two product tools, tests it locally, and deploys it to Vertex AI Agent Engine. It prepares evaluation datasets with prompts and reference tool trajectories, then runs Vertex AI Gen AI Evaluation for single-tool use, trajectory matching, response quality, a custom pointwise metric, and a BYOD-style evaluation. It also shows experiment cleanup and remote agent deletion.",
+  "models": [
+    "gemini-2.0-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Gen AI Evaluation",
+    "Vertex AI Agent Engine",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "langchain_google_vertexai",
+    "langgraph",
+    "crewai_tools",
+    "pandas",
+    "plotly"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "vertexai.init(\n    project=PROJECT_ID,\n    location=LOCATION,\n    staging_bucket=BUCKET_URI,\n    experiment=EXPERIMENT_NAME,\n)",
+      "note": "Configures project, region, staging bucket, and experiment before deployment and evaluation."
+    },
+    {
+      "label": "Define agent tools",
+      "snippet": "@tool\ndef get_product_details(product_name: str):\n    return details.get(product_name, \"Product details not found.\")\n\n@tool\ndef get_product_price(product_name: str):\n    return details.get(product_name, \"Product price not found.\")",
+      "note": "Creates callable product lookup tools used by the LangGraph agent."
+    },
+    {
+      "label": "Route tool calls",
+      "snippet": "def router(state):\n    tool_calls = state[-1].tool_calls\n    if tool_calls:\n        function_name = tool_calls[0].get(\"name\")\n        if function_name == \"get_product_price\":\n            return \"get_product_price\"\n        return \"get_product_details\"\n    return \"__end__\"",
+      "note": "Directs LangGraph execution from model tool calls to the correct tool node or completion."
+    },
+    {
+      "label": "Build LangGraph app",
+      "snippet": "model = ChatVertexAI(model=self.model)\nbuilder = MessageGraph()\nmodel_with_tools = model.bind_tools([get_product_details, get_product_price])\nbuilder.add_node(\"tools\", model_with_tools)\nbuilder.add_conditional_edges(\"tools\", router)\nself.app = builder.compile()",
+      "note": "Wraps a Gemini model and custom tools in a LangGraph application template."
+    },
+    {
+      "label": "Deploy to Agent Engine",
+      "snippet": "remote_custom_agent = agent_engines.create(\n    local_custom_agent,\n    requirements=[\n        \"google-cloud-aiplatform[agent_engines,langchain]\",\n        \"langchain_google_vertexai\",\n        \"langgraph\",\n    ],\n)",
+      "note": "Packages the local custom agent and dependencies for Vertex AI Agent Engine."
+    },
+    {
+      "label": "Run EvalTask",
+      "snippet": "eval_task = EvalTask(\n    dataset=eval_sample_dataset,\n    metrics=trajectory_metrics,\n    experiment=EXPERIMENT_NAME,\n)\nresult = eval_task.evaluate(runnable=agent_parsed_response)",
+      "note": "Runs Vertex AI Gen AI Evaluation against an agent function and dataset."
+    },
+    {
+      "label": "Custom pointwise metric",
+      "snippet": "template = PointwiseMetricPromptTemplate(\n    criteria=criteria,\n    rating_rubric=pointwise_rating_rubric,\n    input_variables=[\"prompt\", \"predicted_trajectory\"],\n)\nmetric = PointwiseMetric(\n    metric=\"response_follows_trajectory\",\n    metric_prompt_template=template,\n)",
+      "note": "Defines a model-based metric to judge whether the response follows the tool trajectory."
+    }
+  ],
+  "when_to_use": "Use this pattern to evaluate a deployed LangGraph Agent Engine app for tool selection, trajectory correctness, and response quality.",
+  "gotchas": [
+    "Vertex AI API must be enabled for the Google Cloud project.",
+    "A Cloud Storage staging bucket is created with gsutil and used by vertexai.init.",
+    "Colab requires user authentication with auth.authenticate_user().",
+    "Package installation requires a runtime restart, and the notebook warns that Colab may show a session crash message.",
+    "Agent Engine deployment is stated to take about 10 minutes.",
+    "The notebook pins cloudpickle==3.0.0 and requires pydantic>=2.10.",
+    "The default location is us-central1 unless GOOGLE_CLOUD_REGION is set.",
+    "BYOD section defines byod_eval_data but creates byod_eval_sample_dataset from eval_data."
+  ],
+  "best_practices": [
+    "Evaluate agents both online and offline using subjective and objective signals.",
+    "Use prompts, reference responses, and reference trajectories in evaluation datasets when available.",
+    "Start with single tool selection, then evaluate full trajectories and generated responses.",
+    "Use trajectory metrics such as exact match, in-order match, any-order match, precision, and recall.",
+    "Parse custom agent output into response and predicted_trajectory before passing it to EvalTask.",
+    "Use custom PointwiseMetric criteria when text quality metrics are not sufficient for agent behavior.",
+    "Delete evaluation experiments and remote agents during cleanup when they are no longer needed."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Evaluation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Agent Engine",
+    "LangGraph",
+    "Gen AI Evaluation Service",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "retail",
+  "rel_path": "gemini/agent-engine/evaluating_langgraph_agent_engine_customized_template.ipynb",
+  "title": "Evaluate a LangGraph agent on Vertex AI Agent Engine (Customized template)",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/agent-engine/evaluating_langgraph_agent_engine_customized_template.ipynb",
+  "slug": "gemini-agent-engine-evaluating-langgraph-agent-engine-customized-template",
+  "source_sha1": "0217902815c6302ea8bddbf7c5d33460fe923e0a",
+  "signals": [
+    "agent",
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "langchain",
+    "langgraph",
+    "tool",
+    "vertexai"
+  ]
+}

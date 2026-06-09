@@ -1,0 +1,70 @@
+{
+  "one_liner": "Retrieves a Vertex AI Gen AI evaluation run and displays its embedded report.",
+  "summary": "This notebook shows how to use the Gen AI Eval SDK through Vertex AI to view an existing evaluation run. The workflow installs the evaluation package, configures project, location, and evaluation run ID, initializes a Vertex AI client with v1beta1 HTTP options, retrieves the run with evaluation items, and calls show() to display results.",
+  "models": [],
+  "apis": [
+    "Vertex AI"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform[evaluation]",
+    "vertexai",
+    "google-genai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI client",
+      "snippet": "from vertexai import Client\nfrom google.genai import types as genai_types\n\nclient = Client(\n    project=PROJECT_ID,\n    location=LOCATION,\n    http_options=genai_types.HttpOptions(api_version=\"v1beta1\"),\n)",
+      "note": "Sets the project, region, and API version needed to access evaluation runs."
+    },
+    {
+      "label": "Retrieve evaluation run",
+      "snippet": "evaluation_run = client.evals.get_evaluation_run(\n    name=EVAL_RUN_ID,\n    include_evaluation_items=True\n)",
+      "note": "Loads an existing evaluation run and includes per-item results for detailed inspection."
+    },
+    {
+      "label": "Display report",
+      "snippet": "evaluation_run.show()",
+      "note": "Renders the evaluation report, including summary metrics, agent info, detailed results, and traces when available."
+    }
+  ],
+  "when_to_use": "Use this pattern when you already have a Vertex AI Gen AI evaluation run ID and need to inspect its results in a notebook.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "PROJECT_ID, LOCATION, and EVAL_RUN_ID must be provided before retrieval.",
+    "The notebook uses api_version=\"v1beta1\".",
+    "It retrieves existing runs only; it does not create or execute an evaluation run.",
+    "The runtime should be restarted after package installation to load latest packages."
+  ],
+  "best_practices": [
+    "Install google-cloud-aiplatform[evaluation] before using evaluation features.",
+    "Use include_evaluation_items=True when detailed case-level results are needed.",
+    "Use evaluation_run.show() to visualize failed run errors or embedded evaluation reports."
+  ],
+  "concepts": [
+    "Evaluation",
+    "Agents & ADK"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Gen AI Evaluation Service"
+  ],
+  "difficulty": "intro",
+  "domain": "",
+  "rel_path": "gemini/evaluation/view_genai_agent_evaluation_run.ipynb",
+  "title": "View Gen AI Agent Evaluation Run Results",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/evaluation/view_genai_agent_evaluation_run.ipynb",
+  "slug": "gemini-evaluation-view-genai-agent-evaluation-run",
+  "source_sha1": "db2bb3cbb154320e0e3eef4620525ccb64de7c50",
+  "signals": [
+    "agent",
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "google.genai",
+    "tool",
+    "vertexai"
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "one_liner": "Generate BigQuery embeddings with Gemini and a deployed OSS E5 model.",
+  "summary": "This notebook demonstrates two BigQuery ML embedding workflows over text from the public Hacker News dataset. It first creates a BigQuery remote model for gemini-embedding-001 and calls ML.GENERATE_EMBEDDING. It then deploys an OSS multilingual E5 embedding model to an Agent Platform endpoint, creates a BigQuery remote model pointing at that endpoint, generates embeddings with the same SQL function, and cleans up endpoint and dataset resources.",
+  "models": [
+    "gemini-embedding-001",
+    "publishers/intfloat/models/e5@multilingual-e5-small"
+  ],
+  "apis": [
+    "Agent Platform",
+    "BigQuery",
+    "BigQuery ML"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "google.cloud.bigquery"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize clients",
+      "snippet": "import vertexai\nfrom google.cloud import aiplatform, bigquery\n\naiplatform.init(project=PROJECT_ID, location=LOCATION)\nvertexai.init(project=PROJECT_ID, location=LOCATION)\nbq_client = bigquery.Client()",
+      "note": "Sets the project, region, Vertex AI SDK context, and BigQuery client used by later steps."
+    },
+    {
+      "label": "Gemini remote model",
+      "snippet": "CREATE OR REPLACE MODEL demo_dataset.gemini_embedding_model\nREMOTE WITH CONNECTION DEFAULT\nOPTIONS(endpoint=\"gemini-embedding-001\")",
+      "note": "Creates a BigQuery remote model that targets the managed Gemini embedding endpoint."
+    },
+    {
+      "label": "Generate embeddings in SQL",
+      "snippet": "SELECT *\nFROM ML.GENERATE_EMBEDDING(\n  MODEL demo_dataset.gemini_embedding_model,\n  (\n    SELECT text AS content\n    FROM bigquery-public-data.hacker_news.full\n    WHERE text IS NOT NULL\n    LIMIT 10000\n  )\n);",
+      "note": "Uses BigQuery ML to generate embeddings from table rows after mapping text into the required content column."
+    },
+    {
+      "label": "Deploy OSS embedding model",
+      "snippet": "from vertexai import model_garden\n\nmodel = model_garden.OpenModel(\n    \"publishers/intfloat/models/e5@multilingual-e5-small\"\n)\nendpoint = model.deploy(dedicated_endpoint_disabled=True)",
+      "note": "Deploys an open model to a public shared Agent Platform endpoint that BigQuery can call."
+    },
+    {
+      "label": "OSS endpoint remote model",
+      "snippet": "ENDPOINT_ID = f\"https://{LOCATION}-aiplatform.googleapis.com/v1/projects/{PROJECT_ID}/locations/{LOCATION}/endpoints/{endpoint.name}\"\nquery = f\"\"\"\nCREATE OR REPLACE MODEL demo_dataset.multilingual_e5_small\nREMOTE WITH CONNECTION DEFAULT\nOPTIONS(endpoint='{ENDPOINT_ID}');\n\"\"\"\nbq_client.query_and_wait(query).to_dataframe()",
+      "note": "Registers the deployed Agent Platform endpoint as a BigQuery remote model."
+    },
+    {
+      "label": "Cleanup endpoint",
+      "snippet": "endpoint.undeploy_all()\nendpoint.delete()\n!bq rm -r -f --dataset {PROJECT_ID}:demo_dataset",
+      "note": "Stops endpoint billing and removes the demo BigQuery dataset."
+    }
+  ],
+  "when_to_use": "Use this pattern when generating text embeddings directly from BigQuery data with either managed Gemini embeddings or a self-hosted OSS embedding endpoint.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with Agent Platform API and BigQuery API enabled.",
+    "The tutorial uses billable Agent Platform and BigQuery components.",
+    "Colab requires auth.authenticate_user().",
+    "BigQuery currently supports only public shared endpoints for this OSS workflow; dedicated endpoint is not supported.",
+    "The OSS endpoint uses a single g2-standard-12 replica with one NVIDIA_L4 GPU by default unless deployment settings are adjusted.",
+    "The deployed OSS endpoint continues to incur costs while idle unless undeployed and deleted.",
+    "The E5 example is noted as taking around 2 hours and 10 minutes to embed over 38M non-null Hacker News rows with default deployment settings."
+  ],
+  "best_practices": [
+    "Create a dedicated BigQuery dataset for demo tables and models.",
+    "Filter out NULL text values before calling ML.GENERATE_EMBEDDING.",
+    "Use the same ML.GENERATE_EMBEDDING interface for managed Gemini and deployed OSS remote models.",
+    "Adjust min_replica_count, max_replica_count, and machine_type to balance scalability and cost.",
+    "For batch workloads, deploy the OSS model, run inference, then immediately undeploy it.",
+    "Delete the Agent Platform endpoint and BigQuery dataset after the tutorial to manage costs."
+  ],
+  "concepts": [
+    "Embeddings & Vector Search",
+    "Open & Partner Models"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "BigQuery",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "embeddings/bigquery_ml_gemini_and_oss_text_embedding.ipynb",
+  "title": "Use Gemini and OSS Text-Embedding Models Against Your BigQuery Data",
+  "area": "embeddings",
+  "area_label": "Embeddings & Vector Search",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/embeddings/bigquery_ml_gemini_and_oss_text_embedding.ipynb",
+  "slug": "embeddings-bigquery-ml-gemini-and-oss-text-embedding",
+  "source_sha1": "2b4e4c211b5aecc6574817f386233f8aee372efc",
+  "signals": [
+    "agent",
+    "bigquery",
+    "embedding",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

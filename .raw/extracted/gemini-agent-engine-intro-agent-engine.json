@@ -1,0 +1,99 @@
+{
+  "one_liner": "Builds, tests, deploys, streams, customizes, and deletes a LangChain Gemini agent on Vertex AI Agent Engine.",
+  "summary": "This notebook teaches how to build an agent from a Gemini model, a Python tool, and LangChain reasoning using the Vertex AI SDK for Python. It demonstrates local testing with query and stream_query, deployment to Vertex AI Agent Engine with runtime requirements, remote querying, resource-name reuse, REST access options, customization of model and agent settings, and cleanup.",
+  "models": [
+    "gemini-3.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Agent Engine",
+    "Vertex AI REST API"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "LangChain",
+    "langchain_google_vertexai",
+    "requests",
+    "cloudpickle",
+    "pydantic"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = \"[your-project-id]\"\nLOCATION = \"us-central1\"\nSTAGING_BUCKET = \"gs://[your-staging-bucket]\"\n\nimport vertexai\nvertexai.init(project=PROJECT_ID, location=LOCATION, staging_bucket=STAGING_BUCKET)",
+      "note": "Agent Engine deployment requires project, region, and staging bucket configuration."
+    },
+    {
+      "label": "Define Tool Function",
+      "snippet": "def get_exchange_rate(currency_from=\"USD\", currency_to=\"EUR\", currency_date=\"latest\"):\n    import requests\n    response = requests.get(\n        f\"https://api.frankfurter.app/{currency_date}\",\n        params={\"from\": currency_from, \"to\": currency_to},\n    )\n    return response.json()",
+      "note": "A normal Python function is exposed as an agent tool for real-time exchange-rate lookup."
+    },
+    {
+      "label": "Create LangChain Agent",
+      "snippet": "from vertexai.preview.reasoning_engines import LangchainAgent\n\nagent = LangchainAgent(\n    model=\"gemini-3.5-flash\",\n    tools=[get_exchange_rate],\n    agent_executor_kwargs={\"return_intermediate_steps\": True},\n)",
+      "note": "LangchainAgent combines the Gemini model, tool, and reasoning layer."
+    },
+    {
+      "label": "Stream Local Agent Steps",
+      "snippet": "for chunk in agent.stream_query(input=\"What's the exchange rate from US dollars to Swedish currency today?\"):\n    for key, label in message_types.items():\n        if key in chunk:\n            print(label)\n            print(chunk[key])",
+      "note": "Streaming exposes actions, messages, and output while the agent runs."
+    },
+    {
+      "label": "Deploy Remote Agent",
+      "snippet": "remote_agent = agent_engines.create(\n    agent,\n    requirements=[\n        \"google-cloud-aiplatform[agent_engines,langchain]\",\n        \"cloudpickle==3.0.0\",\n        \"pydantic>=2.10\",\n        \"requests\",\n    ],\n)",
+      "note": "Agent Engine packages the local agent with explicit runtime dependencies."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need to deploy a Gemini function-calling agent with Python tools and LangChain orchestration on Vertex AI.",
+  "gotchas": [
+    "Install google-cloud-aiplatform with agent_engines and langchain extras before running the notebook.",
+    "Restart the Jupyter runtime after package installation.",
+    "Authenticate explicitly when running in Google Colab.",
+    "Enable the Vertex AI API before initializing the SDK.",
+    "Provide an existing Google Cloud project, us-central1 location, and Cloud Storage staging bucket.",
+    "Vertex AI is billable, and deployed Agent Engine instances should be deleted to avoid unexpected charges.",
+    "Agent Engine works with Gemini model versions that support Function Calling and LangChain agents.",
+    "Remote deployment requires listing runtime package requirements."
+  ],
+  "best_practices": [
+    "Test the Python tool directly before wiring it into the agent.",
+    "Test the agent locally with query before deployment.",
+    "Use stream_query to observe actions, messages, and output for debugging or real-time updates.",
+    "Re-define the agent before deployment to avoid stateful information from local testing.",
+    "Record remote_agent.resource_name so the deployed agent can be reused from another Python environment.",
+    "Delete the deployed Agent Engine instance after finishing."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Function Calling & Tools"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Agent Engine",
+    "LangChain",
+    "Function Calling",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "finance",
+  "rel_path": "gemini/agent-engine/intro_agent_engine.ipynb",
+  "title": "Intro to Building and Deploying an Agent with Agent Engine in Vertex AI",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/agent-engine/intro_agent_engine.ipynb",
+  "slug": "gemini-agent-engine-intro-agent-engine",
+  "source_sha1": "a7dcb22f0af2acb66af09a0396e051b992199266",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "langchain",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

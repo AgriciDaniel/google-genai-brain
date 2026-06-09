@@ -1,0 +1,80 @@
+{
+  "one_liner": "Evaluates Gemini outputs with locally defined computation-based Vertex AI CustomMetric functions.",
+  "summary": "This notebook teaches how to use the Vertex AI Python SDK for Gen AI Evaluation Service with locally defined computation-based CustomMetric metrics. It installs the evaluation extras, authenticates in Colab, initializes Vertex AI, builds pandas evaluation datasets, defines word-count metrics, and runs EvalTask against gemini-2.5-flash or precomputed responses.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex Gen AI Evaluation Service"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "pandas"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = \"[your-project-id]\"\nLOCATION = \"us-central1\"\nEXPERIMENT_NAME = \"customize-metrics\"\n\nimport vertexai\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the Google Cloud project and location before running EvalTask experiments."
+    },
+    {
+      "label": "Define CustomMetric",
+      "snippet": "def word_count(instance: dict[str, str]) -> dict[str, float]:\n    response = instance[\"response\"]\n    score = len(response.split(\" \"))\n    return {\"word_count\": score}\n\ncustom_word_count_metric = CustomMetric(\n    name=\"word_count\",\n    metric_function=word_count,\n)",
+      "note": "Shows the required pattern for client-side computation metrics: accept an instance dict and return metric scores."
+    },
+    {
+      "label": "Evaluate Model With Mixed Metrics",
+      "snippet": "result = EvalTask(\n    dataset=eval_dataset,\n    metrics=[\n        custom_word_count_metric,\n        MetricPromptTemplateExamples.Pointwise.VERBOSITY,\n    ],\n    experiment=EXPERIMENT_NAME,\n).evaluate(model=\"gemini-2.5-flash\")",
+      "note": "Demonstrates mixing a local CustomMetric with a built-in prompt-template metric while evaluating a Gemini model."
+    },
+    {
+      "label": "Evaluate Without Inference",
+      "snippet": "custom_metric_result = EvalTask(\n    dataset=eval_dataset,\n    metrics=[word_count_match_metric],\n    experiment=EXPERIMENT_NAME,\n).evaluate()",
+      "note": "Uses existing response and reference columns to score outputs without calling a model."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need Vertex AI EvalTask runs with deterministic client-side metrics over Gemini outputs or existing responses.",
+  "gotchas": [
+    "Requires google-cloud-aiplatform[evaluation].",
+    "Colab runtime must restart after installing packages.",
+    "Colab authentication is required before using Google Cloud resources.",
+    "PROJECT_ID must be set and the Vertex AI API must be enabled.",
+    "Notebook uses LOCATION us-central1.",
+    "For best results, the notebook recommends at least 100 examples.",
+    "Custom metrics are computed on the client side without using Vertex Gen AI Evaluation Service APIs."
+  ],
+  "best_practices": [
+    "Initialize vertexai with project and location before evaluation.",
+    "Use pandas DataFrame columns such as prompt, response, and reference for EvalTask datasets.",
+    "Return CustomMetric results as a dictionary from metric name to numeric score.",
+    "Use precomputed response and reference columns when evaluating without inference.",
+    "Display evaluation results with notebook_utils.display_eval_result."
+  ],
+  "concepts": [
+    "Evaluation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Gen AI Evaluation Service",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/evaluation/evaltask_approach/bring_your_own_computation_based_metric.ipynb",
+  "title": "Bring your own computation-based CustomMetric",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/evaluation/evaltask_approach/bring_your_own_computation_based_metric.ipynb",
+  "slug": "gemini-evaluation-evaltask-approach-bring-your-own-computation-based-metric",
+  "source_sha1": "5482ea317df34a9df0bca221169c80e5a87a4755",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

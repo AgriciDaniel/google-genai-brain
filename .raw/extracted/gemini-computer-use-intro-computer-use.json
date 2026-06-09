@@ -1,0 +1,90 @@
+{
+  "one_liner": "Builds a Gemini Computer Use browser agent loop with Playwright and screenshots.",
+  "summary": "This notebook introduces the Gemini Computer Use tool for automating browser tasks by sending screenshots to Gemini and executing returned UI function calls. It demonstrates setup with google-genai and Playwright, configures the Computer Use tool, executes actions such as navigate, click, and type, then returns screenshots as function responses. It finishes by combining these steps into a multi-turn agent loop with conversation history and browser cleanup.",
+  "models": [
+    "gemini-3.5-flash",
+    "gemini-2.5-computer-use-preview-10-2025"
+  ],
+  "apis": [
+    "Vertex AI"
+  ],
+  "sdks": [
+    "google-genai",
+    "playwright"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create Vertex GenAI client",
+      "snippet": "client = genai.Client(\n    enterprise=True,\n    project=PROJECT_ID,\n    location=\"global\",\n)",
+      "note": "Connects the notebook to the Gen AI service on Vertex AI."
+    },
+    {
+      "label": "Configure Computer Use tool",
+      "snippet": "config = GenerateContentConfig(\n    tools=[Tool(computer_use=ComputerUse(\n        environment=Environment.ENVIRONMENT_BROWSER,\n        excluded_predefined_functions=[\"drag_and_drop\"],\n    ))]\n)",
+      "note": "Enables browser computer-use actions and excludes an unsupported action."
+    },
+    {
+      "label": "Send prompt with screenshot",
+      "snippet": "contents = [Content(role=\"user\", parts=[\n    Part(text=initial_prompt),\n    Part.from_bytes(data=screenshot, mime_type=\"image/png\"),\n])]\nresponse = client.models.generate_content(\n    model=MODEL_ID, contents=contents, config=config\n)",
+      "note": "Gives the model both the goal and current visual browser state."
+    },
+    {
+      "label": "Execute function calls",
+      "snippet": "if function_call.name == \"navigate\":\n    await page.goto(function_call.args[\"url\"])\nelif function_call.name == \"click_at\":\n    await page.mouse.click(actual_x, actual_y)\nelif function_call.name == \"type_text_at\":\n    await page.keyboard.type(function_call.args[\"text\"])",
+      "note": "Maps model-requested UI actions to Playwright browser operations."
+    },
+    {
+      "label": "Return updated state",
+      "snippet": "Part(function_response=FunctionResponse(\n    name=name,\n    response={\"url\": current_url},\n    parts=[Part(inline_data=FunctionResponseBlob(\n        mime_type=\"image/png\", data=screenshot))],\n))",
+      "note": "Feeds the post-action URL and screenshot back into the conversation."
+    }
+  ],
+  "when_to_use": "Use this pattern to prototype Gemini-driven browser automation that observes screenshots and performs UI actions through Playwright.",
+  "gotchas": [
+    "Requires google-genai and playwright installation plus Playwright browser setup.",
+    "Linux environments require playwright install-deps.",
+    "Colab requires auth.authenticate_user().",
+    "PROJECT_ID must be set directly or via GOOGLE_CLOUD_PROJECT.",
+    "The notebook uses location global.",
+    "Headless browser mode is required for this environment.",
+    "Production handlers need all supported actions unless actions are explicitly excluded.",
+    "Safety warnings require user confirmation before proceeding."
+  ],
+  "best_practices": [
+    "Run Computer Use agents in a secure controlled environment such as a sandboxed VM, container, or dedicated browser profile.",
+    "Implement client-side action handling and screenshot capture.",
+    "Append both model responses and function responses to conversation history.",
+    "Return a FunctionResponse for each executed action, including parallel actions.",
+    "Handle missing candidates because safety filters may return no candidates.",
+    "Close the browser and stop Playwright after the session."
+  ],
+  "concepts": [
+    "Function Calling & Tools",
+    "Agents & ADK",
+    "Gemini Capabilities"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Function Calling",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/computer-use/intro_computer_use.ipynb",
+  "title": "Intro to Computer Use with Gemini",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/computer-use/intro_computer_use.ipynb",
+  "slug": "gemini-computer-use-intro-computer-use",
+  "source_sha1": "7593ba564168e9ac5e66abfc09cdcd775b8b3a62",
+  "signals": [
+    "agent",
+    "bigquery",
+    "function_call",
+    "gemini",
+    "google.genai",
+    "rag",
+    "tool"
+  ]
+}

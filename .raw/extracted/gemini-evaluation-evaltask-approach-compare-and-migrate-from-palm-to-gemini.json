@@ -1,0 +1,93 @@
+{
+  "one_liner": "Compares PaLM text-bison and gemini-2.5-flash with Vertex AI EvalTask for summarization migration.",
+  "summary": "The notebook teaches how to use Vertex AI Gen AI Evaluation Service EvalTask to compare PaLM text-bison@001 against gemini-2.5-flash for summarization prompts with references. It installs and initializes the Vertex AI SDK, builds a pandas evaluation dataset, evaluates both models across multiple metrics, and visualizes results with radar and bar plots. It concludes that gemini-2.5-flash outperformed text-bison for this specific use case and recommends migrating for that task.",
+  "models": [
+    "text-bison@001",
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex Gen AI Evaluation Service"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform[evaluation]",
+    "vertexai",
+    "pandas"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "import vertexai\n\nPROJECT_ID = \"[your-project-id]\"\nLOCATION = \"us-central1\"\nif not PROJECT_ID or PROJECT_ID == \"[your-project-id]\":\n    raise ValueError(\"Please set your PROJECT_ID\")\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the project and location before running Vertex AI evaluation calls."
+    },
+    {
+      "label": "Build Evaluation Dataset",
+      "snippet": "eval_dataset = pd.DataFrame({\n    \"prompt\": [instruction + item for item in context],\n    \"reference\": reference,\n})",
+      "note": "Creates the prompt and reference columns EvalTask uses for summarization evaluation."
+    },
+    {
+      "label": "Define EvalTask Metrics",
+      "snippet": "metrics = [\n    \"rouge_l_sum\", \"bleu\", \"fluency\", \"coherence\",\n    \"safety\", \"groundedness\", \"verbosity\",\n    \"text_quality\", \"summarization_quality\",\n]\neval_task = EvalTask(\n    dataset=eval_dataset,\n    metrics=metrics,\n    experiment=experiment_name,\n)",
+      "note": "Combines automatic and model-based metrics in one evaluation task."
+    },
+    {
+      "label": "Wrap PaLM Predictor",
+      "snippet": "generation_config = {\"temperature\": 0.5, \"max_output_tokens\": 256, \"top_k\": 1}\ntext_bison_model = TextGenerationModel.from_pretrained(\"text-bison@001\")\n\ndef text_bison_model_fn(prompt):\n    return text_bison_model.predict(prompt, **generation_config).text",
+      "note": "Uses a callable so EvalTask can evaluate the PaLM TextGenerationModel output."
+    },
+    {
+      "label": "Evaluate Gemini Model ID",
+      "snippet": "gemini_eval_result = eval_task.evaluate(\n    model=\"gemini-2.5-flash\",\n    experiment_run_name=experiment_run_name,\n    evaluation_service_qps=5,\n)",
+      "note": "Shows EvalTask evaluating Gemini directly from its model ID string."
+    },
+    {
+      "label": "Visualize Model Comparison",
+      "snippet": "results = [\n    (\"text-bison\", text_bison_eval_result),\n    (\"gemini-2.5-flash\", gemini_eval_result),\n]\nnotebook_utils.display_radar_plot(results, metrics=[\"fluency\", \"coherence\", \"safety\", \"groundedness\", \"verbosity\", \"text_quality\", \"summarization_quality\"])\nnotebook_utils.display_bar_plot(results, metrics=[\"rouge_l_sum\", \"bleu\"])",
+      "note": "Uses radar plots for qualitative metrics and bar plots for ROUGE/BLEU."
+    }
+  ],
+  "when_to_use": "Use this pattern when deciding whether to migrate a summarization workflow from PaLM text-bison to gemini-2.5-flash using evaluation metrics.",
+  "gotchas": [
+    "Colab users must restart the runtime after installing google-cloud-aiplatform[evaluation].",
+    "Colab authentication is required before using the notebook environment.",
+    "PROJECT_ID must be set and the Vertex AI API must be enabled before vertexai.init.",
+    "LOCATION is configured as us-central1 in the notebook.",
+    "The notebook recommends at least 100 examples for best results, but the sample dataset has five rows.",
+    "Both evaluate calls set evaluation_service_qps=5, limiting evaluation service request rate."
+  ],
+  "best_practices": [
+    "Use an EvalTask with multiple metrics when comparing foundation models.",
+    "Include prompt and reference columns in the summarization evaluation dataset.",
+    "Generate unique experiment run names with notebook_utils.generate_uuid(8).",
+    "Use at least 100 examples for best evaluation results.",
+    "Visualize qualitative metrics separately from ROUGE and BLEU.",
+    "Compare models on the target use case before recommending migration."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Evaluation",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Gen AI Evaluation Service",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/evaluation/evaltask_approach/compare_and_migrate_from_palm_to_gemini.ipynb",
+  "title": "Migrate from PaLM to Gemini model",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/evaluation/evaltask_approach/compare_and_migrate_from_palm_to_gemini.ipynb",
+  "slug": "gemini-evaluation-evaltask-approach-compare-and-migrate-from-palm-to-gemini",
+  "source_sha1": "5628f1a3f429fabfa42e0f51eb57f8879ca515f0",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

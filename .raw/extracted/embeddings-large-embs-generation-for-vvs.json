@@ -1,0 +1,96 @@
+{
+  "one_liner": "Generates large-scale text and image embeddings for Agent Platform Vector Search with throttling and checkpointing.",
+  "summary": "This notebook teaches how to generate text and multimodal embeddings for 10K, 100K, or 1M GBIF dataset items using the Google GenAI SDK against Vertex AI. It demonstrates quota-aware multithreaded embedding generation, queue-based error handling, periodic Cloud Storage checkpointing, and optional use of the JSONL output to create an Agent Platform Vector Search index.",
+  "models": [
+    "gemini-embedding-001",
+    "gemini-embedding-2-preview"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage",
+    "Agent Platform Embeddings API",
+    "Agent Platform Vector Search"
+  ],
+  "sdks": [
+    "google-genai",
+    "google-cloud-aiplatform",
+    "google.cloud.storage"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize GenAI embedding client",
+      "snippet": "from google import genai\n\nembed_client = genai.Client(\n    vertexai=True,\n    project=PROJECT_ID,\n    location=LOCATION,\n)",
+      "note": "Uses the Google GenAI SDK with Vertex AI project and region settings."
+    },
+    {
+      "label": "Text embeddings with task type",
+      "snippet": "response = embed_client.models.embed_content(\n    model=\"gemini-embedding-001\",\n    contents=names,\n    config=EmbedContentConfig(\n        task_type=\"SEMANTIC_SIMILARITY\",\n        output_dimensionality=768,\n    ),\n)",
+      "note": "Shows how to batch text inputs and set task type and dimensionality."
+    },
+    {
+      "label": "Quota throttling loop",
+      "snippet": "req_interval = 1.0 / (reqs_per_min_quota / 60)\nfor i in tqdm(range(0, len(items), items_per_req)):\n    time.sleep(req_interval)\n    items_slice = items[i : i + items_per_req]\n    worker_thread = threading.Thread(\n        target=run_worker_thread,\n        args=(generation_func, items_slice, emb_queue, err_queue),\n    )",
+      "note": "Spaces requests by quota while running embedding calls concurrently."
+    },
+    {
+      "label": "Checkpoint embeddings to Cloud Storage",
+      "snippet": "for _ in range(count):\n    emb = emb_queue.get()\n    embs += json.dumps(emb) + \"\\n\"\ngcs_file = storage_bucket.blob(f\"{gcs_path}/{timestamp}_embs.json\")\ngcs_file.upload_from_string(embs, content_type=\"application/json\")",
+      "note": "Persists JSONL embedding batches so long jobs can retain progress."
+    },
+    {
+      "label": "Multimodal image embeddings",
+      "snippet": "response = embed_client.models.embed_content(\n    model=\"gemini-embedding-2-preview\",\n    contents=Part.from_uri(file_uri=gcsUri, mime_type=\"image/jpeg\"),\n    config=EmbedContentConfig(output_dimensionality=768),\n)",
+      "note": "Generates image embeddings from GCS URIs using the multimodal embedding model."
+    }
+  ],
+  "when_to_use": "Use this pattern when generating large embedding datasets from a notebook for Agent Platform Vector Search development workflows.",
+  "gotchas": [
+    "Enable the Agent Platform API before running the notebook.",
+    "Colab requires explicit user authentication and may require manual PROJECT_ID entry.",
+    "The notebook installs packages and then restarts the runtime.",
+    "Embedding quotas vary by region and may change over time.",
+    "Exceeding request-per-minute quotas can cause ResourceExhausted errors.",
+    "Text embedding requests are limited to 250 input texts and 20000 tokens per request.",
+    "The notebook states this approach is for development, not production MLOps workflows.",
+    "gemini-embedding-2-preview has lower default quota and only takes one image per request in this notebook."
+  ],
+  "best_practices": [
+    "Throttle API calls to stay within embedding quota limits.",
+    "Use multithreading to reduce latency impact and improve quota utilization.",
+    "Checkpoint generated embeddings periodically to Cloud Storage.",
+    "Record errors to a log file during long-running jobs.",
+    "Use moderate text batch sizes such as 20 instead of always using the maximum 250.",
+    "Convert long-running notebook jobs to a Python process with nohup.",
+    "Monitor embedding quota usage in the Google Cloud console.",
+    "Use Agent Platform Pipelines and Dataflow for production embedding generation workflows."
+  ],
+  "concepts": [
+    "Embeddings & Vector Search",
+    "Vision"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vector Search",
+    "Cloud Storage"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "embeddings/large-embs-generation-for-vvs.ipynb",
+  "title": "Handling large-scale embedding generation for Agent Platform Vector Search",
+  "area": "embeddings",
+  "area_label": "Embeddings & Vector Search",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/embeddings/large-embs-generation-for-vvs.ipynb",
+  "slug": "embeddings-large-embs-generation-for-vvs",
+  "source_sha1": "636225645fe63c3e488416280acfe7c630593605",
+  "signals": [
+    "agent",
+    "bigquery",
+    "embedding",
+    "gemini",
+    "google.genai",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

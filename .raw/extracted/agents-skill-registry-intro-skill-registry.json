@@ -1,0 +1,89 @@
+{
+  "one_liner": "Introduces Skill Registry for creating, ingesting, registering, and semantically retrieving agent skills.",
+  "summary": "This notebook teaches how to use the Gemini Enterprise Agent Platform Skill Registry as a private repository for agent skills. It demonstrates creating a local SKILL.md package, registering it with the Vertex AI client, batch-ingesting skills from the google/skills GitHub repository, and retrieving relevant skills with semantic search.",
+  "models": [],
+  "apis": [
+    "Vertex AI",
+    "Agent Platform API",
+    "Gemini Enterprise Agent Platform"
+  ],
+  "sdks": [
+    "vertexai",
+    "google-cloud-aiplatform",
+    "PyYAML"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Agent Platform client",
+      "snippet": "vertexai.init(project=PROJECT_ID, location=LOCATION)\n\nclient = vertexai.Client(\n    project=PROJECT_ID,\n    location=LOCATION,\n)",
+      "note": "Creates the central client used to manage Skill Registry resources."
+    },
+    {
+      "label": "Create a local skill package",
+      "snippet": "local_skill_dir = \"/tmp/sample_math_skill\"\nos.makedirs(local_skill_dir, exist_ok=True)\n\nwith open(os.path.join(local_skill_dir, \"SKILL.md\"), \"w\") as f:\n    f.write(skill_md_content)",
+      "note": "A skill package must contain a SKILL.md file with YAML frontmatter and instructions."
+    },
+    {
+      "label": "Register a local skill",
+      "snippet": "skill = client.skills.create(\n    display_name=\"Sample math skill\",\n    description=\"This skill provides functions to perform math calculations\",\n    config={\n        \"skill_id\": user_skill_id,\n        \"local_path\": \"/tmp/sample_math_skill\",\n    },\n)",
+      "note": "Registers and indexes a local skill folder in the Skill Registry."
+    },
+    {
+      "label": "Parse skills from a repository",
+      "snippet": "for root, dirs, files in os.walk(repo_dir):\n    lower_files = {f.lower(): f for f in files}\n    if \"skill.md\" in lower_files:\n        dirs[:] = []\n        name, description = parse_skill_md(filepath)\n        skills.append(Skill(name, description, root))",
+      "note": "Finds skill packages by locating SKILL.md files and extracting frontmatter metadata."
+    },
+    {
+      "label": "Semantic skill retrieval",
+      "snippet": "response = client.skills.retrieve(\n    query=\"firebase\",\n    config={\"top_k\": 2},\n)\n\nfor retrieved in response.retrieved_skills:\n    print(retrieved.skill_name)\n    print(retrieved.description)",
+      "note": "Uses natural-language semantic search to discover relevant registered skills."
+    }
+  ],
+  "when_to_use": "Use this pattern when agents need runtime discovery of private, indexed skills from local packages or Git repositories.",
+  "gotchas": [
+    "Requires google-cloud-aiplatform==1.152.0 in the notebook.",
+    "The notebook says to ignore pip dependency errors.",
+    "Colab requires auth.authenticate_user().",
+    "The Agent Platform API must be enabled.",
+    "PROJECT_ID must be set or available from GOOGLE_CLOUD_PROJECT.",
+    "The notebook uses LOCATION=\"us-central1\".",
+    "SKILL.md must include YAML frontmatter with name and description.",
+    "The GitHub download helper hardcodes the master branch."
+  ],
+  "best_practices": [
+    "Use a mandatory SKILL.md file with YAML frontmatter and markdown instructions.",
+    "Make the skill name a unique identifier matching the skill package name.",
+    "Start the skill description in third person as a capability statement.",
+    "Use local_path so the SDK packages, compresses, uploads, provisions, and indexes the skill.",
+    "Use timestamped skill IDs to avoid collisions during registration.",
+    "Deduplicate imported skills by skill name.",
+    "Prune subdirectories after finding a SKILL.md to avoid deeper recursion within a skill folder.",
+    "Retrieve skills with top_k to limit semantic search results."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Embeddings & Vector Search",
+    "Getting Started"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "agents/skill-registry/intro_skill_registry.ipynb",
+  "title": "Intro to Skill Registry",
+  "area": "agents",
+  "area_label": "Agents & ADK",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/agents/skill-registry/intro_skill_registry.ipynb",
+  "slug": "agents-skill-registry-intro-skill-registry",
+  "source_sha1": "ee6b4303d249c9abd647dca2b5095631af3dec06",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

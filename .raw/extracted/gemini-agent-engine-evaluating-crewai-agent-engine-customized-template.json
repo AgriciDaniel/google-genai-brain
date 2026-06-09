@@ -1,0 +1,100 @@
+{
+  "one_liner": "Evaluates a CrewAI Gemini agent on Vertex AI Agent Engine with tool, trajectory, and response metrics.",
+  "summary": "This notebook builds a CrewAI product support agent that uses custom product detail and price tools with a Gemini model. It deploys the custom app to Vertex AI Agent Engine, prepares an evaluation dataset with prompts and reference trajectories, and runs Vertex AI Gen AI Evaluation for single-tool use, trajectory matching, response quality, and a custom pointwise metric. It also shows a BYOD-style evaluation flow and cleanup of the experiment and remote agent.",
+  "models": [
+    "vertex_ai/gemini-2.0-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Gen AI Evaluation",
+    "Vertex AI Agent Engine",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "crewai",
+    "crewai-tools",
+    "pandas",
+    "plotly"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "vertexai.init(\n    project=PROJECT_ID,\n    location=LOCATION,\n    staging_bucket=BUCKET_URI,\n    experiment=EXPERIMENT_NAME,\n)",
+      "note": "Sets project, region, staging bucket, and experiment context before deploying and evaluating agents."
+    },
+    {
+      "label": "CrewAI Custom App",
+      "snippet": "class CrewAIApp:\n    def query(self, input: str):\n        product_researcher = Agent(\n            role=\"Product Researcher\",\n            llm=model,\n            tools=[get_product_details, get_product_price],\n        )\n        crew = Crew(agents=[product_researcher], tasks=[research_task])\n        return parse_crewai_output_to_dictionary(crew, crew.kickoff())",
+      "note": "Wraps a CrewAI workflow in the Agent Engine custom template shape with setup and query methods."
+    },
+    {
+      "label": "Deploy Agent Engine App",
+      "snippet": "remote_custom_agent = agent_engines.create(\n    local_custom_agent,\n    requirements=[\n        \"google-cloud-aiplatform[agent_engines]\",\n        \"crewai\",\n        \"crewai-tools\",\n    ],\n)",
+      "note": "Packages the local CrewAI app and dependencies for remote execution on Vertex AI Agent Engine."
+    },
+    {
+      "label": "Trajectory Evaluation Dataset",
+      "snippet": "eval_sample_dataset = pd.DataFrame({\n    \"prompt\": [...],\n    \"reference_trajectory\": [[{\n        \"tool_name\": \"get_product_price\",\n        \"tool_input\": {\"product_name\": \"smartphone\"},\n    }]],\n})",
+      "note": "Provides prompts and expected tool-call trajectories required by trajectory metrics."
+    },
+    {
+      "label": "Run EvalTask",
+      "snippet": "trajectory_eval_task = EvalTask(\n    dataset=eval_sample_dataset,\n    metrics=trajectory_metrics,\n    experiment=EXPERIMENT_NAME,\n)\ntrajectory_eval_result = trajectory_eval_task.evaluate(\n    runnable=agent_parsed_response\n)",
+      "note": "Runs Vertex AI Gen AI Evaluation against a callable remote agent wrapper."
+    },
+    {
+      "label": "Custom Pointwise Metric",
+      "snippet": "response_follows_trajectory_metric = PointwiseMetric(\n    metric=\"response_follows_trajectory\",\n    metric_prompt_template=response_follows_trajectory_prompt_template,\n)",
+      "note": "Adds a model-based metric that judges whether the response follows the predicted trajectory."
+    }
+  ],
+  "when_to_use": "Use this pattern when evaluating a deployed custom CrewAI agent on Agent Engine against expected tool usage, trajectories, and response quality.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "Colab requires explicit user authentication with google.colab.auth.authenticate_user().",
+    "The notebook creates a Cloud Storage bucket with gsutil mb for the Vertex AI staging bucket.",
+    "The runtime must be restarted after installing google-cloud-aiplatform, crewai, crewai-tools, cloudpickle, pydantic, and requests.",
+    "Agent deployment on Vertex AI Agent Engine is noted as requiring about 10 minutes.",
+    "The BYOD section defines byod_eval_data but creates byod_eval_sample_dataset from eval_data."
+  ],
+  "best_practices": [
+    "Evaluate agents both online and offline, using subjective and objective evaluation signals.",
+    "Track single tool selection, trajectory order, response generation, latency, and failure rate when evaluating agents.",
+    "Use reference trajectories in the evaluation dataset when checking expected tool calls.",
+    "Wrap custom agent output so it includes response and predicted_trajectory for evaluation.",
+    "Clean up experiments and remote agents after the notebook run."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Evaluation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Agent Engine",
+    "CrewAI",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "retail",
+  "rel_path": "gemini/agent-engine/evaluating_crewai_agent_engine_customized_template.ipynb",
+  "title": "Evaluate a CrewAI agent on Vertex AI Agent Engine (Customized template)",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/agent-engine/evaluating_crewai_agent_engine_customized_template.ipynb",
+  "slug": "gemini-agent-engine-evaluating-crewai-agent-engine-customized-template",
+  "source_sha1": "fe4971493cf20790690ef4d93b92ea49d1b5cf67",
+  "signals": [
+    "agent",
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "langgraph",
+    "tool",
+    "vertexai"
+  ]
+}

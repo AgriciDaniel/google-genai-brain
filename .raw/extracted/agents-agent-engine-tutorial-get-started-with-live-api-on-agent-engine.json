@@ -1,0 +1,113 @@
+{
+  "one_liner": "Deploys bidirectional streaming agents on Vertex AI Agent Engine using Gemini Live API audio and ADK tools.",
+  "summary": "The notebook teaches how to build, deploy, test, and clean up Agent Engine agents that support standard query, server-side streaming, and bidirectional streaming. It then demonstrates a WebSocket-based Gemini Live API audio agent and an ADK weather assistant with mock weather tools, in-memory session and memory services, and audio/text response handling.",
+  "models": [
+    "gemini-2.0-flash-live-preview-04-09"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Agent Engine",
+    "Live API",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "google-adk",
+    "google-genai",
+    "google-auth",
+    "websockets",
+    "numpy"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Agent Engine operation routing",
+      "snippet": "def register_operations(self):\n    return {\n        \"\": [\"query\"],\n        \"stream\": [\"stream_query\"],\n        \"bidi_stream\": [\"bidi_stream_query\"]\n    }",
+      "note": "Registers which local class methods Agent Engine exposes for query, streaming, and bidirectional endpoints."
+    },
+    {
+      "label": "Deploy an agent",
+      "snippet": "remote_echo_agent = client.agent_engines.create(\n    agent=echo_agent,\n    config={\n        \"display_name\": \"Echo Agent Tutorial\",\n        \"requirements\": [\"google-cloud-aiplatform[agent_engines] @ git+https://github.com/googleapis/python-aiplatform.git\"],\n        \"staging_bucket\": BUCKET_URI,\n        \"agent_server_mode\": vertexai_types.AgentServerMode.EXPERIMENTAL\n    }\n)",
+      "note": "Shows the core deployment pattern: serialize a Python agent, stage dependencies in Cloud Storage, and create a managed endpoint."
+    },
+    {
+      "label": "Bidirectional Agent Engine session",
+      "snippet": "async with client.aio.live.agent_engines.connect(\n    agent_engine=remote_echo_agent.api_resource.name,\n    config={\"class_method\": \"bidi_stream_query\"}\n) as session:\n    await session.send({\"input\": \"Hello from bidi\"})\n    response = await session.receive()",
+      "note": "Uses a persistent async session for two-way communication with the deployed bidi_stream_query method."
+    },
+    {
+      "label": "Live API WebSocket setup",
+      "snippet": "self.service_url = (\n    f\"wss://{self.location}-aiplatform.googleapis.com/ws/\"\n    \"google.cloud.aiplatform.v1.LlmBidiService/BidiGenerateContent\"\n)\nself.model = f\"projects/{self.project}/locations/{self.location}/publishers/google/models/{self.model_id}\"\nself.config = {\"response_modalities\": [\"AUDIO\"]}",
+      "note": "Builds the Vertex AI Live API endpoint and configures Gemini to stream audio responses."
+    },
+    {
+      "label": "ADK tool state",
+      "snippet": "async def get_weather(location: str, tool_context: ToolContext) -> Dict[str, str]:\n    if \"weather_queries\" not in tool_context.state:\n        tool_context.state[\"weather_queries\"] = []\n    tool_context.state[\"weather_queries\"].append({\"location\": location})\n    return {\"location\": location, \"conditions\": conditions}",
+      "note": "Demonstrates ADK tool calling with ToolContext state for per-session weather query history."
+    },
+    {
+      "label": "Wrap ADK agent for Agent Engine",
+      "snippet": "app = AdkApp(\n    agent=weather_agent,\n    session_service_builder=session_service_builder,\n    memory_service_builder=memory_service_builder\n)\nremote_live_adk_agent = client.agent_engines.create(agent=app, config={...})",
+      "note": "Shows that an ADK LlmAgent is deployed by wrapping it in AdkApp with session and memory service builders."
+    }
+  ],
+  "when_to_use": "Use this pattern when building managed, real-time conversational agents on Vertex AI that need bidirectional text or audio streaming and optional ADK tool orchestration.",
+  "gotchas": [
+    "Vertex AI API must be enabled for the Google Cloud project.",
+    "PROJECT_ID and BUCKET_NAME must be provided or available from environment variables.",
+    "LOCATION defaults to global and is used to build the Live API host and staging bucket location.",
+    "A Cloud Storage staging bucket is created with gsutil mb and may fail if it already exists or the user lacks permissions.",
+    "Agent Engine deployments require all runtime dependencies to be listed in requirements.",
+    "The notebook uses AgentServerMode.EXPERIMENTAL.",
+    "The Live API agent requires authentication with google.auth.default and refreshed credentials for WebSocket access.",
+    "The weather tools return mock data and the notebook notes production use should integrate a real weather API.",
+    "Cleanup is needed to avoid charges from deployed agents."
+  ],
+  "best_practices": [
+    "Keep __init__ lightweight and pickle-able for Agent Engine serialization.",
+    "Put heavy initialization in set_up because Agent Engine calls it when the serverless container starts.",
+    "Make each stream_query yield a complete serializable response object.",
+    "Use bidi_stream_query with asyncio.Queue for continuous two-way sessions.",
+    "Declare agent dependencies in the Agent Engine requirements config.",
+    "Use Cloud Storage as the staging bucket for Agent Engine deployment.",
+    "Use ToolContext state to persist tool-related session data in ADK.",
+    "Wrap ADK agents in AdkApp before deploying them to Agent Engine.",
+    "Delete deployed agents after the tutorial to avoid charges."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Multimodal Live API"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vertex AI SDK",
+    "Agent Development Kit",
+    "Agent Engine",
+    "Cloud Storage",
+    "Function Calling",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "",
+  "rel_path": "agents/agent_engine/tutorial_get_started_with_live_api_on_agent_engine.ipynb",
+  "title": "Getting Started with Live API on Agent Engine",
+  "area": "agents",
+  "area_label": "Agents & ADK",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/agents/agent_engine/tutorial_get_started_with_live_api_on_agent_engine.ipynb",
+  "slug": "agents-agent-engine-tutorial-get-started-with-live-api-on-agent-engine",
+  "source_sha1": "c296cff2128805743c77a0c0864f355ed1d719fd",
+  "signals": [
+    "adk",
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.adk",
+    "google.cloud.aiplatform",
+    "google.genai",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

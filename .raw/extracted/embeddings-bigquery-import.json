@@ -1,0 +1,82 @@
+{
+  "one_liner": "Imports BigQuery embedding rows into a Vertex AI Vector Search index using the import REST API.",
+  "summary": "This notebook teaches how to load vector embedding data from a BigQuery table into a Vector Search index. It creates sample BigQuery data with embeddings, restrict columns, numeric restricts, and metadata, then creates a tree-AH Matching Engine index. It calls the regional aiplatform import endpoint with a BigQuery source mapping and checks the returned long-running operation status.",
+  "models": [],
+  "apis": [
+    "Vertex AI",
+    "BigQuery",
+    "Vector Search"
+  ],
+  "sdks": [
+    "google.cloud.aiplatform",
+    "requests"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize project and region",
+      "snippet": "PROJECT_ID = \"your-project-id\"\nif not PROJECT_ID or PROJECT_ID == \"[your-project-id]\":\n    PROJECT_ID = str(os.environ.get(\"GOOGLE_CLOUD_PROJECT\"))\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\n\nfrom google.cloud import aiplatform\naiplatform.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the Google Cloud project and location before creating Vector Search resources."
+    },
+    {
+      "label": "Create sample BigQuery source",
+      "snippet": "CREATE SCHEMA import_example_dataset;\nCREATE TABLE import_example_dataset.test_table (\n  id INTEGER,\n  embedding ARRAY <FLOAT64>,\n  allow_column STRING,\n  deny_column STRING,\n  int_column INTEGER,\n  float_column FLOAT64,\n  metadata_column STRING\n);",
+      "note": "Shows the BigQuery schema expected by the import mapping: id, embedding, restricts, numeric restricts, and metadata."
+    },
+    {
+      "label": "Create tree-AH index",
+      "snippet": "my_index = aiplatform.MatchingEngineIndex.create_tree_ah_index(\n    display_name=\"import_test_index_name\",\n    dimensions=3,\n    approximate_neighbors_count=10,\n    index_update_method=\"BATCH_UPDATE\",\n)",
+      "note": "Creates a Vector Search index whose dimensions match the sample embedding length."
+    },
+    {
+      "label": "Import BigQuery rows",
+      "snippet": "url = f\"https://{LOCATION}-aiplatform.googleapis.com/v1beta1/{my_index.resource_name}:import\"\nrequest = {\n    \"is_complete_overwrite\": True,\n    \"config\": {\"big_query_source_config\": {\n        \"table_path\": f\"bq://{PROJECT_ID}.import_example_dataset.test_table\",\n        \"datapoint_field_mapping\": {\"id_column\": \"id\", \"embedding_column\": \"embedding\"}\n    }}\n}\nresponse = requests.post(url, headers=headers, json=request)",
+      "note": "Calls the import endpoint with a BigQuery table path and datapoint field mapping."
+    },
+    {
+      "label": "Check import LRO",
+      "snippet": "operation = response.json()[\"name\"]\nresponse = requests.get(\n    f\"https://{LOCATION}-aiplatform.googleapis.com/v1beta1/{operation}\",\n    headers=headers,\n)\nif \"done\" in response.json():\n    print(\"Import succeeded!\" if \"error\" not in response.json() else \"Import failed\")",
+      "note": "Tracks the long-running import operation returned by the REST request."
+    }
+  ],
+  "when_to_use": "Use this pattern when embeddings already live in BigQuery and need to be batch-imported into a Vertex AI Vector Search index.",
+  "gotchas": [
+    "Colab requires google.colab.auth.authenticate_user(); Agent Platform Workbench does not.",
+    "The Google Cloud project must exist and have the Agent Platform API and BigQuery API enabled.",
+    "The index dimensions must match the embedding array length; the sample uses dimensions=3.",
+    "The import request uses gcloud auth print-access-token for the REST Authorization header.",
+    "The import returns a long-running operation and must be polled for completion.",
+    "Embedding metadata import is commented out and noted as requiring allow-listing for the Vector Search metadata preview."
+  ],
+  "best_practices": [
+    "Initialize aiplatform with project and location before creating the index.",
+    "Use BATCH_UPDATE when creating the index for BigQuery import.",
+    "Map BigQuery columns explicitly to datapoint fields including id_column and embedding_column.",
+    "Include restricts and numeric_restricts mappings when filterable fields are present.",
+    "Check the REST response status code and print error text on failure.",
+    "Poll the long-running operation and inspect both done and error fields."
+  ],
+  "concepts": [
+    "Embeddings & Vector Search"
+  ],
+  "entities": [
+    "Vertex AI",
+    "BigQuery",
+    "Vector Search"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "embeddings/bigquery-import.ipynb",
+  "title": "Import from BigQuery into Vector Search",
+  "area": "embeddings",
+  "area_label": "Embeddings & Vector Search",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/embeddings/bigquery-import.ipynb",
+  "slug": "embeddings-bigquery-import",
+  "source_sha1": "60934559142117fc081e4189697954c854849513",
+  "signals": [
+    "agent",
+    "bigquery",
+    "embedding",
+    "gemini",
+    "rag"
+  ]
+}

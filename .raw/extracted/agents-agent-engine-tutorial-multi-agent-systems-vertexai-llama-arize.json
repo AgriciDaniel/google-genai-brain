@@ -1,0 +1,122 @@
+{
+  "one_liner": "Builds a traced Vertex AI multi-agent trading analyst with Gemini, Llama, ADK, A2A, and MCP tools.",
+  "summary": "It teaches how to create a trading analysis platform with a Bear risk analyst in Pydantic AI and a Bull opportunity analyst in Google ADK, coordinated through an ADK orchestrator using A2A. The workflow covers synthetic OHLCV market data generation, MCP tools for risk and opportunity analysis, local agent testing, and packaging agents for Vertex AI Agent Engine. It also configures Arize Phoenix and OpenInference tracing to monitor agent behavior, tool usage, and performance.",
+  "models": [
+    "gemini-2.5-flash",
+    "vertex_ai/meta/llama-3.3-70b-instruct-maas"
+  ],
+  "apis": [
+    "Vertex AI API",
+    "Vertex AI Agent Engine",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "vertexai",
+    "google-cloud-aiplatform[agent_engines,adk]",
+    "google-adk",
+    "google-genai",
+    "a2a-sdk",
+    "litellm",
+    "pydantic-ai",
+    "fastmcp",
+    "arize-phoenix",
+    "openinference-instrumentation-google-adk",
+    "openinference-instrumentation-pydantic-ai",
+    "opentelemetry",
+    "nest-asyncio",
+    "numpy"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Vertex AI notebook setup",
+      "snippet": "PROJECT_ID = \"[your-project-id]\"\nLOCATION = \"us-central1\"\nos.environ[\"GOOGLE_CLOUD_PROJECT\"] = PROJECT_ID\nos.environ[\"GOOGLE_CLOUD_LOCATION\"] = LOCATION\nos.environ[\"GOOGLE_GENAI_USE_VERTEXAI\"] = \"TRUE\"\nnest_asyncio.apply()\nclient = vertexai.Client(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the Vertex AI project, region, GenAI-on-Vertex mode, and async notebook support."
+    },
+    {
+      "label": "Phoenix tracing",
+      "snippet": "os.environ[\"PHOENIX_PROJECT_NAME\"] = \"trading-agent\"\ntracer_provider = register(\n    project_name=os.environ[\"PHOENIX_PROJECT_NAME\"],\n    auto_instrument=True,\n)",
+      "note": "Enables automatic observability for agent behavior, tool calls, and performance."
+    },
+    {
+      "label": "MCP tool definition",
+      "snippet": "bear_mcp = FastMCP(\"bear-agent-tools\")\n\n@bear_mcp.tool()\nasync def risk_scanner(symbol: str) -> str:\n    prices = market_generator.generate_price_series(symbol, days=30)\n    current_price = prices[-1][\"close\"]\n    closes = [p[\"close\"] for p in prices]\n    rsi = market_generator._calculate_rsi(closes)\n    return f\"RISK ANALYSIS FOR {symbol}\\nCurrent Price: ${current_price}\\nRSI: {rsi:.1f}\"",
+      "note": "Wraps specialized market-analysis logic as MCP tools callable by agents."
+    },
+    {
+      "label": "Pydantic AI Bear agent",
+      "snippet": "provider = GoogleProvider(vertexai=True)\nmodel = GoogleModel(\"gemini-2.5-flash\", provider=provider)\n\nbear_agent = Agent(\n    model=model,\n    system_prompt=bear_system_prompt,\n    tools=[risk_scanner, divergence_detector, exit_signal_monitor],\n    retries=2,\n    instrument=True,\n)",
+      "note": "Builds the risk-focused agent on Gemini through Vertex AI with tracing enabled."
+    },
+    {
+      "label": "ADK Bull agent with Llama",
+      "snippet": "llama_model = \"vertex_ai/meta/llama-3.3-70b-instruct-maas\"\nlitellm.vertex_project = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nlitellm.vertex_location = os.environ.get(\"GOOGLE_CLOUD_REGION\")\n\nbull_agent = LlmAgent(\n    name=\"bull_agent\",\n    model=LiteLlm(llama_model),\n    tools=[find_breakout_patterns, momentum_screener, entry_signal_detector],\n)",
+      "note": "Routes an ADK agent to a Llama model on Vertex AI through LiteLLM."
+    },
+    {
+      "label": "A2A agent card",
+      "snippet": "skills = [\n    AgentSkill(\n        id=\"risk_analysis\",\n        name=\"Risk Factor Scanner\",\n        description=\"Identifies potential downside catalysts and risk factors\",\n        tags=[\"Risk-Analysis\", \"Market-Analysis\"],\n    )\n]\n\nbear_agent_card = create_agent_card(\n    agent_name=\"Bear Risk Analyst (Pydantic AI + MCP)\",\n    skills=skills,\n)",
+      "note": "Advertises agent capabilities for A2A discovery and routing."
+    },
+    {
+      "label": "Deployed executor lazy init",
+      "snippet": "class BearAgentExecutor(AgentExecutor):\n    def __init__(self):\n        self.agent = None\n        self.register = None\n\n    def _init_agent(self):\n        if self.agent is None:\n            provider = GoogleProvider(vertexai=True)\n            model = GoogleModel(\"gemini-2.5-flash\", provider=provider)\n            mcp_server = MCPServerStdio(\"python\", args=[\"mcp_tools/bear_mcp_server.py\"], timeout=60)",
+      "note": "Initializes deployed agent resources only at runtime to avoid pickling issues."
+    }
+  ],
+  "when_to_use": "Use this pattern when building a Vertex AI Agent Engine multi-agent system with ADK, Pydantic AI, A2A coordination, MCP tools, and tracing.",
+  "gotchas": [
+    "Requires an Arize Phoenix Cloud account and updated PHOENIX_API_KEY, PHOENIX_BASE_URL, and PHOENIX_COLLECTOR_ENDPOINT values.",
+    "Requires a Google Cloud project with Vertex AI API enabled and permissions to deploy agents to Vertex AI Agent Engine.",
+    "Colab users must restart the runtime after installing packages.",
+    "Async code in Jupyter relies on nest_asyncio.apply().",
+    "The notebook uses synthetic random market data, not live financial data.",
+    "LiteLLM reads GOOGLE_CLOUD_REGION while setup defines GOOGLE_CLOUD_LOCATION, so region configuration must be consistent.",
+    "The deployed Bear agent starts MCP with python mcp_tools/bear_mcp_server.py, so package paths and dependencies must be available in deployment.",
+    "BearAgentExecutor.cancel raises UnsupportedOperationError, so cancellation is not supported."
+  ],
+  "best_practices": [
+    "Test the Bear and Bull agents locally before deployment.",
+    "Use separate role-specific prompts for risk-focused and opportunity-focused agents.",
+    "Expose agent capabilities through A2A Agent Cards with skills, tags, and examples.",
+    "Package MCP tools as importable modules with a separate stdio server entry point.",
+    "Use lazy initialization in deployed executors to avoid pickling issues.",
+    "Enable Phoenix/OpenInference tracing for agent behavior, tool usage, and performance monitoring.",
+    "Use ADK Runner with an in-memory session service to test local conversation flow."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Function Calling & Tools"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vertex AI SDK",
+    "Agent Development Kit",
+    "Agent Engine",
+    "Model Context Protocol",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "finance",
+  "rel_path": "agents/agent_engine/tutorial_multi_agent_systems_vertexai_llama_arize.ipynb",
+  "title": "Building Multi-Agent Systems with Vertex AI and Llama model",
+  "area": "agents",
+  "area_label": "Agents & ADK",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/agents/agent_engine/tutorial_multi_agent_systems_vertexai_llama_arize.ipynb",
+  "slug": "agents-agent-engine-tutorial-multi-agent-systems-vertexai-llama-arize",
+  "source_sha1": "387fb7a9594ac57e07612f380e4dd6c98a1fc2dc",
+  "signals": [
+    "adk",
+    "agent",
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "google.adk",
+    "google.genai",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

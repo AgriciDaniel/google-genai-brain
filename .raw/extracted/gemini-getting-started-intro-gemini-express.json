@@ -1,0 +1,104 @@
+{
+  "one_liner": "Introduces Gemini on Vertex AI Express Mode using the Google Gen AI SDK.",
+  "summary": "This notebook teaches how to call Gemini through Vertex AI in Express Mode with an API key. It demonstrates text generation, streaming, chat, async calls, model configuration, system instructions, safety settings, multimodal inputs, controlled JSON output, token counting, Google Search grounding, function calling, and code execution.",
+  "models": [
+    "gemini-3.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Gemini API"
+  ],
+  "sdks": [
+    "google-genai",
+    "pydantic"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create Express Mode client",
+      "snippet": "from google import genai\n\nclient = genai.Client(\n    enterprise=True,\n    api_key=API_KEY,\n)",
+      "note": "Authenticates to Vertex AI Express Mode using an API key."
+    },
+    {
+      "label": "Generate text",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"What's the largest planet in our solar system?\",\n)\n\nresponse.text",
+      "note": "Shows the basic request-response pattern for Gemini text generation."
+    },
+    {
+      "label": "Stream content",
+      "snippet": "for chunk in client.models.generate_content_stream(\n    model=MODEL_ID,\n    contents=\"Tell me a story...\",\n):\n    output_text += chunk.text",
+      "note": "Streams chunks as they are generated to reduce perceived latency."
+    },
+    {
+      "label": "Multi-turn chat",
+      "snippet": "chat = client.chats.create(model=MODEL_ID)\nresponse = chat.send_message(\"Write a function...\")\nresponse = chat.send_message(\"Write a unit test...\")",
+      "note": "Preserves conversation context across turns."
+    },
+    {
+      "label": "Configure generation",
+      "snippet": "config=GenerateContentConfig(\n    temperature=0.4,\n    top_p=0.95,\n    top_k=20,\n    max_output_tokens=100,\n    seed=5,\n)",
+      "note": "Controls sampling, length, reproducibility, and stopping behavior."
+    },
+    {
+      "label": "Send multimodal input",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=[\n        Part.from_bytes(data=image, mime_type=\"image/png\"),\n        \"Write a short blog post...\",\n    ],\n)",
+      "note": "Combines media parts and text prompts in one Gemini request."
+    },
+    {
+      "label": "Controlled JSON output",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"List cookie recipes.\",\n    config=GenerateContentConfig(\n        response_mime_type=\"application/json\",\n        response_schema=Recipe,\n    ),\n)",
+      "note": "Constrains model output to a declared schema and exposes parsed results."
+    },
+    {
+      "label": "Tool use",
+      "snippet": "google_search_tool = Tool(google_search=GoogleSearch())\nresponse = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"When is the next total solar eclipse...\",\n    config=GenerateContentConfig(tools=[google_search_tool]),\n)",
+      "note": "Adds Google Search as a grounding tool that Gemini can use at runtime."
+    }
+  ],
+  "when_to_use": "Use this pattern to quickly prototype Gemini features on Vertex AI with an API key before building a fuller application.",
+  "gotchas": [
+    "An API key is required for Vertex AI Express Mode, either inline or from GOOGLE_API_KEY.",
+    "compute_tokens is only supported in Vertex AI.",
+    "Public URLs are required when sending web pages by URI.",
+    "Lower media_resolution can reduce processing time and cost but may affect output quality.",
+    "Safety response text can be None when content is blocked, with finish_reason set to SAFETY."
+  ],
+  "best_practices": [
+    "Use streaming responses when reducing perceived latency matters.",
+    "Use system instructions to steer model behavior for a task.",
+    "Inspect finish_reason and safety_ratings when using safety settings.",
+    "Use response_schema and response_mime_type for structured JSON output.",
+    "Use count_tokens before sending a request to estimate input token usage.",
+    "Set temperature to 0 for deterministic tool and function calling examples."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Gemini Capabilities",
+    "Function Calling & Tools"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Grounding",
+    "Function Calling",
+    "Gemini"
+  ],
+  "difficulty": "intro",
+  "domain": "",
+  "rel_path": "gemini/getting-started/intro_gemini_express.ipynb",
+  "title": "Getting started with Gemini using Vertex AI in Express Mode",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/getting-started/intro_gemini_express.ipynb",
+  "slug": "gemini-getting-started-intro-gemini-express",
+  "source_sha1": "4d9156ca7aad98517bcd574e56f4a481977e9bc7",
+  "signals": [
+    "bigquery",
+    "function_call",
+    "gemini",
+    "google.genai",
+    "grounding",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

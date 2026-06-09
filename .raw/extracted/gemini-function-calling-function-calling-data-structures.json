@@ -1,0 +1,77 @@
+{
+  "one_liner": "Shows how to extract structured function-call arguments from Gemini using simple, array, and nested schemas.",
+  "summary": "This notebook teaches Gemini Function Calling with Google GenAI SDK on Vertex AI. It creates FunctionDeclaration schemas for single parameters, multiple parameters, arrays of objects, and nested objects, then calls client.models.generate_content with tools and temperature 0 to inspect response.function_calls. The examples cover travel destinations, geocoding multiple locations, and product listing extraction.",
+  "models": [
+    "gemini-3.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Gemini API"
+  ],
+  "sdks": [
+    "google-genai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Vertex GenAI client",
+      "snippet": "from google import genai\n\nclient = genai.Client(\n    vertexai=True,\n    project=PROJECT_ID,\n    location=\"global\",\n)",
+      "note": "Initializes the Google GenAI SDK for Vertex AI with project and location."
+    },
+    {
+      "label": "Function schema as tool",
+      "snippet": "get_destination = FunctionDeclaration(\n    name=\"get_destination\",\n    description=\"Get directions to a destination\",\n    parameters={\"type\": \"object\", \"properties\": {...}},\n)\n\ndestination_tool = Tool(function_declarations=[get_destination])",
+      "note": "Wraps a declared JSON-like parameter schema as a Gemini function-calling tool."
+    },
+    {
+      "label": "Generate function call",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=prompt,\n    config=GenerateContentConfig(\n        temperature=0,\n        tools=[destination_tool],\n    ),\n)\nresponse.function_calls",
+      "note": "Sends a prompt with tools enabled and reads the structured function-call output."
+    },
+    {
+      "label": "Array and nested parameters",
+      "snippet": "parameters={\n    \"type\": \"object\",\n    \"properties\": {\n        \"locations\": {\n            \"type\": \"array\",\n            \"items\": {\"type\": \"object\", \"properties\": {...}},\n        }\n    },\n}",
+      "note": "Shows how to request lists of structured objects and nested data from the model."
+    }
+  ],
+  "when_to_use": "Use this pattern when prompts need to be converted into structured arguments for downstream functions or APIs.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "PROJECT_ID must be set directly or through the GOOGLE_CLOUD_PROJECT environment variable.",
+    "The notebook uses LOCATION = \"global\".",
+    "Required fields in the array item schema drive the model to populate all required location parameters."
+  ],
+  "best_practices": [
+    "Use explicit FunctionDeclaration names, descriptions, parameter types, and property descriptions.",
+    "Set temperature=0 for deterministic structured extraction examples.",
+    "Wrap function declarations in Tool objects before passing them to GenerateContentConfig.",
+    "Use required fields when every object in an array must include specific parameters.",
+    "Inspect response.function_calls to retrieve the structured function name and arguments."
+  ],
+  "concepts": [
+    "Function Calling & Tools"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Function Calling",
+    "Gemini"
+  ],
+  "difficulty": "intro",
+  "domain": "",
+  "rel_path": "gemini/function-calling/function_calling_data_structures.ipynb",
+  "title": "Working with Data Structures and Schemas in Gemini Function Calling",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/function-calling/function_calling_data_structures.ipynb",
+  "slug": "gemini-function-calling-function-calling-data-structures",
+  "source_sha1": "464785ad79a3b3f78b62312d3f3186063da8cc80",
+  "signals": [
+    "bigquery",
+    "function_call",
+    "gemini",
+    "google.genai",
+    "tool",
+    "vertexai"
+  ]
+}

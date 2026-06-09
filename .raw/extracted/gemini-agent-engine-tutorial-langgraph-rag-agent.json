@@ -1,0 +1,118 @@
+{
+  "one_liner": "Builds and deploys a LangGraph multi-agent RAG app on Vertex AI Agent Engine with Cloud SQL vector stores.",
+  "summary": "This notebook teaches how to combine LangGraph, LangChain tools, Cloud SQL for PostgreSQL vector stores, and Vertex AI Agent Engine into a deployable RAG application. It loads Harry Potter movie and book documents from Cloud Storage, embeds them with text-embedding-005, routes questions to book or movie retrievers, summarizes results with gemini-2.0-flash, tests locally, deploys remotely, and cleans up resources.",
+  "models": [
+    "text-embedding-005",
+    "gemini-2.0-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Agent Engine",
+    "Cloud SQL for PostgreSQL",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "langchain",
+    "langchain-google-cloud-sql-pg",
+    "langchain-google-vertexai",
+    "langgraph",
+    "google-cloud-storage"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = \"[your-project-id]\"\nLOCATION = \"us-central1\"\nSTAGING_BUCKET = \"gs://[your-staging-bucket]\"\n\nvertexai.init(project=PROJECT_ID, location=LOCATION, staging_bucket=STAGING_BUCKET)",
+      "note": "Sets the project, region, and staging bucket required before creating Agent Engine resources."
+    },
+    {
+      "label": "Create vector store tables",
+      "snippet": "engine = await PostgresEngine.afrom_instance(\n    PROJECT_ID, REGION, INSTANCE, DATABASE, user=\"postgres\", password=PASSWORD\n)\nawait engine.ainit_vectorstore_table(\n    table_name=table_name,\n    vector_size=768,\n)",
+      "note": "Creates Cloud SQL PostgreSQL tables sized for text-embedding-005 embeddings."
+    },
+    {
+      "label": "Load documents from Cloud Storage",
+      "snippet": "storage_client = storage.Client()\nbucket = storage_client.bucket(bucket_name)\nblob = bucket.blob(f\"{gcs_dir}/{blob_name}\")\nwith blob.open(\"r\") as f:\n    json_docs = json.loads(f.read())\ndocs = [Document(**doc[\"kwargs\"]) for doc in json_docs]",
+      "note": "Fetches JSON document payloads from GCS and converts them into LangChain Document objects."
+    },
+    {
+      "label": "Add embeddings to Postgres",
+      "snippet": "vector_store = await PostgresVectorStore.create(\n    engine,\n    table_name=MOVIE_TABLE_NAME,\n    embedding_service=VertexAIEmbeddings(model_name=\"text-embedding-005\", project=PROJECT_ID),\n)\nids = [str(uuid.uuid4()) for i in range(len(docs))]\nawait vector_store.aadd_documents(docs, ids=ids)",
+      "note": "Embeds source documents and stores them in PostgreSQL-backed vector tables."
+    },
+    {
+      "label": "Define retriever tool",
+      "snippet": "@tool\ndef movie_similarity_search(query: str) -> str:\n    vector_store = PostgresVectorStore.create_sync(\n        engine,\n        table_name=MOVIE_TABLE_NAME,\n        embedding_service=VertexAIEmbeddings(model_name=\"text-embedding-005\", project=PROJECT_ID),\n    )\n    return str([doc for doc in vector_store.as_retriever().invoke(query)])",
+      "note": "Exposes semantic retrieval as a LangChain tool callable from the graph."
+    },
+    {
+      "label": "Route graph by question type",
+      "snippet": "def router(state: list[BaseMessage]) -> Literal[\"book_similarity_search\", \"movie_similarity_search\", \"__end__\"]:\n    if not state[0].content or len(state[1].tool_calls) == 0:\n        return \"__end__\"\n    if \"book\" in state[0].content:\n        return \"book_similarity_search\"\n    if \"movie\" in state[0].content:\n        return \"movie_similarity_search\"\n    return \"__end__\"",
+      "note": "Controls whether the graph retrieves from the book table, movie table, or stops."
+    },
+    {
+      "label": "Compile LangGraph app",
+      "snippet": "model = ChatVertexAI(model=\"gemini-2.0-flash\")\nbuilder = MessageGraph()\nbuilder.add_node(\"checker\", checker)\nbuilder.set_entry_point(\"checker\")\nbuilder.add_node(\"tools\", model.bind_tools([book_similarity_search, movie_similarity_search]))\nbuilder.add_conditional_edges(\"tools\", router)\nself.runnable = builder.compile()",
+      "note": "Builds a stateful multi-stage workflow around Gemini, tools, routing, retrieval, and summarization."
+    },
+    {
+      "label": "Deploy to Agent Engine",
+      "snippet": "remote_app = agent_engines.create(\n    MultiStageLangGraphApp(project=PROJECT_ID, location=LOCATION),\n    requirements=[\"google-cloud-aiplatform[agent_engines,langchain]==1.60.0\", \"langgraph==0.0.51\"],\n    display_name=\"Agent Engine with LangGraph RAG Agent\",\n)",
+      "note": "Packages the custom LangGraph application and required dependencies as a managed Agent Engine app."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need a deployable multi-agent RAG workflow that routes queries across multiple PostgreSQL vector stores on Vertex AI Agent Engine.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with billing enabled.",
+    "The notebook asks for Owner IAM role for completing the tutorial.",
+    "Vertex AI API must be enabled before initializing and deploying.",
+    "The notebook states only us-central1 is supported at the time.",
+    "Cloud SQL for PostgreSQL setup is assumed from a previous tutorial.",
+    "The runtime must be restarted after installing pinned package versions.",
+    "The PostgreSQL password is collected with input and reused by retriever tools.",
+    "The vector table uses vector_size=768 for text-embedding-005."
+  ],
+  "best_practices": [
+    "Pin deployment requirements to the same package versions used in the notebook.",
+    "Test the LangGraph app locally before deploying it to Agent Engine.",
+    "Use separate vector store tables for movie and book data.",
+    "Use Cloud Storage as the source for reusable JSON document datasets.",
+    "Clean up Agent Engine apps and Cloud SQL instances after the tutorial to avoid billing."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "RAG & Grounding"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Agent Engine",
+    "LangChain",
+    "LangGraph",
+    "Cloud Storage",
+    "Gemini",
+    "Function Calling"
+  ],
+  "difficulty": "advanced",
+  "domain": "media",
+  "rel_path": "gemini/agent-engine/tutorial_langgraph_rag_agent.ipynb",
+  "title": "Building a Multi-Agent RAG Application with LangGraph and Agent Engine",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/agent-engine/tutorial_langgraph_rag_agent.ipynb",
+  "slug": "gemini-agent-engine-tutorial-langgraph-rag-agent",
+  "source_sha1": "1b46afd77c70a0cac36e124e60a4c898bd87aad7",
+  "signals": [
+    "agent",
+    "bigquery",
+    "embedding",
+    "gemini",
+    "langchain",
+    "langgraph",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "one_liner": "Generates a Gemini play script and narrates it with distinct Text-to-Speech voices per character.",
+  "summary": "This notebook teaches how to create a structured multi-character play with Gemini and turn it into an audio performance. It generates or loads a play, lists Chirp3 Text-to-Speech voices, maps each character to a voice, synthesizes each line as MP3, and combines the clips into one final audio file.",
+  "models": [
+    "gemini-3.5-flash",
+    "en-GB-Chirp3-HD-Zubenelgenubi",
+    "en-GB-Chirp3-HD-Umbriel"
+  ],
+  "apis": [
+    "Gemini API in Vertex AI",
+    "Text-to-Speech",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai",
+    "google-cloud-texttospeech",
+    "pydub",
+    "pandas",
+    "tqdm",
+    "pydantic"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create Gemini client",
+      "snippet": "from google import genai\n\nPROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"global\")\nclient = genai.Client(enterprise=True, project=PROJECT_ID, location=LOCATION)",
+      "note": "Initializes the Gemini API on Agent Platform with project and location settings."
+    },
+    {
+      "label": "Structured story schema",
+      "snippet": "class DialogueLine(BaseModel):\n    speaker: str\n    line: str\n\nclass Scene(BaseModel):\n    setting: str\n    dialogue: list[DialogueLine]\n\nclass Story(BaseModel):\n    title: str\n    characters: list[Character]\n    scenes: list[Scene]",
+      "note": "Defines the JSON structure Gemini must return for downstream voice assignment and audio synthesis."
+    },
+    {
+      "label": "Generate parsed story",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=PROMPT,\n    config=GenerateContentConfig(\n        system_instruction=SYSTEM_INSTRUCTION,\n        response_mime_type=\"application/json\",\n        response_schema=Story,\n    ),\n)\nstory = response.parsed",
+      "note": "Uses Gemini with a response schema so the generated play can be consumed as typed data."
+    },
+    {
+      "label": "Configure regional TTS client",
+      "snippet": "api_endpoint = \"texttospeech.googleapis.com\"\nif TTS_LOCATION != \"global\":\n    api_endpoint = f\"{TTS_LOCATION}-{api_endpoint}\"\n\ntts_client = texttospeech.TextToSpeechClient(\n    client_options=ClientOptions(api_endpoint=api_endpoint)\n)",
+      "note": "Builds a Text-to-Speech client that can target global or regional endpoints."
+    },
+    {
+      "label": "Synthesize one line per voice",
+      "snippet": "response = tts_client.synthesize_speech(\n    input=texttospeech.SynthesisInput(text=text),\n    voice=texttospeech.VoiceSelectionParams(language_code=language_code, name=voice_name),\n    audio_config=texttospeech.AudioConfig(audio_encoding=texttospeech.AudioEncoding.MP3),\n)\nwith open(output_file, \"wb\") as f:\n    f.write(response.audio_content)",
+      "note": "Handles the notebook's constraint that each Text-to-Speech call uses one voice."
+    }
+  ],
+  "when_to_use": "Use this pattern when converting a generated multi-speaker script into narrated audio with separate voices per character.",
+  "gotchas": [
+    "Requires Google Cloud authentication and setting the active gcloud project.",
+    "Uses billable Gemini API in Vertex AI, Text-to-Speech, and Cloud Storage components.",
+    "Text-to-Speech available regions must be checked before setting TTS_LOCATION.",
+    "Text-to-Speech can only create audio with one voice per API call, so each line is synthesized separately.",
+    "Mac users need FFmpeg installed for pydub MP3 handling.",
+    "Voice assignment can fail if there are more characters than available voices."
+  ],
+  "best_practices": [
+    "Use response_schema with Gemini to produce structured output for downstream processing.",
+    "Use a narrator voice for scene settings and title narration.",
+    "Filter available voices before assigning them to characters.",
+    "Use one Text-to-Speech call per dialogue line when different voices are required.",
+    "Combine generated clips with short silence between lines and remove intermediate MP3 files."
+  ],
+  "concepts": [
+    "Audio & Speech",
+    "Gemini Capabilities",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Cloud Storage",
+    "Chirp",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "media",
+  "rel_path": "audio/speech/use-cases/storytelling/storytelling.ipynb",
+  "title": "Narrate a Multi-character Story with Gemini and Text-to-Speech",
+  "area": "audio",
+  "area_label": "Audio",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/audio/speech/use-cases/storytelling/storytelling.ipynb",
+  "slug": "audio-speech-use-cases-storytelling-storytelling",
+  "source_sha1": "1cf2c79cbdddd6c65814d51bedc3cc7052c5fff2",
+  "signals": [
+    "agent",
+    "bigquery",
+    "chirp",
+    "gemini",
+    "google.genai",
+    "rag"
+  ]
+}

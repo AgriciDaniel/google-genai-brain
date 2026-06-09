@@ -1,0 +1,79 @@
+{
+  "one_liner": "Generates Lyria 3 music tracks, clips, lyrics, and streams with the Google Gen AI SDK.",
+  "summary": "This notebook teaches how to call Lyria 3 from Agent Platform using the Google Gen AI SDK for Python. It demonstrates project setup, text-to-music generation, image-conditioned clips, custom lyrics, Interactions API calls, and streaming text/audio responses.",
+  "models": [
+    "lyria-3-clip-preview",
+    "lyria-3-pro-preview"
+  ],
+  "apis": [
+    "Agent Platform API",
+    "aiplatform.googleapis.com"
+  ],
+  "sdks": [
+    "google-genai",
+    "IPython.display"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create GenAI client",
+      "snippet": "client = genai.Client(\n    enterprise=True,\n    project=PROJECT_ID,\n    location=LOCATION,\n)",
+      "note": "Initializes the SDK client for Agent Platform with project and region settings."
+    },
+    {
+      "label": "Generate text-to-music",
+      "snippet": "response = client.models.generate_content(\n    model=music_model,\n    contents=prompt,\n    config=types.GenerateContentConfig(\n        response_modalities=[\"AUDIO\", \"TEXT\"]\n    ),\n)",
+      "note": "Requests both generated audio and text such as lyrics or song structure."
+    },
+    {
+      "label": "Use image prompt",
+      "snippet": "contents=[\n    types.Part.from_bytes(data=image, mime_type=\"image/png\"),\n    \"Generate an instrumental clip based on this input image...\",\n]",
+      "note": "Shows multimodal music clip generation from image bytes plus text guidance."
+    },
+    {
+      "label": "Stream interactions",
+      "snippet": "stream = client.interactions.create(\n    model=music_model,\n    input=\"Generate a song about spending a day in Seoul in Korean.\",\n    stream=True,\n)",
+      "note": "Uses the Interactions API to process incremental text and audio deltas."
+    }
+  ],
+  "when_to_use": "Use this pattern when building applications that generate Lyria 3 music from text, images, lyrics, or streamed interactions.",
+  "gotchas": [
+    "Requires an existing Google Cloud project.",
+    "Requires enabling the Agent Platform API.",
+    "Colab requires authenticate_user().",
+    "LOCATION defaults to global from GOOGLE_CLOUD_REGION.",
+    "Image prompt requests can include up to 10 images.",
+    "Streaming audio data is base64 decoded before playback.",
+    "Supported music languages listed are English, German, Spanish, French, Hindi, Japanese, Korean, and Portuguese."
+  ],
+  "best_practices": [
+    "Set response_modalities to include both AUDIO and TEXT when both outputs are needed.",
+    "Provide genre, vocal style, and instruments in prompts for text-to-music generation.",
+    "Use types.Part.from_bytes with the correct image MIME type for image-conditioned generation.",
+    "Read PROJECT_ID and LOCATION from environment variables when notebook parameters are unset.",
+    "Clean model text output before displaying Markdown and audio."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Audio & Speech",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Google GenAI SDK",
+    "Lyria"
+  ],
+  "difficulty": "intro",
+  "domain": "media",
+  "rel_path": "audio/music/getting-started/lyria3_music_generation.ipynb",
+  "title": "Lyria 3 Music Generation",
+  "area": "audio",
+  "area_label": "Audio",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/audio/music/getting-started/lyria3_music_generation.ipynb",
+  "slug": "audio-music-getting-started-lyria3-music-generation",
+  "source_sha1": "4c7a3ba24c15a2e48a349d5c8859f405b7e47ad5",
+  "signals": [
+    "agent",
+    "bigquery",
+    "google.genai",
+    "rag"
+  ]
+}

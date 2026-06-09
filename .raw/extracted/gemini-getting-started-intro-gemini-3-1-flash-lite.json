@@ -1,0 +1,105 @@
+{
+  "one_liner": "Quickstart for Gemini 3.1 Flash-Lite with Google Gen AI SDK on Google Cloud.",
+  "summary": "This notebook teaches how to initialize the Google Gen AI SDK with an enterprise Google Cloud client and call Gemini 3.1 Flash-Lite. It demonstrates generation, streaming, chat, safety settings, multimodal inputs, structured output, tools, function calling, grounding metadata, URL context, and token counting. It also highlights Gemini 3 API features such as thinking levels, media resolution, thought signatures, multimodal function responses, and inline citations.",
+  "models": [
+    "gemini-3.1-flash-lite"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Agent Platform API",
+    "Google Cloud Storage",
+    "Google Search"
+  ],
+  "sdks": [
+    "google-genai",
+    "pydantic",
+    "IPython"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Enterprise client",
+      "snippet": "PROJECT_ID = str(os.environ.get(\"GOOGLE_CLOUD_PROJECT\"))\nLOCATION = \"global\"\nclient = genai.Client(\n    enterprise=True,\n    project=PROJECT_ID,\n    location=LOCATION,\n)",
+      "note": "Creates the Google Gen AI SDK client for Google Cloud project-based access."
+    },
+    {
+      "label": "Thinking level",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"How does AI work?\",\n    config=types.GenerateContentConfig(\n        thinking_config=types.ThinkingConfig(\n            thinking_level=types.ThinkingLevel.MINIMAL\n        )\n    ),\n)",
+      "note": "Controls reasoning effort to trade response quality against latency and cost."
+    },
+    {
+      "label": "Media resolution per part",
+      "snippet": "types.Part(\n    file_data=types.FileData(\n        file_uri=\"gs://cloud-samples-data/generative-ai/image/a-man-and-a-dog.png\",\n        mime_type=\"image/jpeg\",\n    ),\n    media_resolution=types.PartMediaResolution(\n        level=types.PartMediaResolutionLevel.MEDIA_RESOLUTION_ULTRA_HIGH\n    ),\n)",
+      "note": "Sets multimodal processing resolution for an individual image or video input."
+    },
+    {
+      "label": "Manual function calling history",
+      "snippet": "history = [\n    types.Content(role=\"user\", parts=[types.Part(text=prompt)]),\n    response.candidates[0].content,\n    types.Content(\n        role=\"user\",\n        parts=[types.Part.from_function_response(\n            name=function_call.name,\n            response=function_response_data,\n        )],\n    ),\n]",
+      "note": "Preserves the model response content so thought signatures remain attached."
+    },
+    {
+      "label": "Search grounding",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"Where will the next FIFA World Cup be held?\",\n    config=types.GenerateContentConfig(\n        tools=[types.Tool(google_search=types.GoogleSearch())],\n    ),\n)\nprint(response.candidates[0].grounding_metadata.grounding_chunks)",
+      "note": "Uses Google Search as a tool and reads grounding metadata for citations."
+    },
+    {
+      "label": "Structured output",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"Give me information for the United States.\",\n    config=types.GenerateContentConfig(\n        response_mime_type=\"application/json\",\n        response_schema=CountryInfo,\n    ),\n)\nprint(response.parsed)",
+      "note": "Requests JSON output validated against a Pydantic schema."
+    }
+  ],
+  "when_to_use": "Use this pattern to prototype Gemini 3.1 Flash-Lite features on Google Cloud with the Google Gen AI SDK.",
+  "gotchas": [
+    "The notebook requires installing or upgrading google-genai and says to ignore pip dependency errors.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "A Google Cloud project is used for authentication, and the Agent Platform API must be enabled.",
+    "LOCATION is set to global.",
+    "If thinking_level is not specified, the model defaults to HIGH.",
+    "thinking_level and legacy thinking_budget cannot be used in the same request or a 400 error is returned.",
+    "Media resolution affects token usage and latency; long videos or documents may require lower resolution.",
+    "ULTRA_HIGH media resolution is only supported for individual parts.",
+    "Raw API or JSON history handling must return thought_signature in the exact part received, or a 400 error can occur.",
+    "For Gemini 3, the notebook recommends keeping temperature at the default value of 1.0."
+  ],
+  "best_practices": [
+    "Use thinking_level MINIMAL for low-complexity, lower-latency responses.",
+    "Use higher thinking levels for tasks requiring deeper reasoning.",
+    "Use Google Gen AI SDK chat history or append the full model response so thought signatures are handled automatically.",
+    "Append response.candidates[0].content when doing manual function calling across turns.",
+    "Set media_resolution based on detail needs and input length.",
+    "Use response_schema with response_mime_type application/json for structured output.",
+    "Inspect grounding_metadata when using search or URL context tools.",
+    "Check finish_reason and safety_ratings when safety filters may block a response."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Gemini Capabilities",
+    "Function Calling & Tools"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Cloud Storage",
+    "Grounding",
+    "Function Calling",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/getting-started/intro_gemini_3_1_flash_lite.ipynb",
+  "title": "Intro to Gemini 3.1 Flash-Lite",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/getting-started/intro_gemini_3_1_flash_lite.ipynb",
+  "slug": "gemini-getting-started-intro-gemini-3-1-flash-lite",
+  "source_sha1": "9b368fe4cfaae9aac4ab17405eb7a21d4089160e",
+  "signals": [
+    "agent",
+    "bigquery",
+    "function_call",
+    "gemini",
+    "google.genai",
+    "grounding",
+    "rag",
+    "tool"
+  ]
+}
