@@ -1,0 +1,7 @@
+# The repo clone is large and re-cloneable; extracted JSON is regenerable.
+.raw/generative-ai/
+.raw/extracted/
+.raw/jobs/
+*.pyc
+__pycache__/
+.DS_Store
