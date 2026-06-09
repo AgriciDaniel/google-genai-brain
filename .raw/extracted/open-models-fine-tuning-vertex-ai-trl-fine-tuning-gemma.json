@@ -1,0 +1,87 @@
+{
+  "one_liner": "Fine-tunes google/gemma-2b with TRL SFT and LoRA in a Vertex AI custom container job.",
+  "summary": "This notebook teaches how to run supervised fine-tuning for Gemma using Hugging Face TRL, PEFT LoRA, and a PyTorch training DLC on Vertex AI. The workflow authenticates Google Cloud and Hugging Face, configures project, region, and a GCS bucket, initializes the Vertex AI SDK, creates a CustomContainerTrainingJob, and submits a single-GPU L4 training job that writes artifacts to Cloud Storage.",
+  "models": [
+    "google/gemma-2b"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage",
+    "Artifact Registry"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "huggingface_hub",
+    "trl",
+    "transformers",
+    "peft",
+    "bitsandbytes"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "aiplatform.init(\n    project=os.getenv(\"PROJECT_ID\"),\n    location=os.getenv(\"LOCATION\"),\n    staging_bucket=os.getenv(\"BUCKET_URI\"),\n)",
+      "note": "Binds the custom training job to a Google Cloud project, region, and staging bucket."
+    },
+    {
+      "label": "Create TRL container job",
+      "snippet": "job = aiplatform.CustomContainerTrainingJob(\n    display_name=\"gemma-2b-sft-lora\",\n    container_uri=\"us-docker.pkg.dev/deeplearning-platform-release/gcr.io/huggingface-pytorch-training-cu121.2-3.transformers.4-42.ubuntu2204.py310\",\n    command=[\"trl\", \"sft\"],\n)",
+      "note": "Runs the Hugging Face PyTorch training DLC with the TRL SFT CLI as the container command."
+    },
+    {
+      "label": "Configure SFT LoRA arguments",
+      "snippet": "args = [\n    \"--model_name_or_path=google/gemma-2b\",\n    \"--dataset_name=timdettmers/openassistant-guanaco\",\n    \"--use_peft\",\n    \"--lora_r=16\",\n    \"--lora_alpha=32\",\n    \"--optim=adamw_bnb_8bit\",\n]",
+      "note": "Defines the base model, dataset, LoRA adapter settings, and 8-bit optimizer for memory-efficient fine-tuning."
+    },
+    {
+      "label": "Submit GPU training job",
+      "snippet": "job.submit(\n    args=args,\n    replica_count=1,\n    machine_type=\"g2-standard-12\",\n    accelerator_type=\"NVIDIA_L4\",\n    accelerator_count=1,\n    environment_variables={\"HF_TOKEN\": get_token()},\n)",
+      "note": "Schedules asynchronous Vertex AI training on one NVIDIA L4 GPU with Hugging Face Hub credentials."
+    }
+  ],
+  "when_to_use": "Use this pattern to fine-tune a gated Hugging Face Gemma model with TRL SFT and LoRA on managed Vertex AI GPU infrastructure.",
+  "gotchas": [
+    "google/gemma-2b is gated and requires accepting Google's usage license on Hugging Face Hub.",
+    "A Hugging Face user access token is required and passed as HF_TOKEN to the training container.",
+    "BUCKET_URI must be a valid gs:// bucket because fine-tuned artifacts are written to Cloud Storage.",
+    "Required IAM roles include Artifact Registry Reader, Vertex AI User, and Storage Object Creator.",
+    "Required APIs include Vertex AI API, Cloud Storage API, and Artifact Registry API.",
+    "GCS FUSE uses /gcs/<BUCKET_NAME> inside the container, not gs:// paths.",
+    "The notebook targets us-central1 by default unless GOOGLE_CLOUD_REGION is set.",
+    "The example assumes one g2-standard-12 machine with one NVIDIA_L4 GPU and a 3 hour training timeout."
+  ],
+  "best_practices": [
+    "Use a Hugging Face PyTorch training DLC instead of manually building the training environment.",
+    "Use LoRA and an 8-bit optimizer to reduce VRAM requirements for fine-tuning.",
+    "Set output_dir under the /gcs mounted bucket path so trainer outputs are uploaded to Cloud Storage.",
+    "Pass logging environment variables so container logs stream cleanly to Google Cloud Logs Explorer.",
+    "Use a read-only or fine-grained Hugging Face token for gated model access.",
+    "Use a fixed seed value for reproducible training configuration."
+  ],
+  "concepts": [
+    "Tuning & Customization",
+    "Open & Partner Models",
+    "MLOps & Deployment"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Cloud Storage",
+    "Model Garden"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "open-models/fine-tuning/vertex_ai_trl_fine_tuning_gemma.ipynb",
+  "title": "Hugging Face DLCs: Fine-tuning Gemma with Transformer Reinforcement Learning (TRL) on Vertex AI",
+  "area": "open-models",
+  "area_label": "Open Models",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/open-models/fine-tuning/vertex_ai_trl_fine_tuning_gemma.ipynb",
+  "slug": "open-models-fine-tuning-vertex-ai-trl-fine-tuning-gemma",
+  "source_sha1": "6110da75c5b59f94e686c21528bd0c41c84db575",
+  "signals": [
+    "bigquery",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

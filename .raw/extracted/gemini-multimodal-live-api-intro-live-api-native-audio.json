@@ -1,0 +1,85 @@
+{
+  "one_liner": "Connects to Gemini Live API native audio with proactive chime-in and affective dialog examples.",
+  "summary": "This notebook teaches how to use the Google Gen AI SDK for Python to connect to the Gemini Live API through Vertex AI. It builds reusable helpers to configure native audio sessions, send text turns, receive streamed audio and transcriptions, and play 24 kHz audio responses. It demonstrates Proactive Audio with an Italian cooking system instruction and Affective Dialog with a senior technical advisor persona.",
+  "models": [
+    "gemini-live-2.5-flash-native-audio"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Gemini Live API"
+  ],
+  "sdks": [
+    "google-genai",
+    "numpy",
+    "IPython"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create GenAI client",
+      "snippet": "from google import genai\n\nPROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = \"us-central1\"\nclient = genai.Client(\n    enterprise=True,\n    project=PROJECT_ID,\n    location=LOCATION,\n)",
+      "note": "Creates the Vertex AI-backed Google Gen AI SDK client used by Live API sessions."
+    },
+    {
+      "label": "Configure native audio session",
+      "snippet": "config = LiveConnectConfig(\n    response_modalities=[\"AUDIO\"],\n    system_instruction=system_instruction,\n    input_audio_transcription=AudioTranscriptionConfig(),\n    output_audio_transcription=AudioTranscriptionConfig(),\n    proactivity=ProactivityConfig(proactive_audio=True),\n    enable_affective_dialog=enable_affective_dialog,\n)",
+      "note": "Centralizes audio response mode, transcription, proactive audio, and affective dialog options."
+    },
+    {
+      "label": "Send a user turn",
+      "snippet": "await session.send_client_content(\n    turns=Content(\n        role=\"user\",\n        parts=[Part(text=text_input)],\n    )\n)",
+      "note": "Shows the notebook's text-to-live-session turn format using Content and Part."
+    },
+    {
+      "label": "Receive streamed audio",
+      "snippet": "async for message in session.receive():\n    if message.server_content.output_transcription:\n        output_transcriptions.append(\n            message.server_content.output_transcription.text\n        )\n    if message.server_content.model_turn:\n        for part in message.server_content.model_turn.parts:\n            if part.inline_data:\n                audio_data.append(np.frombuffer(part.inline_data.data, dtype=np.int16))",
+      "note": "Processes streaming server messages into transcriptions and audio chunks."
+    },
+    {
+      "label": "Manage Live API session",
+      "snippet": "async with client.aio.live.connect(\n    model=model_id,\n    config=config,\n) as session:\n    all_results = []\n    for turn in turns:\n        result = await send_and_receive_turn(session, turn)\n        all_results.append(result)",
+      "note": "Uses an async context manager to open, use, and close the Live API session."
+    }
+  ],
+  "when_to_use": "Use this pattern when building Gemini Live API audio dialogs that stream model speech and need proactive chime-in or affective dialog behavior.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "In Colab, authenticate with google.colab.auth.authenticate_user().",
+    "PROJECT_ID must be provided or available as GOOGLE_CLOUD_PROJECT.",
+    "The notebook uses LOCATION = \"us-central1\" for the client.",
+    "Proactive Audio requires ProactivityConfig(proactive_audio=True).",
+    "Audio chunks are assumed to be np.int16 and played at the required 24000 Hz rate.",
+    "With proactive audio and system instructions, some turns may intentionally return no audio."
+  ],
+  "best_practices": [
+    "Use a reusable configuration helper for transcription, proactivity, affective dialog, and system instructions.",
+    "Use an async context manager for the Live API session lifecycle.",
+    "Send conversation turns sequentially to maintain session context.",
+    "Collect input and output transcriptions alongside streamed audio when transcription is enabled.",
+    "Use system instructions to constrain proactive chime-in behavior and set response persona."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Audio & Speech",
+    "Multimodal Live API"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Gemini"
+  ],
+  "difficulty": "intro",
+  "domain": "",
+  "rel_path": "gemini/multimodal-live-api/intro_live_api_native_audio.ipynb",
+  "title": "Getting Started with the Live API Native Audio",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/multimodal-live-api/intro_live_api_native_audio.ipynb",
+  "slug": "gemini-multimodal-live-api-intro-live-api-native-audio",
+  "source_sha1": "5ea5265331d508619f812eb76d0324208d7738d2",
+  "signals": [
+    "bigquery",
+    "gemini",
+    "google.genai",
+    "vertexai"
+  ]
+}

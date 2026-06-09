@@ -1,0 +1,98 @@
+{
+  "one_liner": "Builds a Gradio riddle game using Gemini and a Hugging Face FLUX model deployed on Vertex AI.",
+  "summary": "This notebook shows how to register and deploy the Hugging Face FLUX.1-dev text-to-image model on Vertex AI using a Deep Learning container. It then uses Gemini to solve a riddle, generate an image prompt for the answer, call the deployed FLUX endpoint, and display the result in a Gradio app. The workflow also covers authentication, IAM/API requirements, endpoint cleanup, and model cleanup.",
+  "models": [
+    "black-forest-labs/FLUX.1-dev",
+    "gemini-2.0-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Model Registry",
+    "Vertex AI Prediction",
+    "Artifact Registry"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "huggingface_hub",
+    "gradio",
+    "vertexai",
+    "Pillow"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\naiplatform.init(project=PROJECT_ID, location=LOCATION)\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the project and region used by both Vertex AI model deployment and Gemini calls."
+    },
+    {
+      "label": "Register Hugging Face model",
+      "snippet": "flux_model = aiplatform.Model.upload(\n    display_name=\"flux--generate\",\n    serving_container_image_uri=\"us-docker.pkg.dev/deeplearning-platform-release/gcr.io/huggingface-text-generation-inference-cu121.2-2.ubuntu2204.py310\",\n    serving_container_environment_variables={\n        \"HF_MODEL_ID\": \"black-forest-labs/FLUX.1-dev\",\n        \"HF_TASK\": \"text-to-image\",\n        \"HF_TOKEN\": get_token(),\n    },\n)\nflux_model.wait()",
+      "note": "Uses a Hugging Face Deep Learning container and environment variables to register FLUX in Vertex AI Model Registry."
+    },
+    {
+      "label": "Deploy to endpoint",
+      "snippet": "endpoint = aiplatform.Endpoint.create(display_name=\"flux--generate-endpoint\")\ndeployed_flux_model = flux_model.deploy(\n    endpoint=endpoint,\n    machine_type=\"g2-standard-48\",\n    accelerator_type=\"NVIDIA_L4\",\n    accelerator_count=4,\n    sync=False,\n)",
+      "note": "Creates a Vertex AI endpoint backed by GPU resources for managed FLUX inference."
+    },
+    {
+      "label": "Predict and decode image",
+      "snippet": "response = ENDPOINT.predict(\n    instances=[image_gen_prompt],\n    parameters={\"width\": 512, \"height\": 512, \"num_inference_steps\": 8, \"guidance_scale\": 3.5},\n)\nimage = Image.open(io.BytesIO(base64.b64decode(response.predictions[0])))",
+      "note": "Calls the deployed endpoint and converts the base64 prediction payload into a PIL image."
+    },
+    {
+      "label": "Gemini riddle flow",
+      "snippet": "def guess_game(riddle: str) -> tuple[Image.Image, str, str]:\n    answer = generate_subject(riddle)\n    prompt = generate_prompt(answer)\n    image = generate_image(prompt)\n    return image, answer, prompt",
+      "note": "Chains Gemini subject extraction, Gemini prompt generation, and FLUX image generation into one app workflow."
+    },
+    {
+      "label": "Gradio event wiring",
+      "snippet": "submit_btn.click(\n    guess_game,\n    inputs=[prompt_input],\n    outputs=[image_output, answer_output, image_prompt],\n)\napp.launch()",
+      "note": "Exposes the riddle-to-image pipeline through an interactive Gradio interface."
+    }
+  ],
+  "when_to_use": "Use this pattern when building a small app that combines Gemini text reasoning with an open text-to-image model deployed on Vertex AI.",
+  "gotchas": [
+    "Colab may require a runtime restart after installing google-cloud-aiplatform, huggingface_hub, and gradio.",
+    "Local JupyterLab may require gcloud auth login, while Colab uses google.colab.auth.authenticate_user.",
+    "Hugging Face authentication is required with interpreter_login so get_token can supply HF_TOKEN.",
+    "The Google Cloud project must have Vertex AI API and Artifact Registry API enabled.",
+    "The runtime identity needs Artifact Registry Reader and Vertex AI User roles.",
+    "The deployment requests g2-standard-48 with four NVIDIA_L4 accelerators, which may require regional quota and availability.",
+    "Gemini safety thresholds are explicitly set to OFF in the app code.",
+    "The notebook includes cleanup for the Gradio app, deployed model, and uploaded model to avoid leaving resources running."
+  ],
+  "best_practices": [
+    "Initialize aiplatform and vertexai with explicit project and location values.",
+    "Retrieve the Hugging Face token with get_token instead of hardcoding it in the notebook.",
+    "Register the Hugging Face model in Vertex AI Model Registry before deploying it to an endpoint.",
+    "Use separate helper functions for Gemini content generation, subject extraction, prompt generation, and image generation.",
+    "Use temperature 0 and candidate_count 1 for Gemini riddle solving and prompt generation.",
+    "Decode the endpoint response from base64 before displaying it as an image.",
+    "Close the Gradio app and delete the deployed model and uploaded model during cleanup."
+  ],
+  "concepts": [
+    "Open & Partner Models",
+    "Image & Video Generation",
+    "Prompt Engineering"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "open-models/use-cases/guess_app.ipynb",
+  "title": "Guess who or what app using Hugging Face Deep Learning container model on Vertex AI",
+  "area": "open-models",
+  "area_label": "Open Models",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/open-models/use-cases/guess_app.ipynb",
+  "slug": "open-models-use-cases-guess-app",
+  "source_sha1": "78bce3115683e8dca9a64cbb477d216c2f666569",
+  "signals": [
+    "bigquery",
+    "gemini",
+    "google.cloud.aiplatform",
+    "vertexai"
+  ]
+}

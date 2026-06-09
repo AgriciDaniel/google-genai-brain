@@ -1,0 +1,113 @@
+{
+  "one_liner": "Deploys Gemma 2 on Cloud Run GPU with Ollama and builds a LangChain RAG Q&A chain.",
+  "summary": "This notebook teaches how to package Ollama with the Gemma 2 9B model, build the container with Cloud Build, and deploy it to Cloud Run with an NVIDIA L4 GPU. It then invokes the deployed Ollama API with curl, requests, and LangChain ChatOllama. The end-to-end workflow builds a RAG Q&A chain over Cloud Run documentation using Vertex AI embeddings, a SKLearn vector store, query rewriting, retrieval, and answer generation.",
+  "models": [
+    "gemma2:9b",
+    "text-embedding-005"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Run",
+    "Cloud Build",
+    "Artifact Registry",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "langchain-community",
+    "langchainhub",
+    "langchain_google_vertexai",
+    "langchain",
+    "google.auth",
+    "requests"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets project and region context before using Vertex AI embeddings."
+    },
+    {
+      "label": "Build Ollama Image",
+      "snippet": "MODEL_NAME = \"gemma2:9b\"\nENV OLLAMA_HOST 0.0.0.0:8080\nENV OLLAMA_MODELS /models\nENV OLLAMA_KEEP_ALIVE -1\nRUN ollama serve & sleep 5 && ollama pull $MODEL",
+      "note": "Stores the Gemma 2 model in the container image and keeps weights loaded for Cloud Run GPU inference."
+    },
+    {
+      "label": "Deploy GPU Cloud Run Service",
+      "snippet": "gcloud beta run deploy $SERVICE_NAME \\\n  --image $CONTAINER_URI \\\n  --concurrency 4 \\\n  --cpu 8 --gpu 1 \\\n  --gpu-type nvidia-l4 \\\n  --memory 32Gi \\\n  --no-allow-unauthenticated",
+      "note": "Deploys a private Cloud Run service sized for GPU-backed Ollama inference."
+    },
+    {
+      "label": "Use ChatOllama Against Cloud Run",
+      "snippet": "llm = ChatOllama(\n    model=MODEL_NAME,\n    base_url=SERVICE_URL,\n    num_predict=300,\n    headers={\"Authorization\": f\"Bearer {ID_TOKEN}\"},\n)",
+      "note": "Lets LangChain call the Cloud Run-hosted Ollama endpoint with an identity token."
+    },
+    {
+      "label": "Create Retriever",
+      "snippet": "embeddings = VertexAIEmbeddings(\n    project=PROJECT_ID,\n    model_name=\"text-embedding-005\",\n    credentials=credentials,\n)\ndocs = WebBaseLoader(url).load()\ndocuments = CharacterTextSplitter(chunk_size=800, chunk_overlap=100).split_documents(docs)\nretriever = SKLearnVectorStore.from_documents(documents, embeddings).as_retriever()",
+      "note": "Loads Cloud Run documentation, chunks it, embeds it, and exposes semantic retrieval."
+    },
+    {
+      "label": "Compose RAG Chain",
+      "snippet": "rag_chain = (\n    {\"context\": extract_query | retriever | format_docs,\n     \"messages\": RunnablePassthrough()}\n    | answer_generation_template\n    | llm\n    | StrOutputParser()\n)",
+      "note": "Combines query rewriting, retrieval, context formatting, prompting, model invocation, and parsing."
+    },
+    {
+      "label": "Refresh Identity Tokens",
+      "snippet": "class GoogleCloudAuth(AuthBase):\n    def __call__(self, r):\n        r.headers[\"Authorization\"] = f\"Bearer {self.get_token()}\"\n        return r\n    def get_token(self):\n        if time.time() >= self.expiry_time:\n            self.refresh_token()\n        return self.token",
+      "note": "Handles hourly Cloud Run identity token expiration for long-running LangChain usage."
+    }
+  ],
+  "when_to_use": "Use this pattern when serving an open Ollama model on Cloud Run GPU and grounding answers with LangChain RAG over web documentation.",
+  "gotchas": [
+    "Cloud Run GPU support is a guarded feature and the project must be enabled through g.co/cloudrun/gpu.",
+    "The notebook requires IAM roles for Artifact Registry, Cloud Build, Cloud Run, service account use, Service Usage, and Storage.",
+    "Vertex AI API must be enabled before using Vertex AI SDK and embeddings.",
+    "The runtime must be restarted after installing notebook packages.",
+    "Cloud Run service is deployed with --no-allow-unauthenticated, so requests require an identity token.",
+    "Identity tokens expire hourly by default and need refresh handling for uninterrupted use.",
+    "Initial deployment can be slower because the container image is pulled for the first time.",
+    "Concurrency should be tuned for the latency versus throughput tradeoff."
+  ],
+  "best_practices": [
+    "Store Gemma 2 9B and similarly sized model weights directly in the container image for startup time and scalability.",
+    "Consider storage requirements before placing larger model weights in the image.",
+    "Use e2-highcpu-32 for Cloud Build to speed up parallel downloads.",
+    "Set OLLAMA_KEEP_ALIVE=-1 to avoid unloading model weights from GPU memory.",
+    "Use a dummy startup request to load the model into GPU memory.",
+    "Use retrieved context and instruct the model to say it does not know when the answer is unavailable.",
+    "Compare direct LLM answers with RAG answers to validate grounding quality.",
+    "Delete the Cloud Run service after the tutorial to clean up resources."
+  ],
+  "concepts": [
+    "Open & Partner Models",
+    "RAG & Grounding",
+    "MLOps & Deployment"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "LangChain",
+    "Cloud Run",
+    "Cloud Storage",
+    "Grounding"
+  ],
+  "difficulty": "advanced",
+  "domain": "",
+  "rel_path": "open-models/use-cases/cloud_run_ollama_gemma2_rag_qa.ipynb",
+  "title": "Cloud Run GPU Inference: Gemma 2 RAG Q&A with Ollama and LangChain",
+  "area": "open-models",
+  "area_label": "Open Models",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/open-models/use-cases/cloud_run_ollama_gemma2_rag_qa.ipynb",
+  "slug": "open-models-use-cases-cloud-run-ollama-gemma2-rag-qa",
+  "source_sha1": "2bb26acddd6df56dbc8fbfb086eb1ee5b9b19752",
+  "signals": [
+    "bigquery",
+    "embedding",
+    "langchain",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

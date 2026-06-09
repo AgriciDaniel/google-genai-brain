@@ -1,0 +1,95 @@
+{
+  "one_liner": "Demonstrates CoT prompting and ReAct agents with Vertex AI, LangChain, Wikipedia, and BigQuery.",
+  "summary": "This notebook teaches chain-of-thought prompting patterns, including one-shot reasoning, zero-shot step-by-step prompts, self-consistency, and JSON reasoning. It then demonstrates ReAct agents that combine reasoning with tools, starting with a current-date Python function and Wikipedia search, then extending to BigQuery Hacker News comments with custom LangChain tools.",
+  "models": [
+    "gemini-2.0-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "BigQuery"
+  ],
+  "sdks": [
+    "vertexai",
+    "langchain",
+    "langchain-google-vertexai",
+    "google-cloud-aiplatform",
+    "google-cloud-bigquery",
+    "langchain-experimental",
+    "wikipedia",
+    "bigframes"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI and LangChain LLM",
+      "snippet": "PROJECT_ID = \"\"\nLOCATION = \"\"\nMODEL_NAME = \"gemini-2.0-flash\"\n\nimport vertexai\nvertexai.init(project=PROJECT_ID, location=LOCATION)\n\nfrom langchain_google_vertexai import VertexAI\nllm = VertexAI(model_name=MODEL_NAME, max_output_tokens=1000)",
+      "note": "Sets the Google Cloud project, region, and Gemini model used for subsequent LangChain calls."
+    },
+    {
+      "label": "Zero-shot CoT prompt",
+      "snippet": "question = \"\"\"\nQ: The cafeteria had 23 apples.\nIf they used 20 to make lunch and bought 6 more, how many apples do they have?\nA: Let's think step by step.\n\"\"\"\nprint(llm.invoke(question))",
+      "note": "Adds a step-by-step instruction so the model produces intermediate reasoning before the answer."
+    },
+    {
+      "label": "Self-consistency chain",
+      "snippet": "planner = PromptTemplate.from_template(context + one_shot_exemplar + \" {input}\") | VertexAI() | StrOutputParser()\nanswer_1 = PromptTemplate.from_template(\"{base_response} A:\") | VertexAI(temperature=0) | StrOutputParser()\nanswer_2 = PromptTemplate.from_template(\"{base_response} A:\") | VertexAI(temperature=0.3) | StrOutputParser()\nanswer_3 = PromptTemplate.from_template(\"{base_response} A:\") | VertexAI(temperature=0.5) | StrOutputParser()",
+      "note": "Generates multiple reasoning completions with different temperatures so the most common answer can be selected."
+    },
+    {
+      "label": "Structured ReAct agent",
+      "snippet": "t_get_current_date = StructuredTool.from_function(get_current_date)\ntools = [t_get_current_date]\nagent = initialize_agent(\n    tools,\n    llm,\n    agent=AgentType.STRUCTURED_CHAT_ZERO_SHOT_REACT_DESCRIPTION,\n    verbose=True,\n)\nagent.invoke(\"What's today's date?\")",
+      "note": "Wraps a Python function as a LangChain tool so the agent can act on information outside the model."
+    },
+    {
+      "label": "BigQuery custom tools",
+      "snippet": "bq = bigquery.Client(project=PROJECT_ID)\n\ndef get_comment_by_id(id: str) -> str:\n    QUERY = \"SELECT text FROM bigquery-public-data.hacker_news.full WHERE ID = {id} LIMIT 1\".format(id=id)\n    df = bq.query(QUERY).to_dataframe()\n    return df[\"text\"].values.tolist()[0]",
+      "note": "Uses BigQuery query results as tool outputs that a ReAct agent can reason over."
+    }
+  ],
+  "when_to_use": "Use this pattern when a Gemini application needs explicit multi-step prompting or LangChain ReAct tool use over external systems such as Wikipedia or BigQuery.",
+  "gotchas": [
+    "Requires an existing Google Cloud project and Vertex AI API enabled.",
+    "Colab requires explicit user authentication with google.colab.auth.authenticate_user().",
+    "PROJECT_ID and LOCATION must be set before vertexai.init().",
+    "Self-consistency makes multiple LLM calls, increasing cost.",
+    "The notebook pins specific package versions such as langchain==0.3.0 and google-cloud-aiplatform==1.67.1.",
+    "The custom BigQuery agent validates exactly six tools by name."
+  ],
+  "best_practices": [
+    "Use one-shot exemplars to show the model the desired reasoning format.",
+    "Append \"Let's think step by step.\" for zero-shot chain-of-thought reasoning.",
+    "Use self-consistency by generating multiple candidate answers and selecting the most popular result.",
+    "Avoid nested ReAct tool calls; parse work into separate actions.",
+    "Use external tools when the model lacks current or external information."
+  ],
+  "concepts": [
+    "Prompt Engineering",
+    "Function Calling & Tools",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "BigQuery",
+    "LangChain",
+    "Function Calling",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "",
+  "rel_path": "gemini/prompts/examples/chain_of_thought_react.ipynb",
+  "title": "Chain of Thought & ReAct",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/prompts/examples/chain_of_thought_react.ipynb",
+  "slug": "gemini-prompts-examples-chain-of-thought-react",
+  "source_sha1": "81cb9e6dd331736b67ee5fc63bf2eca7d8cdd676",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "langchain",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "one_liner": "Benchmarks EAGLE speculative decoding for Llama 4 Scout on Vertex AI against a baseline endpoint.",
+  "summary": "This notebook teaches how to deploy two Llama 4 Scout endpoints on Vertex AI: one standard baseline and one EAGLE-enabled endpoint. It prepares ShareGPT conversations and local Hugging Face tokenizer artifacts, patches vLLM benchmark requests for Vertex AI compatibility, then runs smoke tests and concurrency sweeps. It compares TTFT, TPOT, throughput, and request throughput across concurrency levels to quantify EAGLE speedups.",
+  "models": [
+    "meta/llama4@llama-4-scout-17b-16e-instruct",
+    "meta-llama/Llama-4-Scout-17B-16E-Instruct"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Model Garden",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "google.auth",
+    "huggingface_hub",
+    "vllm",
+    "pandas",
+    "matplotlib",
+    "seaborn",
+    "aiohttp",
+    "hf-transfer"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = \"[your-project-id]\"\nLOCATION = \"asia-southeast1\"\nif not PROJECT_ID or PROJECT_ID == \"[your-project-id]\":\n    PROJECT_ID = str(os.environ.get(\"GOOGLE_CLOUD_PROJECT\"))\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the project and region before using Model Garden deployment APIs."
+    },
+    {
+      "label": "Deploy baseline endpoint",
+      "snippet": "baseline_args = [\n    f\"--model={MODEL_GCS_PATH}\",\n    \"--attention-backend=fa3\",\n    \"--context-length=131072\",\n    \"--tp=8\",\n    \"--enable-multimodal\",\n]\nbaseline_model = model_garden.OpenModel(MODEL_NAME)\nbaseline_endpoint = baseline_model.deploy(\n    machine_type=\"a3-highgpu-8g\",\n    accelerator_type=\"NVIDIA_H100_80GB\",\n    accelerator_count=8,\n    serving_container_args=baseline_args,\n)",
+      "note": "Creates the no-EAGLE comparison endpoint on the same 8x H100 hardware."
+    },
+    {
+      "label": "Enable EAGLE speculative decoding",
+      "snippet": "eagle_args = baseline_args + [\n    \"--speculative-algo=EAGLE3\",\n    \"--speculative-draft-model-path=gs://vertex-model-garden-restricted-us/llama4/Llama-4-Scout-17B-16E-Instruct-EAGLE3-20250829/\",\n    \"--speculative-num-steps=3\",\n    \"--speculative-eagle-topk=4\",\n    \"--speculative-num-draft-tokens=8\",\n]\neagle_endpoint = eagle_model.deploy(\n    machine_type=\"a3-highgpu-8g\",\n    accelerator_type=\"NVIDIA_H100_80GB\",\n    accelerator_count=8,\n    serving_container_args=eagle_args,\n)",
+      "note": "Adds only the EAGLE-specific serving arguments so the comparison remains controlled."
+    },
+    {
+      "label": "Patch vLLM for Vertex AI",
+      "snippet": "payload = {\n    \"model\": request_func_input.model_name or request_func_input.model,\n    \"messages\": [{\"role\": \"user\", \"content\": content}],\n    \"temperature\": 0.0,\n    \"max_tokens\": request_func_input.output_len,\n    \"stream\": True,\n}\nheaders = {\n    \"Content-Type\": \"application/json\",\n    \"Authorization\": f\"Bearer {os.environ.get('OPENAI_API_KEY')}\",\n}\nendpoint_func.ASYNC_REQUEST_FUNCS[\"openai-chat\"] = patched_async_request_openai_chat_completions",
+      "note": "Adapts the OpenAI-style vLLM benchmark client to Vertex AI by using max_tokens and omitting stream_options."
+    },
+    {
+      "label": "Run concurrency sweep",
+      "snippet": "for concurrency in [1, 2, 4, 6, 8, 10]:\n    os.environ[\"OPENAI_API_KEY\"] = get_fresh_token()\n    subprocess.run([\n        \"vllm\", \"bench\", \"serve\",\n        \"--backend\", \"openai-chat\",\n        \"--base-url\", baseline_url,\n        \"--endpoint\", \"/chat/completions\",\n        \"--tokenizer\", model_path,\n        \"--dataset-name\", \"sharegpt\",\n        \"--dataset-path\", dataset_path,\n        \"--num-prompts\", \"1000\",\n        \"--max-concurrency\", str(concurrency),\n        \"--save-result\",\n    ], check=True)",
+      "note": "Measures endpoint behavior under increasing concurrent request load."
+    },
+    {
+      "label": "Compare benchmark metrics",
+      "snippet": "ttft_improvement = ((baseline[\"TTFT (ms)\"] - eagle[\"TTFT (ms)\"]) / baseline[\"TTFT (ms)\"]) * 100\nthroughput_improvement = ((eagle[\"Throughput (tok/s)\"] - baseline[\"Throughput (tok/s)\"]) / baseline[\"Throughput (tok/s)\"]) * 100\nbaseline_df = pd.DataFrame(baseline_metrics)\neagle_df = pd.DataFrame(eagle_metrics)\nimprovements_df = pd.DataFrame(improvements)",
+      "note": "Turns saved JSON benchmark results into latency and throughput comparisons."
+    }
+  ],
+  "when_to_use": "Use this pattern when benchmarking speculative decoding for an open model on Vertex AI under realistic concurrent workloads.",
+  "gotchas": [
+    "Vertex AI API and billing must be enabled on the Google Cloud project.",
+    "The selected region needs quota and availability for 8x NVIDIA H100 80GB GPUs.",
+    "The package installation cell requires a runtime or kernel restart before continuing.",
+    "Colab users must authenticate, while Vertex AI Workbench users can skip that authentication cell.",
+    "Hugging Face access to meta-llama/Llama-4-Scout-17B-16E-Instruct requires a token and Meta license acceptance.",
+    "vLLM's OpenAI chat benchmark function needs a Vertex AI compatibility patch for max_tokens, stream_options, and longer timeout.",
+    "Google auth tokens are refreshed before long smoke tests and benchmark runs.",
+    "The notebook states an estimated 90-120 minutes and about $250 cost, mostly from deployment and GPU hours."
+  ],
+  "best_practices": [
+    "Pin package versions for reproducibility.",
+    "Deploy baseline and EAGLE endpoints on identical hardware for a fair comparison.",
+    "Run 100-prompt smoke tests before the full benchmark.",
+    "Use ShareGPT conversations as a realistic benchmark workload.",
+    "Use the model tokenizer locally so prompt and response token lengths are measured accurately.",
+    "Refresh authentication tokens before each long benchmark run.",
+    "Run the same concurrency levels for baseline and EAGLE endpoints.",
+    "Use median latency metrics because medians are robust to outliers."
+  ],
+  "concepts": [
+    "Open & Partner Models",
+    "MLOps & Deployment",
+    "Evaluation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Model Garden",
+    "Cloud Storage"
+  ],
+  "difficulty": "advanced",
+  "domain": "",
+  "rel_path": "open-models/benchmarking_eagle_on_vertex_ai.ipynb",
+  "title": "Accelerate LLM Inference with EAGLE Speculative Decoding on Vertex AI",
+  "area": "open-models",
+  "area_label": "Open Models",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/open-models/benchmarking_eagle_on_vertex_ai.ipynb",
+  "slug": "open-models-benchmarking-eagle-on-vertex-ai",
+  "source_sha1": "c646efedfc00c745b67b84f5a57277961e8cfab5",
+  "signals": [
+    "bigquery",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

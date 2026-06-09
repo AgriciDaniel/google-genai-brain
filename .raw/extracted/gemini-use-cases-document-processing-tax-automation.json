@@ -1,0 +1,78 @@
+{
+  "one_liner": "Classifies tax PDFs and extracts structured tax fields with Gemini on Vertex AI.",
+  "summary": "This notebook demonstrates a document understanding workflow for sample W-2, 1099-DIV, and 1099-INT tax PDFs. It uses the Google Gen AI SDK with Vertex AI to classify each PDF into an enum-backed document type, then extracts fields using document-specific Pydantic response schemas. The extracted data is normalized into a pandas DataFrame and saved as tax_data.csv for further processing.",
+  "models": [
+    "gemini-3.5-flash"
+  ],
+  "apis": [
+    "Vertex AI"
+  ],
+  "sdks": [
+    "google-genai",
+    "pandas",
+    "pydantic"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Vertex GenAI client",
+      "snippet": "from google import genai\n\nPROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nclient = genai.Client(vertexai=True, project=PROJECT_ID, location=LOCATION)",
+      "note": "Creates a Vertex AI-backed Google Gen AI client using project and region settings."
+    },
+    {
+      "label": "Enum classification",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=[\"Classify the following document.\", Part.from_uri(file_uri, PDF_MIME_TYPE)],\n    config=GenerateContentConfig(\n        temperature=0,\n        response_schema=DocumentType,\n        response_mime_type=\"text/x.enum\",\n    ),\n)\nreturn response.parsed",
+      "note": "Constrains classification output to predefined tax document types."
+    },
+    {
+      "label": "Schema-based extraction",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=[f\"Extract from the following {row['classification'].value} document.\", Part.from_uri(row[\"file_uri\"], PDF_MIME_TYPE)],\n    config=GenerateContentConfig(\n        temperature=0,\n        response_schema=document_mapping.get(row[\"classification\"]),\n        response_mime_type=\"application/json\",\n    ),\n)",
+      "note": "Uses the classification result to select a matching Pydantic schema for structured extraction."
+    },
+    {
+      "label": "Flatten extracted records",
+      "snippet": "tax_documents[\"extraction\"] = tax_documents.apply(extract_document, axis=1)\nextracted_df = pd.json_normalize(tax_documents[\"extraction\"])\ntax_documents = tax_documents.drop(columns=[\"extraction\"]).join(extracted_df)\ntax_documents.to_csv(\"tax_data.csv\")",
+      "note": "Converts model-parsed structured data into a tabular CSV-ready format."
+    }
+  ],
+  "when_to_use": "Use this pattern when PDF tax forms need classification and typed field extraction into structured records.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "Colab authentication is only handled when running in Google Colab.",
+    "Defaults to GOOGLE_CLOUD_PROJECT and GOOGLE_CLOUD_REGION, with us-central1 fallback.",
+    "The notebook is educational only and explicitly says it is not financial advice.",
+    "Extraction depends on predefined Pydantic schemas for each supported document type."
+  ],
+  "best_practices": [
+    "Use temperature=0 for deterministic classification and extraction.",
+    "Constrain classification with an Enum response schema.",
+    "Use document-specific Pydantic schemas for typed structured extraction.",
+    "Map classified document types to their extraction schemas before calling the model.",
+    "Normalize parsed JSON before joining it back into the source DataFrame."
+  ],
+  "concepts": [
+    "Gemini Capabilities",
+    "Vision",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "finance",
+  "rel_path": "gemini/use-cases/document-processing/tax_automation.ipynb",
+  "title": "Automating Income Taxes with Gemini",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/document-processing/tax_automation.ipynb",
+  "slug": "gemini-use-cases-document-processing-tax-automation",
+  "source_sha1": "009ec99c51ec93cc8af6be69fdbe6c1983b0c9dd",
+  "signals": [
+    "bigquery",
+    "gemini",
+    "google.genai",
+    "rag",
+    "vertexai"
+  ]
+}

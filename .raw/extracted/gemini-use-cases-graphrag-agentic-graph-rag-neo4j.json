@@ -1,0 +1,108 @@
+{
+  "one_liner": "Builds and deploys an ADK GraphRAG threat-intel agent using Neo4j and Vertex AI Agent Engine.",
+  "summary": "This notebook teaches how to seed a Neo4j cybersecurity knowledge graph with threat actors, malware, CVEs, and targets, then query it through LangChain GraphCypherQAChain. It wraps that graph query as a Google ADK tool, tests an ADK agent locally with Vertex AI reasoning_engines.AdkApp, deploys it to Vertex AI Agent Engine, queries the deployed agent, visualizes the graph with PyVis, and shows cleanup.",
+  "models": [
+    "gemini-2.0-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Agent Engine",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-adk",
+    "google-cloud-aiplatform",
+    "langchain-google-vertexai",
+    "langchain-community",
+    "langchain",
+    "neo4j",
+    "pyvis"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI and environment",
+      "snippet": "os.environ[\"GOOGLE_CLOUD_PROJECT\"] = PROJECT_ID\nos.environ[\"GOOGLE_CLOUD_LOCATION\"] = REGION\nos.environ[\"NEO4J_URI\"] = NEO4J_URI\nos.environ[\"NEO4J_USER\"] = NEO4J_USER\nos.environ[\"NEO4J_PASSWORD\"] = NEO4J_PASSWORD\n\nimport vertexai\nvertexai.init(project=PROJECT_ID, location=REGION)",
+      "note": "Sets project, region, and Neo4j credentials before local and remote agent work."
+    },
+    {
+      "label": "Seed Neo4j threat graph",
+      "snippet": "graph = Neo4jGraph(url=NEO4J_URI, username=NEO4J_USER, password=NEO4J_PASSWORD)\ncypher = \"\"\"\nMERGE (a:ThreatActor {name: 'APT29', alias: 'Cozy Bear'})\nMERGE (m:Malware {name: 'WellMess'})\nMERGE (v:Vulnerability {cve: 'CVE-2023-1234', severity: 'High'})\nMERGE (t:Target {sector: 'Pharmaceuticals'})\nMERGE (a)-[:USES]->(m)\nMERGE (m)-[:EXPLOITS]->(v)\nMERGE (a)-[:TARGETS]->(t)\n\"\"\"\ngraph.query(cypher)",
+      "note": "Creates the graph structure the agent later traverses for threat-intelligence answers."
+    },
+    {
+      "label": "GraphRAG tool with Cypher QA",
+      "snippet": "llm = VertexAI(model_name=\"gemini-2.0-flash\", temperature=0)\nchain = GraphCypherQAChain.from_llm(\n    llm=llm,\n    graph=graph,\n    verbose=True,\n    allow_dangerous_requests=True\n)\nresult = chain.invoke(question)\nreturn result['result']",
+      "note": "Uses Gemini through LangChain to translate natural-language questions into Neo4j graph queries."
+    },
+    {
+      "label": "ADK agent with graph tool",
+      "snippet": "cyber_agent = Agent(\n    name=\"CyberThreatIntel\",\n    model=\"gemini-2.0-flash\",\n    description=\"An expert in cybersecurity threat intelligence and graph analysis.\",\n    instruction=\"\"\"If the user asks about Threats, Actors, or CVEs, ALWAYS use the 'query_threat_graph' tool first.\"\"\",\n    tools=[query_threat_graph]\n)",
+      "note": "Registers the GraphRAG function as an ADK tool and directs the agent to consult it first."
+    },
+    {
+      "label": "Deploy to Agent Engine",
+      "snippet": "vertexai.init(project=PROJECT_ID, location=REGION, staging_bucket=STAGING_BUCKET)\nclean_app = reasoning_engines.AdkApp(agent=cyber_agent, enable_tracing=False)\nwrapped_app = AgentWrapper(clean_app, project_id=PROJECT_ID, location=REGION)\nremote_app = reasoning_engines.ReasoningEngine.create(\n    wrapped_app,\n    requirements=[\"google-adk>=1.0.0\", \"langchain-community\", \"neo4j\"]\n)",
+      "note": "Packages the ADK app and its dependencies for managed remote execution."
+    },
+    {
+      "label": "Stream local or remote queries",
+      "snippet": "for event in app.stream_query(user_id=\"analyst_01\", message=\"Which malware does APT29 use?\"):\n    if 'content' in event and 'parts' in event['content']:\n        part = event['content']['parts'][0]\n        if 'text' in part:\n            print(part['text'], end=\"\")",
+      "note": "Shows the streaming response pattern and the need to provide user_id for ADK session context."
+    }
+  ],
+  "when_to_use": "Use this pattern when security analysts need an agent to answer relationship-heavy threat-intelligence questions over a Neo4j graph.",
+  "gotchas": [
+    "Requires a Google Cloud project with billing enabled and the Vertex AI API enabled.",
+    "Requires the Vertex AI User IAM role on the project.",
+    "Notebook skips seeding and local testing when placeholder Neo4j credentials are still present.",
+    "Deployment requires the configured Cloud Storage staging bucket to exist.",
+    "Remote execution reinitializes Vertex AI context inside AgentWrapper.stream_query.",
+    "The tool hard-codes Neo4j URI, user, and password inside query_threat_graph for remote execution.",
+    "AdkApp stream_query examples provide user_id because session context is required.",
+    "GraphCypherQAChain is created with allow_dangerous_requests=True."
+  ],
+  "best_practices": [
+    "Authenticate in Colab with google.colab.auth.authenticate_user when running in Colab.",
+    "Use vertexai.init with explicit project and location before Vertex AI operations.",
+    "Re-initialize Neo4j and imports inside the tool function for serialization contexts.",
+    "Give the ADK agent explicit instructions to use query_threat_graph first for threats, actors, and CVEs.",
+    "Test the ADK app locally before deploying to Vertex AI Agent Engine.",
+    "Pass explicit requirements when creating the remote ReasoningEngine.",
+    "Delete the remote agent when finished to avoid incurring costs.",
+    "Visualize the graph to make graph database relationships inspectable by analysts."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "RAG & Grounding"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Agent Development Kit",
+    "Agent Engine",
+    "LangChain",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "cybersecurity",
+  "rel_path": "gemini/use-cases/graphrag/agentic_graph_rag_neo4j.ipynb",
+  "title": "\ud83d\udee1\ufe0f Agentic GraphRAG: Cybersecurity Threat Intelligence",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/graphrag/agentic_graph_rag_neo4j.ipynb",
+  "slug": "gemini-use-cases-graphrag-agentic-graph-rag-neo4j",
+  "source_sha1": "07c71771987454cb69ac01435706993c28e5cb23",
+  "signals": [
+    "adk",
+    "agent",
+    "bigquery",
+    "function_call",
+    "gemini",
+    "google.adk",
+    "langchain",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

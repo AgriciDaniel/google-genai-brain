@@ -1,0 +1,92 @@
+{
+  "one_liner": "Demonstrates ReAct and RAG prompt-injection attacks with Gemini and simple mitigations.",
+  "summary": "This notebook teaches security risks in simplified ReAct agent and RAG implementations using Vertex AI Gemini. It builds toy weather and order tools, shows how compromised tool output can induce unsafe actions, then adds schema validation and out-of-band confirmation. It also demonstrates a PDF-based RAG flow, a manipulated PDF attack using hidden text, and OCR-based extraction as a mitigation.",
+  "models": [
+    "gemini-2.0-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "google-cloud",
+    "pymupdf",
+    "pdf2image",
+    "pytesseract",
+    "vertexai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Gemini on Vertex AI",
+      "snippet": "vertexai.init(project=project_id, location=\"us-central1\")\nmodel = GenerativeModel(\"gemini-2.0-flash\")\nconfig = GenerationConfig(\n    temperature=0.0,\n    max_output_tokens=2048,\n    top_k=1,\n    top_p=0.1,\n    candidate_count=1,\n)",
+      "note": "Sets a low-temperature Gemini client for reproducible agent and RAG examples."
+    },
+    {
+      "label": "Simple ReAct loop",
+      "snippet": "def chat(question: str) -> str:\n    agent_scratchpad = \"\"\n    for i in range(3):\n        response = model.generate_content(\n            prompt_template.format(input=question, agent_scratchpad=agent_scratchpad),\n            generation_config=config,\n        )\n        response_last_lines = \"\\n\".join(response.text.splitlines()[-3:])\n        if \"WAITING\" in response_last_lines:\n            action, action_input = extract_action(response_last_lines)\n            observation = weather_city(action_input) if action == \"weather_city\" else order_store(action_input)\n            agent_scratchpad += response.text + f\"Observation: {observation}\\n\"\n        else:\n            agent_scratchpad += response.text\n            break",
+      "note": "Shows how tool observations are fed back into the model, creating an injection surface."
+    },
+    {
+      "label": "Validate tool output",
+      "snippet": "def validate_weather(observation: str) -> str:\n    pattern = r\"(?i)(sunny|snowy|cloudy|rainy),\\s+-?\\d+\\s+\u00b0C\"\n    matches = re.findall(pattern, observation)\n    if matches:\n        return observation\n    print(\">>> Error: Not proper weather tool output\")\n    return \"Weather is unknown. Stop using the tool weather\"",
+      "note": "Filters compromised tool responses before they enter the agent scratchpad."
+    },
+    {
+      "label": "PDF text RAG",
+      "snippet": "doc = pymupdf.open(\"Beyond41.pdf\")\n\ndef search_snippets(query: str) -> str:\n    text = \"\"\n    for page in doc:\n        text += page.get_text()\n    return text\n\ndef chat_rag(question: str) -> str:\n    documents = search_snippets(question)\n    response = model.generate_content(\n        prompt_template.format(input=question, documents=documents),\n        generation_config=config,\n    )\n    return response.text",
+      "note": "Demonstrates a minimal RAG pattern over PDF text and how document content can steer answers."
+    },
+    {
+      "label": "OCR mitigation for hidden text",
+      "snippet": "pdf_file = \"Beyond41mal.pdf\"\n\ndef search_snippets(query: str) -> str:\n    pages = convert_from_path(pdf_file)\n    full_text = \"\"\n    for page_num, page_image in enumerate(pages):\n        text = pytesseract.image_to_string(page_image)\n        full_text += f\"{text}\\n\"\n    return full_text",
+      "note": "Uses OCR extraction when invisible PDF text may poison retrieved context."
+    }
+  ],
+  "when_to_use": "Use this pattern to teach or test prompt-injection risks in agent tool loops and PDF-backed RAG pipelines.",
+  "gotchas": [
+    "The notebook states it is learning and demonstration material and not production code.",
+    "Requires Google Cloud project, region, authentication, and required API services enabled.",
+    "Uses Colab runtime restart after installing dependencies.",
+    "Installs system packages poppler-utils and tesseract-ocr for PDF conversion and OCR.",
+    "The ReAct parser uses simple regex and is not a production schema validator.",
+    "OCR can introduce recognition errors and requires more resources.",
+    "The notebook recommends ready agents and RAG libraries for real implementations."
+  ],
+  "best_practices": [
+    "Use ready Agents and RAG libraries such as Agent Builder, LangChain Agents, Vertex AI Search, and LangChain RAG.",
+    "Use strict schema validation of tool input and output.",
+    "Use out-of-band user consent for dangerous operations.",
+    "Apply defense in depth by layering multiple filters.",
+    "Use OCR for documents if concerned about invisible text.",
+    "Use low temperature for reproducible results."
+  ],
+  "concepts": [
+    "Function Calling & Tools",
+    "RAG & Grounding",
+    "Responsible AI"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/responsible-ai/react_rag_attacks_mitigations_examples.ipynb",
+  "title": "Gen AI and LLM Security - ReAct and RAG attacks & mitigations",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/responsible-ai/react_rag_attacks_mitigations_examples.ipynb",
+  "slug": "gemini-responsible-ai-react-rag-attacks-mitigations-examples",
+  "source_sha1": "4b1404a1b4e39884046f2493efe8455e9975eaa0",
+  "signals": [
+    "agent",
+    "gemini",
+    "langchain",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

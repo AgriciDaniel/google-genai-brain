@@ -1,0 +1,100 @@
+{
+  "one_liner": "Builds a Vertex AI Search app using custom text-embedding-005 embeddings from Stack Overflow data.",
+  "summary": "The notebook teaches how to generate document embeddings with Vertex AI, reshape them into Vertex AI Search JSONL format, and import them into a custom search data store. It fetches Stack Overflow questions from BigQuery, embeds title and body text, uploads scraped HTML and JSONL metadata to Cloud Storage, configures Discovery Engine schema and ranking, then tests search summaries and snippets.",
+  "models": [
+    "text-embedding-005"
+  ],
+  "apis": [
+    "Vertex AI",
+    "BigQuery",
+    "Cloud Storage",
+    "Discovery Engine",
+    "Vertex AI Search"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "google-cloud-discoveryengine",
+    "google-cloud-storage",
+    "google-cloud-bigquery",
+    "vertexai",
+    "pandas",
+    "requests",
+    "tqdm"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = \"[your-project-id]\"\nLOCATION = \"us-central1\"\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the project and region used by the Vertex AI embedding model."
+    },
+    {
+      "label": "Load embedding model",
+      "snippet": "model = TextEmbeddingModel.from_pretrained(\"text-embedding-005\")",
+      "note": "Uses the exact Vertex AI text embedding model required for document vectors."
+    },
+    {
+      "label": "Batch document embeddings",
+      "snippet": "def get_embeddings_wrapper(texts, batch_size=5):\n    embs = []\n    for i in tqdm(range(0, len(texts), batch_size)):\n        result = model.get_embeddings([\n            TextEmbeddingInput(text=text, task_type=\"RETRIEVAL_DOCUMENT\")\n            for text in texts[i:i + batch_size]\n        ])\n        embs.extend([e.values for e in result])\n    return embs",
+      "note": "Creates retrieval-optimized embeddings in small batches."
+    },
+    {
+      "label": "Vertex AI Search JSONL row",
+      "snippet": "def format_row(row):\n    return {\n        \"id\": row[\"id\"],\n        \"content\": {\"mimeType\": \"text/html\", \"uri\": row[\"gcs_uri\"]},\n        \"structData\": {\n            \"embedding_vector\": row[\"embedding\"],\n            \"title\": row[\"title\"],\n            \"question_url\": row[\"question_url\"]\n        },\n    }",
+      "note": "Maps document content and embedding vectors into the unstructured metadata format expected by Vertex AI Search."
+    },
+    {
+      "label": "Configure embedding search",
+      "snippet": "requests.patch(\n    url=\"https://discoveryengine.googleapis.com/v1alpha/.../servingConfigs/default_search\",\n    headers={\"Authorization\": f\"Bearer {access_token}\"},\n    json={\n        \"embeddingConfig\": {\"fieldPath\": \"embedding_vector\"},\n        \"ranking_expression\": \"0.5 * relevance_score\",\n    },\n)",
+      "note": "Sets the embedding field and ranking expression through REST because the notebook states this is not supported in client libraries."
+    }
+  ],
+  "when_to_use": "Use this pattern when you already have custom document embeddings and need Vertex AI Search to index and rank them with document content stored in Cloud Storage.",
+  "gotchas": [
+    "Colab requires google.colab auth.authenticate_user; Vertex AI Workbench does not.",
+    "The notebook tells users to restart the runtime after installing libraries.",
+    "The Stack Overflow BigQuery table has 23 million rows, so the tutorial limits the query to 500 rows.",
+    "Custom embedding schema uses dimension 768 for embedding_vector.",
+    "Embedding configuration and ranking expression are set with a REST PATCH because the notebook says client libraries do not support it.",
+    "The notebook shells out to gcloud auth print-access-token for the REST request.",
+    "DATA_STORE_LOCATION is global, while Vertex AI initialization uses us-central1.",
+    "Scraping Stack Overflow pages depends on requests returning status code 200 and non-empty content."
+  ],
+  "best_practices": [
+    "Use TextEmbeddingInput with task_type=\"RETRIEVAL_DOCUMENT\" for document retrieval embeddings.",
+    "Batch embedding calls instead of embedding all texts at once.",
+    "Convert BigQuery integer IDs to strings before using them as document IDs.",
+    "Store HTML content in Cloud Storage and reference it from JSONL content.uri.",
+    "Define the embedding vector in the Discovery Engine schema before importing documents.",
+    "Use FULL reconciliation mode when importing the JSONL file for the tutorial data set.",
+    "Enable snippets, summaries with citations, query expansion, and spell correction when testing search."
+  ],
+  "concepts": [
+    "Vertex AI Search",
+    "Embeddings & Vector Search",
+    "RAG & Grounding"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "BigQuery",
+    "Vertex AI Search",
+    "Grounding",
+    "Cloud Storage"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "search/custom-embeddings/custom_embeddings.ipynb",
+  "title": "Custom Embeddings with Vertex AI Search",
+  "area": "search",
+  "area_label": "Vertex AI Search",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/search/custom-embeddings/custom_embeddings.ipynb",
+  "slug": "search-custom-embeddings-custom-embeddings",
+  "source_sha1": "0a65b6bf3d843b97a0329659fe98589da9fecc00",
+  "signals": [
+    "bigquery",
+    "discoveryengine",
+    "embedding",
+    "rag",
+    "vertexai"
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "one_liner": "Compares fine-tuned and base Qwen 3 medical summaries using Vertex AI pairwise evaluation.",
+  "summary": "This notebook demonstrates bring-your-own-data evaluation with Vertex AI Evaluation service. It builds a pandas DataFrame containing prompts, candidate responses, and baseline responses for medical note summarization. It configures an EvalTask with pairwise_summarization_quality, runs evaluation, reviews the metrics table, and optionally deletes the experiment.",
+  "models": [],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Evaluation service",
+    "Vertex AI Experiments"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "pandas"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = \"[your-project-id]\"\nLOCATION = \"us-central1\"\n\nimport vertexai\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the Google Cloud project and region before using Vertex AI evaluation."
+    },
+    {
+      "label": "Build pairwise dataset",
+      "snippet": "eval_dataset = pd.DataFrame({\n    \"prompt\": prompts,\n    \"response\": qwen_tuned_responses,\n    \"baseline_model_response\": qwen_responses,\n})",
+      "note": "Structures BYOD evaluation rows with the prompt, candidate output, and baseline output."
+    },
+    {
+      "label": "Configure EvalTask",
+      "snippet": "summarization_eval_task = EvalTask(\n    dataset=eval_dataset,\n    metrics=[\"pairwise_summarization_quality\"],\n    experiment=\"eval-qwen3\",\n)",
+      "note": "Defines a pairwise summarization evaluation and logs it under a Vertex AI Experiment."
+    },
+    {
+      "label": "Run and inspect evaluation",
+      "snippet": "eval_result = summarization_eval_task.evaluate()\neval_result.metrics_table",
+      "note": "Runs the managed evaluation and displays aggregated win/loss/tie metrics."
+    },
+    {
+      "label": "Optional cleanup",
+      "snippet": "if delete_experiment:\n    experiment = aiplatform.Experiment(EXPERIMENT_NAME)\n    experiment.delete()",
+      "note": "Shows how to remove the Vertex AI Experiment when cleanup is enabled."
+    }
+  ],
+  "when_to_use": "Use this pattern to compare candidate and baseline model outputs on a custom task-specific dataset.",
+  "gotchas": [
+    "Requires google-cloud-aiplatform[evaluation] to be installed.",
+    "Requires authentication in Colab.",
+    "Requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "The notebook initializes Vertex AI in us-central1.",
+    "Dataset columns must include prompt, response, and baseline_model_response for this pairwise setup.",
+    "The model responses are precomputed lists; the notebook does not call Qwen models directly."
+  ],
+  "best_practices": [
+    "Use a custom dataset for domain-specific model assessment.",
+    "Compare a candidate response against a baseline_model_response row by row.",
+    "Use pairwise_summarization_quality for summary quality comparison.",
+    "Log evaluation runs to a Vertex AI Experiment for tracking and comparison.",
+    "Optionally clean up experiments after running evaluations."
+  ],
+  "concepts": [
+    "Evaluation",
+    "Open & Partner Models",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Gen AI Evaluation Service"
+  ],
+  "difficulty": "intermediate",
+  "domain": "healthcare",
+  "rel_path": "open-models/evaluation/evaluate_open_models_byod.ipynb",
+  "title": "Qwen 3 evaluation - Bring your own data eval",
+  "area": "open-models",
+  "area_label": "Open Models",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/open-models/evaluation/evaluate_open_models_byod.ipynb",
+  "slug": "open-models-evaluation-evaluate-open-models-byod",
+  "source_sha1": "a7f5c7ec012a2ad723deeb90142db8433ff786b2",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "vertexai"
+  ]
+}

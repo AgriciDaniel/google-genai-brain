@@ -1,0 +1,81 @@
+{
+  "one_liner": "Uses Gemini on Vertex AI to extract and edit sheet music PDF metadata and identify a song from audio.",
+  "summary": "This notebook teaches how to use the Google Gen AI SDK with Vertex AI to send multimodal prompts containing sheet music PDFs and audio. It extracts structured metadata from a music book, identifies a performed song by comparing audio to a PDF, then asks for JSON metadata and writes it back into a PDF with pypdf.",
+  "models": [
+    "gemini-3.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai",
+    "pypdf"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create Vertex AI GenAI client",
+      "snippet": "from google import genai\n\nPROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"global\")\nclient = genai.Client(vertexai=True, project=PROJECT_ID, location=LOCATION)",
+      "note": "Configures the Google Gen AI SDK to call Gemini through Vertex AI."
+    },
+    {
+      "label": "Prompt Gemini with a PDF from GCS",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=[\n        sheet_music_extraction_prompt,\n        Part.from_uri(file_uri=sheet_music_pdf_uri, mime_type=\"application/pdf\"),\n    ],\n    config=config,\n)",
+      "note": "Shows direct multimodal PDF input from Cloud Storage without local file loading."
+    },
+    {
+      "label": "Compare PDF and audio inputs",
+      "snippet": "pdf_part = Part.from_uri(file_uri=sheet_music_pdf_uri, mime_type=\"application/pdf\")\naudio_part = Part.from_uri(file_uri=\"gs://github-repo/use-cases/sheet-music/24ItalianClip.mp3\", mime_type=\"audio/mpeg\")\nresponse = client.models.generate_content(\n    model=MODEL_ID,\n    contents=[pdf_part, audio_part, song_identification_prompt],\n    config=config,\n)",
+      "note": "Demonstrates cross-modal reasoning over sheet music and an audio performance."
+    },
+    {
+      "label": "Request JSON and update PDF metadata",
+      "snippet": "config.response_mime_type = \"application/json\"\nresponse = client.models.generate_content(\n    model=MODEL_ID,\n    contents=[sheet_music_extraction_prompt, file_part],\n    config=config,\n)\nnew_metadata = json.loads(response.text)\nwriter.add_metadata(new_metadata)",
+      "note": "Uses JSON output from Gemini as structured input for PDF metadata editing."
+    }
+  ],
+  "when_to_use": "Use this pattern when extracting or enriching metadata from music documents and combining PDF and audio evidence with Gemini.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "Colab requires explicit google.colab authentication; Vertex AI Workbench does not.",
+    "The notebook defaults LOCATION to global from GOOGLE_CLOUD_REGION when unset.",
+    "Input files are loaded from gs:// URIs, so Cloud Storage access is required.",
+    "The PDF metadata update downloads the file locally with gcloud storage cp before using pypdf.",
+    "JSON parsing assumes Gemini returns valid JSON after response_mime_type is set."
+  ],
+  "best_practices": [
+    "Use environment variables for GOOGLE_CLOUD_PROJECT and GOOGLE_CLOUD_REGION when notebook parameters are not provided.",
+    "Set safety settings and a domain-specific system instruction before generation.",
+    "Use Part.from_uri with explicit MIME types for PDF and audio inputs.",
+    "Use response_mime_type=\"application/json\" before parsing model output with json.loads.",
+    "Copy PDF pages into a writer before adding metadata and saving the file."
+  ],
+  "concepts": [
+    "Gemini Capabilities",
+    "Audio & Speech",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "music",
+  "rel_path": "gemini/use-cases/document-processing/sheet_music.ipynb",
+  "title": "Sheet Music Analysis with Gemini",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/document-processing/sheet_music.ipynb",
+  "slug": "gemini-use-cases-document-processing-sheet-music",
+  "source_sha1": "7950b65534c6fd2c913d8c7da997e14fc671100b",
+  "signals": [
+    "bigquery",
+    "gemini",
+    "google.genai",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

@@ -17,6 +17,11 @@ updated: 2026-06-09
 ## Stack
 - Manifests: package.json
 
+## Screenshots & assets
+
+![[vision-sample-apps-v-start-data-v-start.png]]
+*V-Start.png*
+
 ## Area
 - [[Vision Notebooks]]
 

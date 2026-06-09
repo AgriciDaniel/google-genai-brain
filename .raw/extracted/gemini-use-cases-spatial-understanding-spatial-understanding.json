@@ -1,0 +1,82 @@
+{
+  "one_liner": "Uses Gemini 2.5 Flash on Vertex AI to detect objects and draw normalized bounding boxes on images.",
+  "summary": "This notebook teaches object detection and spatial understanding with the Gemini API in Vertex AI. It installs the Google Gen AI SDK, authenticates in Colab, creates an enterprise GenAI client, and calls Gemini 2.5 Flash with image URIs and prompts. It constrains responses to JSON bounding boxes with Pydantic, then uses PIL to scale normalized coordinates and overlay labeled boxes on sample images.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Gemini API"
+  ],
+  "sdks": [
+    "google-genai",
+    "pillow",
+    "pydantic"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create Vertex GenAI client",
+      "snippet": "from google import genai\n\nclient = genai.Client(\n    enterprise=True,\n    project=PROJECT_ID,\n    location=\"global\",\n)",
+      "note": "Initializes the Google Gen AI SDK client for Vertex AI calls."
+    },
+    {
+      "label": "Structured bounding box schema",
+      "snippet": "class BoundingBox(BaseModel):\n    box_2d: list[int]\n    label: str\n\nconfig = GenerateContentConfig(\n    response_mime_type=\"application/json\",\n    response_schema=list[BoundingBox],\n)",
+      "note": "Forces Gemini output into parseable JSON bounding boxes."
+    },
+    {
+      "label": "Image prompt with Part.from_uri",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=[\n        prompt,\n        Part.from_uri(file_uri=image_uri, mime_type=\"image/jpeg\"),\n    ],\n    config=config,\n)",
+      "note": "Combines a text prompt and remote image input for spatial detection."
+    },
+    {
+      "label": "Scale normalized coordinates",
+      "snippet": "abs_y_min = int(bbox.box_2d[0] / 1000 * height)\nabs_x_min = int(bbox.box_2d[1] / 1000 * width)\nabs_y_max = int(bbox.box_2d[2] / 1000 * height)\nabs_x_max = int(bbox.box_2d[3] / 1000 * width)",
+      "note": "Converts Gemini's normalized 0-1000 box coordinates to image pixels."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need Gemini to locate, label, search for, or reason about objects and regions in images.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "Colab requires auth.authenticate_user().",
+    "PROJECT_ID must be set or available from GOOGLE_CLOUD_PROJECT.",
+    "Notebook uses LOCATION = \"global\".",
+    "The system instruction limits output to 25 objects and asks for bounding boxes, not masks.",
+    "The notebook states there is no magical prompt and encourages prompt experimentation.",
+    "The notebook notes resizing to 1024px can help the model get the bigger picture, but there is no clear rule."
+  ],
+  "best_practices": [
+    "Use response_mime_type=\"application/json\" and response_schema=list[BoundingBox] for controlled generation.",
+    "Put repeated output-format rules in system_instruction to keep prompts shorter.",
+    "Use safety_settings with HARM_CATEGORY_DANGEROUS_CONTENT set to BLOCK_ONLY_HIGH.",
+    "Give repeated objects unique labels based on distinct characteristics such as color, size, or position.",
+    "Scale normalized box coordinates by image width and height before drawing overlays.",
+    "Experiment with prompts and images because the notebook states there is no magical prompt."
+  ],
+  "concepts": [
+    "Gemini Capabilities",
+    "Vision",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/use-cases/spatial-understanding/spatial_understanding.ipynb",
+  "title": "Spatial understanding with Gemini 3",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/spatial-understanding/spatial_understanding.ipynb",
+  "slug": "gemini-use-cases-spatial-understanding-spatial-understanding",
+  "source_sha1": "a8aab83247fa6296c5cc3e600967e4d684e2aae2",
+  "signals": [
+    "bigquery",
+    "gemini",
+    "google.genai",
+    "rag",
+    "vertexai"
+  ]
+}

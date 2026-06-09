@@ -17,6 +17,11 @@ updated: 2026-06-09
 ## Stack
 - Manifests: package.json
 
+## Screenshots & assets
+
+![[agents-adk-new-hire-onboarding-frontend-live-onboarding-public-olivia-bennett.jpg]]
+*olivia-bennett.jpg*
+
 ## Area
 - [[Agents & ADK Notebooks]]
 

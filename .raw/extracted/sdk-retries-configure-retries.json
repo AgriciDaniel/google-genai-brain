@@ -1,0 +1,74 @@
+{
+  "one_liner": "Configures Google Gen AI SDK HTTP retries for Gemini calls at client and request level.",
+  "summary": "This notebook teaches how to configure custom HTTP retry behavior in the Google Gen AI SDK for Gemini requests through Vertex AI. It installs and imports google-genai, authenticates in Colab when needed, sets a Google Cloud project and global location, then shows retry policies applied either to a genai.Client or to an individual generate_content request. The retry policy targets transient and rate-limit errors with backoff-related settings, status codes, and request timeout.",
+  "models": [
+    "gemini-3.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Gemini API"
+  ],
+  "sdks": [
+    "google-genai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Client-level retries",
+      "snippet": "retry_options = types.HttpRetryOptions(\n    initial_delay=1.0,\n    attempts=5,\n    exp_base=2,\n    http_status_codes=[429, 500, 502, 503, 504],\n)\nhttp_options = types.HttpOptions(\n    retry_options=retry_options,\n    timeout=120 * 1000,\n)\nclient = genai.Client(vertexai=True, project=PROJECT_ID, location=LOCATION, http_options=http_options)",
+      "note": "Applies one retry policy to all API calls made with the configured client."
+    },
+    {
+      "label": "Inline client configuration",
+      "snippet": "client = genai.Client(\n    vertexai=True,\n    project=PROJECT_ID,\n    location=LOCATION,\n    http_options=types.HttpOptions(\n        retry_options=types.HttpRetryOptions(initial_delay=1.0, attempts=10, http_status_codes=[429, 500, 502, 503, 504]),\n        timeout=120 * 1000,\n    ),\n)",
+      "note": "Shows the complete setup pattern for retries and timeout in one client constructor."
+    },
+    {
+      "label": "Request-level retries",
+      "snippet": "response = client.models.generate_content(\n    model=\"gemini-3.5-flash\",\n    contents=\"Tell me a joke about a rabbit.\",\n    config=types.GenerateContentConfig(\n        http_options=types.HttpOptions(\n            retry_options=types.HttpRetryOptions(initial_delay=1.0, attempts=10, http_status_codes=[429, 500, 502, 503, 504]),\n            timeout=120 * 1000,\n        )\n    ),\n)",
+      "note": "Overrides retry behavior for a single generate_content request using config."
+    }
+  ],
+  "when_to_use": "Use this pattern when Gemini calls need custom resilience for transient network failures, 5xx service errors, or 429 rate limits.",
+  "gotchas": [
+    "The notebook requires google-genai to be installed or upgraded.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "A Google Cloud project is required unless using a different API key path; this tutorial uses a project.",
+    "The Vertex AI API must be enabled for the project.",
+    "PROJECT_ID falls back to the GOOGLE_CLOUD_PROJECT environment variable when the placeholder is unchanged.",
+    "The notebook uses LOCATION = \"global\".",
+    "Timeout is configured in milliseconds, shown as 120 * 1000."
+  ],
+  "best_practices": [
+    "Configure retries for transient network errors, temporary server unavailability, and rate limits.",
+    "Use exponential backoff settings such as initial_delay, attempts, exp_base, max_delay, and jitter for fine-grained retry control.",
+    "Retry only selected HTTP status codes such as 429, 500, 502, 503, and 504.",
+    "Apply retries at the client level when all calls should share one policy.",
+    "Apply retries at the request level when only one call needs custom behavior.",
+    "Set an explicit request timeout alongside retry options."
+  ],
+  "concepts": [
+    "Getting Started"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Gemini"
+  ],
+  "difficulty": "intro",
+  "domain": "",
+  "rel_path": "sdk/retries/configure_retries.ipynb",
+  "title": "Configuring Retries in the Gen AI SDK",
+  "area": "sdk",
+  "area_label": "SDK",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/sdk/retries/configure_retries.ipynb",
+  "slug": "sdk-retries-configure-retries",
+  "source_sha1": "bc4026f3b97cdba6ad56abd275baa1ab9da18458",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.genai",
+    "rag",
+    "vertexai"
+  ]
+}

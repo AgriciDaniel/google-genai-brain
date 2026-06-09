@@ -18,6 +18,17 @@ updated: 2026-06-09
 ## Stack
 - Manifests: pyproject.toml, requirements.txt
 
+## Screenshots & assets
+
+![[tools-llmevalkit-assets-prompt-optimization-result.png]]
+*prompt_optimization_result.png*
+
+![[tools-llmevalkit-assets-welcome-page.png]]
+*welcome_page.png*
+
+![[tools-llmevalkit-assets-image.gif]]
+*image.gif*
+
 ## Area
 - [[Tools Notebooks]]
 

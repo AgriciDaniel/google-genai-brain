@@ -1,0 +1,98 @@
+{
+  "one_liner": "Optimizes a Gemini tool-calling system instruction with Vertex AI Prompt Optimizer data-driven mode.",
+  "summary": "This notebook teaches how to use Vertex AI Prompt Optimizer to improve tool usage for a Gemini model. It prepares Google Cloud project settings, IAM permissions, Cloud Storage paths, function declarations, tool config JSON, and an optimization configuration. The workflow runs a Prompt Optimizer job with tool-call evaluation metrics, then retrieves the best optimized instruction from GCS results.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage",
+    "Artifact Registry",
+    "Gen AI Evaluation service"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "pydantic",
+    "etils",
+    "google.cloud.storage",
+    "jsonschema",
+    "pandas"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI client",
+      "snippet": "import vertexai\n\nclient = vertexai.Client(\n    project=PROJECT_ID,\n    location=LOCATION,\n)",
+      "note": "Creates the client used to submit the Prompt Optimizer job."
+    },
+    {
+      "label": "Declare tools",
+      "snippet": "get_company_information = FunctionDeclaration(\n    name=\"get_company_information\",\n    description=\"Retrieves financial performance to provide an overview for a company.\",\n    parameters={\"type\": \"object\", \"properties\": {\"ticker\": {\"type\": \"string\"}}, \"required\": [\"ticker\"]},\n)",
+      "note": "Defines function calling tools with OpenAPI-compatible schemas."
+    },
+    {
+      "label": "Restrict tool calls",
+      "snippet": "tool_config = ToolConfig(\n    function_calling_config=ToolConfig.FunctionCallingConfig(\n        mode=ToolConfig.FunctionCallingConfig.Mode.ANY,\n        allowed_function_names=[\"get_company_information\", \"get_stock_price\", \"get_company_news\", \"get_company_sentiment\"],\n    )\n)",
+      "note": "Controls which functions the Gemini model may call during optimization."
+    },
+    {
+      "label": "Build optimizer config",
+      "snippet": "vapo_data_settings = {\n    \"target_model\": \"gemini-2.5-flash\",\n    \"optimization_mode\": \"instruction\",\n    \"tools\": vapo_tools,\n    \"tool_config\": vapo_tool_config,\n    \"eval_metrics_types\": [\"tool_name_match\", \"tool_parameter_key_match\", \"tool_parameter_kv_match\"],\n}",
+      "note": "Configures data-driven prompt optimization for tool-call accuracy."
+    },
+    {
+      "label": "Run optimization job",
+      "snippet": "result = client.prompt_optimizer.optimize(\n    method=\"vapo\",\n    config={\n        \"config_path\": config_path,\n        \"wait_for_completion\": True,\n        \"service_account\": SERVICE_ACCOUNT,\n    },\n)",
+      "note": "Starts the Vertex AI backend Prompt Optimizer custom job."
+    }
+  ],
+  "when_to_use": "Use this pattern when you have tool-call examples and want Vertex AI to optimize a Gemini system instruction for valid function calls.",
+  "gotchas": [
+    "Requires Vertex AI API enabled for the Google Cloud project.",
+    "Requires a Cloud Storage bucket for input data, config, and results.",
+    "Default Compute Engine service account needs Vertex AI User, Storage Object Admin, and Artifact Registry Reader roles.",
+    "The notebook uses us-central1 as the default location.",
+    "target_model supports gemini-2.5-flash and gemini-2.5-pro in the shown config.",
+    "num_steps must be between 10 and 20 in the pydantic config.",
+    "The example stock price function declares ticker as integer while other ticker parameters use string.",
+    "The dataset target must be a JSON string aligned with Gen AI Evaluation service tool-use evaluation."
+  ],
+  "best_practices": [
+    "Use a structured pydantic OptimizationConfig before submitting the job.",
+    "Validate tools and tool_config JSON before running optimization.",
+    "Pass FunctionDeclaration and ToolConfig as JSON structures to Prompt Optimizer.",
+    "Use weighted tool-call metrics for tool name, parameter key, and parameter key-value matching.",
+    "Retrieve the best prompt programmatically from GCS output files for application use.",
+    "Clean up the custom job and Cloud Storage bucket after the tutorial."
+  ],
+  "concepts": [
+    "Prompt Engineering",
+    "Function Calling & Tools",
+    "Evaluation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Cloud Storage",
+    "Function Calling",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "finance",
+  "rel_path": "gemini/prompts/prompt_optimizer/get_started_with_vertex_ai_prompt_optimizer_tool_usage.ipynb",
+  "title": "Get Started with Vertex AI Prompt Optimizer - Tool usage",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/prompts/prompt_optimizer/get_started_with_vertex_ai_prompt_optimizer_tool_usage.ipynb",
+  "slug": "gemini-prompts-prompt-optimizer-get-started-with-vertex-ai-prompt-optimizer-tool-usage",
+  "source_sha1": "a04686322d8c166203c3ae4709e155fcf67bf7b0",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "function_call",
+    "gemini",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

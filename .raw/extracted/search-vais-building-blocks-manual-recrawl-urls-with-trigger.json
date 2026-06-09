@@ -1,0 +1,83 @@
+{
+  "one_liner": "Automates Vertex AI Search manual recrawl from JSON URL lists uploaded to Cloud Storage.",
+  "summary": "It teaches how to stage URL lists in a Cloud Storage bucket, trigger a Cloud Run Function on object finalization, parse a JSON uris list, and call the Discovery Engine recrawlUris endpoint. The guide covers project/API setup, required IAM roles, function source/dependencies, deployment, and testing with a sample JSON file for an existing advanced website search datastore.",
+  "models": [],
+  "apis": [
+    "Vertex AI Search",
+    "Discovery Engine API",
+    "Cloud Storage API",
+    "Service Usage API",
+    "Cloud Run Functions"
+  ],
+  "sdks": [
+    "functions-framework",
+    "google-cloud-storage",
+    "google-auth",
+    "requests"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Filter finalized JSON uploads",
+      "snippet": "@functions_framework.cloud_event\ndef recrawl_uris(cloud_event):\n    data = cloud_event.data\n    bucket_name = data[\"bucket\"]\n    file_name = data[\"name\"]\n    if file_name.endswith(\".json\") and cloud_event[\"type\"] == \"google.cloud.storage.object.v1.finalized\":\n        uris = read_uris_from_gcs(bucket_name, file_name)\n        if uris:\n            recrawl_uris_with_api(uris)",
+      "note": "Ensures the function only processes finalized Cloud Storage JSON objects."
+    },
+    {
+      "label": "Read URIs from GCS JSON",
+      "snippet": "storage_client = storage.Client()\nbucket = storage_client.bucket(bucket_name)\nblob = bucket.blob(file_name)\nfile_content = blob.download_as_text()\ndata = json.loads(file_content)\nreturn data.get(\"uris\", [])",
+      "note": "Loads the uploaded file and extracts the uris array expected by the recrawl request."
+    },
+    {
+      "label": "Call recrawlUris REST endpoint",
+      "snippet": "creds, _ = default()\nauth_req = GoogleAuthRequest()\ncreds.refresh(auth_req)\nurl = f\"https://discoveryengine.googleapis.com/v1alpha/projects/{PROJECT_ID}/locations/global/collections/default_collection/dataStores/{DATA_STORE_ID}/siteSearchEngine:recrawlUris\"\nheaders = {\"Authorization\": f\"Bearer {creds.token}\", \"Content-Type\": \"application/json\", \"X-Goog-User-Project\": PROJECT_ID}\nrequests.post(url, headers=headers, json={\"uris\": uris}, timeout=10)",
+      "note": "Uses application default credentials to invoke the Discovery Engine manual recrawl API."
+    },
+    {
+      "label": "Retry transient request failures",
+      "snippet": "for attempt in range(3):\n    try:\n        response = requests.post(url, headers=headers, json=data, timeout=10)\n        response.raise_for_status()\n        return\n    except requests.exceptions.RequestException as e:\n        if attempt < 2 and isinstance(e, (requests.exceptions.ConnectionError, requests.exceptions.Timeout)):\n            time.sleep(5)",
+      "note": "Retries only connection and timeout failures, while raising for bad HTTP status codes."
+    }
+  ],
+  "when_to_use": "Use this pattern when an existing Vertex AI Search advanced website datastore needs event-driven manual recrawls from explicit URL lists.",
+  "gotchas": [
+    "The notebook is not self-contained and requires an existing advanced website search datastore.",
+    "PROJECT_ID and DATA_STORE_ID must be replaced, and the notebook recommends environment variables for them.",
+    "Manual refresh recrawls explicit URLs, not URL patterns, and is subject to documented recrawl limits.",
+    "The function service account needs permissions such as Storage Object Viewer and Discovery Engine Admin plus invocation, service account, and logging roles listed in the notebook.",
+    "The sample uses us-central1 for the bucket and function example, while the recrawl API path uses locations/global.",
+    "The sample retry block calls time.sleep(5) but does not import time."
+  ],
+  "best_practices": [
+    "Use a Cloud Storage staging bucket for JSON files containing URLs to recrawl.",
+    "Trigger processing on google.cloud.storage.object.v1.finalized events and filter for .json files.",
+    "Use functions-framework, described as the recommended way at the time of the notebook.",
+    "Fetch an access token with google-auth default credentials before calling the REST API.",
+    "Set a request timeout and retry connection or timeout failures up to three times.",
+    "Check Cloud Run Functions logs after uploading a sample JSON test file."
+  ],
+  "concepts": [
+    "Vertex AI Search",
+    "MLOps & Deployment",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI Search",
+    "Cloud Storage",
+    "Cloud Run"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "search/vais-building-blocks/manual_recrawl_urls_with_trigger.ipynb",
+  "title": "Event-based Triggering of Manual Recrawl for Vertex AI Search Advanced Website Datastores",
+  "area": "search",
+  "area_label": "Vertex AI Search",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/search/vais-building-blocks/manual_recrawl_urls_with_trigger.ipynb",
+  "slug": "search-vais-building-blocks-manual-recrawl-urls-with-trigger",
+  "source_sha1": "aeee604b4858455f458ee157190d41f494c0ed2c",
+  "signals": [
+    "agent",
+    "bigquery",
+    "discoveryengine",
+    "rag",
+    "vertexai"
+  ]
+}

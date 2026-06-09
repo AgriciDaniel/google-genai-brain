@@ -1,0 +1,56 @@
+{
+  "definition": "Translation on Google Cloud covers translating text with Cloud Translation API, improving domain consistency with glossaries, preparing custom NMT training data, and evaluating translation quality with Vertex AI evaluation metrics.",
+  "overview": "Engineers typically start with Cloud Translation API for language translation, using explicit source and target language codes and regional resource paths. For domain-specific terminology, Cloud Storage-backed glossaries help keep short words and phrases translated consistently.\n\nFor custom model work, training data quality is central: source and reference DOCX content must be aligned, cleaned, validated, and exported as TSV before import from Cloud Storage. Bad or risky rows, such as mismatched blocks or lines over 200 words, should be captured instead of silently included.\n\nEvaluation is handled with Vertex AI EvalTask over stored translation responses. Use structured source, response, and reference columns, then inspect both aggregate metrics and row-level results from BLEU, COMET, and MetricX.",
+  "canonical_workflow": [
+    "Configure project ID, region, authentication, and required packages for the notebook environment.",
+    "Create or load source text and set source_language_code and target_language_code explicitly.",
+    "Call Cloud Translation API using regional resource paths, optionally with a Cloud Storage-backed glossary for domain terms.",
+    "For custom NMT training, validate matching DOCX source and reference files before processing.",
+    "Remove empty lines, preserve paragraph and table order, and generate aligned TSV training pairs while capturing mismatches and over-200-word lines.",
+    "Upload or reference the TSV from Cloud Storage before importing data for custom training.",
+    "Evaluate stored translation responses with Vertex AI EvalTask using source, response, and reference columns.",
+    "Review summary and row-level metrics, then clean up the ExperimentRun created by evaluation."
+  ],
+  "best_practices": [
+    "Initialize Vertex AI with an explicit project and location before using evaluation APIs.",
+    "Install google-cloud-aiplatform with the evaluation extra before importing Vertex AI evaluation APIs.",
+    "Use a structured pandas DataFrame with source, response, and reference columns for translation evaluation.",
+    "Inspect both summary metrics and row-based metrics from EvalResult to understand aggregate quality and individual failures.",
+    "Delete the ExperimentRun referenced by evaluation metadata when finished.",
+    "Use environment variables for project ID and region when notebook parameters are not provided.",
+    "Set source_language_code and target_language_code explicitly for translation calls.",
+    "Use client.common_location_path for regional Translation API resource paths.",
+    "Use glossaries to consistently translate domain-specific words and short phrases.",
+    "Check Translation API documentation for supported language codes, content formats, available regions, and advanced endpoints.",
+    "Remove empty lines from both source and reference documents before generating training pairs.",
+    "Preserve document order across paragraphs and tables when creating training data.",
+    "Validate source and reference paths and formats before processing.",
+    "Capture mismatched blocks and over-200-word lines instead of silently writing bad TSV rows.",
+    "Use dataset display names built from prefix, source language, target language, and optional suffix."
+  ],
+  "common_pitfalls": [
+    "Forgetting to set PROJECT_ID before Vertex AI initialization.",
+    "Not restarting the Jupyter runtime after installing google-cloud-aiplatform[evaluation].",
+    "Assuming Colab authentication runs everywhere; the evaluation notebook only runs Colab auth when google.colab is present in sys.modules.",
+    "Overlooking that the evaluation notebook initializes Vertex AI in us-central1.",
+    "Deleting or losing track of the ExperimentRun referenced in eval_result.metadata during cleanup.",
+    "Forgetting that Cloud Translation and Cloud Storage are billable components.",
+    "Using glossary entries for long text instead of words or short phrases, usually fewer than five words.",
+    "Creating a TSV locally but passing import_data a local path instead of the required Cloud Storage URI."
+  ],
+  "key_models_apis": [
+    "Cloud Translation API",
+    "Cloud Translation API glossaries",
+    "Cloud Storage-backed glossary source files",
+    "Cloud Translation custom NMT training",
+    "Vertex AI EvalTask",
+    "BLEU",
+    "COMET",
+    "MetricX",
+    "google-cloud-aiplatform[evaluation]",
+    "pandas DataFrame"
+  ],
+  "start_here": "Start with \"Getting Started with Translation\" for the basic Cloud Translation API and glossary workflow.",
+  "concept": "Translation",
+  "notebook_count": 3
+}

@@ -1,0 +1,84 @@
+{
+  "one_liner": "Demonstrates Gemini text summarization prompts on Vertex AI and evaluates summaries with ROUGE.",
+  "summary": "This notebook teaches how to use a generative model on Vertex AI to summarize text in several formats, including short summaries, TL;DRs, bullet points, dialogue summaries with to-dos, hashtags, and title options. It initializes the Vertex AI SDK, loads gemini-2.0-flash, varies GenerationConfig parameters, and calls generate_content with task-specific prompts. It also compares a model-generated summary with a human reference summary using ROUGE scores.",
+  "models": [
+    "gemini-2.0-flash"
+  ],
+  "apis": [
+    "Vertex AI"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "rouge"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "import vertexai\n\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the Google Cloud project and region before using Vertex AI generative models."
+    },
+    {
+      "label": "Load Gemini model",
+      "snippet": "from vertexai.generative_models import GenerationConfig, GenerativeModel\n\ngeneration_model = GenerativeModel(\"gemini-2.0-flash\")",
+      "note": "Creates a reusable Gemini model client for all prompt examples."
+    },
+    {
+      "label": "Generate summary",
+      "snippet": "generation_config = GenerationConfig(temperature=0.1, max_output_tokens=256)\n\nresponse = generation_model.generate_content(\n    contents=prompt,\n    generation_config=generation_config,\n).text",
+      "note": "Shows the core pattern for sending a summarization prompt with controlled generation parameters."
+    },
+    {
+      "label": "Tune generation settings",
+      "snippet": "generation_config = GenerationConfig(\n    temperature=0.2,\n    max_output_tokens=256,\n    top_k=1,\n    top_p=0.8,\n)",
+      "note": "Demonstrates changing temperature, top_k, top_p, and output length for different summarization tasks."
+    },
+    {
+      "label": "Evaluate with ROUGE",
+      "snippet": "from rouge import Rouge\n\nROUGE = Rouge()\nROUGE.get_scores(candidate, reference)",
+      "note": "Compares a model-generated summary against a human-created reference summary."
+    }
+  ],
+  "when_to_use": "Use this pattern when building prompt-based text summarization workflows with Gemini on Vertex AI and basic ROUGE evaluation.",
+  "gotchas": [
+    "Vertex AI is a billable Google Cloud component.",
+    "A Google Cloud project is required and the Vertex AI API must be enabled.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "The notebook uses LOCATION = \"us-central1\" for Vertex AI initialization.",
+    "GenerationConfig values can change outputs, so the notebook recommends experimenting with parameters."
+  ],
+  "best_practices": [
+    "Initialize Vertex AI with an explicit project and location before model calls.",
+    "Use low temperature for concise summary generation when consistency is desired.",
+    "Adjust temperature, max_output_tokens, top_k, and top_p for different output styles.",
+    "Write prompts that specify the desired format, such as bullet points, TL;DR, to-dos, or title options.",
+    "Evaluate generated summaries against human-created summaries with ROUGE metrics."
+  ],
+  "concepts": [
+    "Prompt Engineering",
+    "Evaluation",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Gemini"
+  ],
+  "difficulty": "intro",
+  "domain": "retail",
+  "rel_path": "gemini/prompts/examples/text_summarization.ipynb",
+  "title": "Text Summarization with Generative Models on Vertex AI",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/prompts/examples/text_summarization.ipynb",
+  "slug": "gemini-prompts-examples-text-summarization",
+  "source_sha1": "99e4d9e5909a62f3901697d2ee4c73fa47290408",
+  "signals": [
+    "agent",
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

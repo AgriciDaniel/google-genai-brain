@@ -11,6 +11,35 @@ updated: 2026-06-09
 
 > [!tip] Distilled from 7 notebooks tagged [[Agent Engine]] in the GoogleCloudPlatform/generative-ai repository.
 
+## Do this
+
+- Test tools directly before wiring them into an agent, and test the full agent locally before deploying to Agent Engine.
+- Keep deployable agent objects serializable: keep __init__ lightweight and pickle-able, move heavy initialization to set_up, and use lazy initialization when executors or tools have non-pickleable state.
+- Wrap ADK agents with AdkApp for Agent Engine deployment and provide session_service, memory_service, and memory tools on the Runner or Agent when using managed state.
+- Use stable scopes such as user_id for Memory Bank so memories are isolated per user, client, or domain entity.
+- Generate memories from complete sessions or recent events, then retrieve them with scope-based lookup for small profiles or semantic search/top_k for targeted recall.
+- Use custom Memory Bank topics only after establishing a default baseline; keep topics focused, provide detailed descriptions with exclusions, and use realistic few-shot examples.
+- Persist complete message payloads and session events rather than plain text when frameworks need to reconstruct tool calls, intermediate steps, or conversation history.
+- Declare deployment dependencies explicitly through requirements, source packages, build_options, Dockerfiles, or Terraform artifacts so remote Agent Engine containers match the local environment.
+- Use Cloud Storage staging buckets and source-based or inline deployments for reproducible builds, CI/CD, and infrastructure-as-code workflows.
+- Pass project settings, model settings, credentials, and external API secrets through environment variables or secret-backed deployment mechanisms instead of hardcoding them.
+- For generated or untrusted code, use Agent Engine Sandbox or AgentEngineSandboxCodeExecutor instead of running code on the host system.
+- Enable tracing, inspect Cloud Trace or OpenInference spans, and convert traces to structured data when debugging tool use, latency, or execution paths.
+- Evaluate agents with datasets that include prompts, responses, intermediate events, predicted trajectories, and reference trajectories; start with tool selection before full trajectory and response metrics.
+- For A2A agents, define complete Agent Cards and AgentSkill metadata, use context_id/session_id for continuity, update task state with TaskUpdater, and poll until completed or failed before reading artifacts.
+- Clean up deployed agents, sandboxes, experiments, staging buckets, Agent Engine resources, GKE/Cloud Run/Cloud SQL resources, and Memory Bank data after tutorials or experiments.
+
+## Avoid this
+
+- Deploying before local validation often hides simple tool, prompt, packaging, or session bugs behind long-running Agent Engine builds.
+- Forgetting to enable required APIs, configure billing, set PROJECT_ID/LOCATION, authenticate, or grant service account IAM roles blocks deployment and tool access.
+- Using InMemorySessionService in production or scaled Cloud Run/GKE deployments loses state when processes restart or multiple instances serve requests.
+- Changing Memory Bank scope keys or user_id values makes prior memories invisible, and not every conversation produces a memory because Memory Bank stores extracted meaningful facts rather than raw dialogue.
+- Assuming wait_for_completion or add_events_to_memory behavior is always immediate is unsafe: blocking generation can slow notebooks, while non-blocking generation may not make memories available right away.
+- Putting non-pickleable MCP toolsets, local state, or heavy runtime objects into deployable agents causes serialization issues; root_agent.py, ModuleAgent, set_up, and lazy initialization are common fixes.
+- Omitting runtime requirements, source packages, custom installation scripts, or staging bucket permissions causes remote agents to fail even when local notebooks work.
+- Ignoring region, preview, and model-availability constraints leads to mismatches: many notebooks default to us-central1, some use global or europe-west1, and preview APIs or Live API endpoints have special requirements.
+
 ## From the notebooks
 
 **[[agents-agent-engine-memory-bank-get-started-with-memory-bank|Get started with Vertex AI Memory Bank]]**

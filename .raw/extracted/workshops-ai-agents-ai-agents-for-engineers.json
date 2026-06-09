@@ -1,0 +1,96 @@
+{
+  "one_liner": "Compares zero-shot, LangChain, and LangGraph essay generation with Gemini and Tavily search.",
+  "summary": "This notebook demonstrates three ways to generate essays with Gemini: a single zero-shot call, a LangChain pipeline, and an iterative LangGraph agent. It configures Google GenAI or Vertex AI access, adds Tavily search for recent information, then builds planning, research, writing, critique, and revision workflows.",
+  "models": [
+    "gemini-3.5-flash"
+  ],
+  "apis": [
+    "Gemini Developer API",
+    "Vertex AI",
+    "Tavily"
+  ],
+  "sdks": [
+    "google-genai",
+    "langchain",
+    "langgraph",
+    "langchain-google-genai",
+    "langchain-google-vertexai",
+    "langchain-community",
+    "tavily-python",
+    "pydantic"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create Gemini client",
+      "snippet": "from google import genai\n\nclient = genai.Client()\nMODEL_ID = \"gemini-3.5-flash\"\nresponse = client.models.generate_content(\n    model=MODEL_ID,\n    contents=prompt,\n)",
+      "note": "Shows the simplest zero-shot path for generating an essay with the Google GenAI SDK."
+    },
+    {
+      "label": "Switch LangChain Gemini backend",
+      "snippet": "if client.vertexai:\n    model = ChatVertexAI(project=PROJECT_ID, model=MODEL_ID, temperature=0)\nelse:\n    model = ChatGoogleGenerativeAI(model=MODEL_ID, temperature=0)",
+      "note": "Lets the same LangChain workflow run against Vertex AI or the Gemini Developer API."
+    },
+    {
+      "label": "Add Tavily research to chain",
+      "snippet": "tavily_tool = TavilySearchResults(max_results=5)\n\ndef research_fn(topic):\n    response = tavily_tool.invoke({\"query\": topic})\n    return \"\\n\".join([f\"- {r['content']}\" for r in response])",
+      "note": "Injects web search results so the essay can cover recent events not known to the model."
+    },
+    {
+      "label": "Compile LangGraph agent",
+      "snippet": "builder = StateGraph(AgentState)\nbuilder.add_node(\"planner\", plan_node)\nbuilder.add_node(\"generate\", generation_node)\nbuilder.add_node(\"reflect\", reflection_node)\nbuilder.add_node(\"research_plan\", research_plan_node)\nbuilder.add_node(\"research_critique\", research_critique_node)\ngraph = builder.compile(checkpointer=memory)",
+      "note": "Defines an iterative stateful agent that plans, researches, drafts, critiques, and revises."
+    },
+    {
+      "label": "Structured search queries",
+      "snippet": "class Queries(BaseModel):\n    \"\"\"Variants of query to search for.\"\"\"\n    queries: list[str]\n\nqueries = model.with_structured_output(Queries).invoke(messages)",
+      "note": "Constrains the model to produce search-query lists for research planning and critique follow-up."
+    }
+  ],
+  "when_to_use": "Use this pattern when a writing task needs Gemini plus external search, planning, and iterative critique for recent or research-backed content.",
+  "gotchas": [
+    "The notebook requires GOOGLE_API_KEY for Gemini Developer API or Google Cloud credentials plus Vertex AI API enabled for Vertex AI.",
+    "TAVILY_API_KEY must be set before running the search-backed LangChain and LangGraph sections.",
+    "The notebook installs packages and then restarts the Jupyter runtime before continuing.",
+    "PROJECT_ID must be set or available from GOOGLE_CLOUD_PROJECT when using Vertex AI.",
+    "LOCATION defaults to us-central1 from GOOGLE_CLOUD_REGION when not set.",
+    "The graph stops revisions only when revision_number exceeds max_revisions."
+  ],
+  "best_practices": [
+    "Use temperature=0 for deterministic LangChain and LangGraph essay workflows.",
+    "Verify whether the GenAI client is using Gemini Developer API, Vertex AI project/location, or Vertex AI express mode.",
+    "Use Tavily search when the prompt asks about recent events that the model may not know.",
+    "Separate planning, research, writing, reflection, and critique research into explicit LangGraph nodes.",
+    "Compile the graph with MemorySaver and run it with a thread_id for state management.",
+    "Limit generated research queries to 3 max in the research prompts."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Prompt Engineering",
+    "Function Calling & Tools"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "LangChain",
+    "LangGraph",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "education",
+  "rel_path": "workshops/ai-agents/ai_agents_for_engineers.ipynb",
+  "title": "AI Agents for Engineers (Evolution of AI Agents)",
+  "area": "workshops",
+  "area_label": "Workshops",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/workshops/ai-agents/ai_agents_for_engineers.ipynb",
+  "slug": "workshops-ai-agents-ai-agents-for-engineers",
+  "source_sha1": "1ffa1cc2e16f4600c8cca69e122ed786310ac7b7",
+  "signals": [
+    "agent",
+    "gemini",
+    "langchain",
+    "langgraph",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

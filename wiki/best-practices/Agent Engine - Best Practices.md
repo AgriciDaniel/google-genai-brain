@@ -3,13 +3,42 @@ type: best-practices
 concept: Agent Engine
 tags:
   - best-practices
-notebooks: 36
+notebooks: 49
 updated: 2026-06-09
 ---
 
 # Agent Engine — Best Practices
 
-> [!tip] Distilled from 36 notebooks tagged [[Agent Engine]] in the GoogleCloudPlatform/generative-ai repository.
+> [!tip] Distilled from 49 notebooks tagged [[Agent Engine]] in the GoogleCloudPlatform/generative-ai repository.
+
+## Do this
+
+- Test tools directly before wiring them into an agent, and test the full agent locally before deploying to Agent Engine.
+- Keep deployable agent objects serializable: keep __init__ lightweight and pickle-able, move heavy initialization to set_up, and use lazy initialization when executors or tools have non-pickleable state.
+- Wrap ADK agents with AdkApp for Agent Engine deployment and provide session_service, memory_service, and memory tools on the Runner or Agent when using managed state.
+- Use stable scopes such as user_id for Memory Bank so memories are isolated per user, client, or domain entity.
+- Generate memories from complete sessions or recent events, then retrieve them with scope-based lookup for small profiles or semantic search/top_k for targeted recall.
+- Use custom Memory Bank topics only after establishing a default baseline; keep topics focused, provide detailed descriptions with exclusions, and use realistic few-shot examples.
+- Persist complete message payloads and session events rather than plain text when frameworks need to reconstruct tool calls, intermediate steps, or conversation history.
+- Declare deployment dependencies explicitly through requirements, source packages, build_options, Dockerfiles, or Terraform artifacts so remote Agent Engine containers match the local environment.
+- Use Cloud Storage staging buckets and source-based or inline deployments for reproducible builds, CI/CD, and infrastructure-as-code workflows.
+- Pass project settings, model settings, credentials, and external API secrets through environment variables or secret-backed deployment mechanisms instead of hardcoding them.
+- For generated or untrusted code, use Agent Engine Sandbox or AgentEngineSandboxCodeExecutor instead of running code on the host system.
+- Enable tracing, inspect Cloud Trace or OpenInference spans, and convert traces to structured data when debugging tool use, latency, or execution paths.
+- Evaluate agents with datasets that include prompts, responses, intermediate events, predicted trajectories, and reference trajectories; start with tool selection before full trajectory and response metrics.
+- For A2A agents, define complete Agent Cards and AgentSkill metadata, use context_id/session_id for continuity, update task state with TaskUpdater, and poll until completed or failed before reading artifacts.
+- Clean up deployed agents, sandboxes, experiments, staging buckets, Agent Engine resources, GKE/Cloud Run/Cloud SQL resources, and Memory Bank data after tutorials or experiments.
+
+## Avoid this
+
+- Deploying before local validation often hides simple tool, prompt, packaging, or session bugs behind long-running Agent Engine builds.
+- Forgetting to enable required APIs, configure billing, set PROJECT_ID/LOCATION, authenticate, or grant service account IAM roles blocks deployment and tool access.
+- Using InMemorySessionService in production or scaled Cloud Run/GKE deployments loses state when processes restart or multiple instances serve requests.
+- Changing Memory Bank scope keys or user_id values makes prior memories invisible, and not every conversation produces a memory because Memory Bank stores extracted meaningful facts rather than raw dialogue.
+- Assuming wait_for_completion or add_events_to_memory behavior is always immediate is unsafe: blocking generation can slow notebooks, while non-blocking generation may not make memories available right away.
+- Putting non-pickleable MCP toolsets, local state, or heavy runtime objects into deployable agents causes serialization issues; root_agent.py, ModuleAgent, set_up, and lazy initialization are common fixes.
+- Omitting runtime requirements, source packages, custom installation scripts, or staging bucket permissions causes remote agents to fail even when local notebooks work.
+- Ignoring region, preview, and model-availability constraints leads to mismatches: many notebooks default to us-central1, some use global or europe-west1, and preview APIs or Live API endpoints have special requirements.
 
 ## From the notebooks
 
@@ -264,6 +293,97 @@ updated: 2026-06-09
 - Use separate vector store tables for movie and book data.
 - Use Cloud Storage as the source for reusable JSON document datasets.
 - Clean up Agent Engine apps and Cloud SQL instances after the tutorial to avoid billing.
+
+**[[gemini-agent-engine-tutorial-mcp-toolbox-for-databases|Deploying an Agent with Agent Engine and MCP Toolbox for Databases]]**
+- Test the HotelBookingAgent locally before deploying it to Agent Engine.
+- Use Secret Manager to provide the Toolbox tools file to Cloud Run.
+- Grant service accounts explicit roles for Cloud SQL, Vertex AI, Secret Manager, and service usage.
+- Use parameterized SQL statements in Toolbox tool definitions.
+- Initialize Vertex AI with a Cloud Storage staging bucket before Agent Engine deployment.
+
+**[[gemini-agent-engine-tutorial-vertex-ai-search-rag-agent|Building a Conversational Search Agent with Agent Engine and RAG on Vertex AI Search]]**
+- Test the Vertex AI Search function directly before wiring it into the agent.
+- Test the agent locally before deploying it to Agent Engine.
+- Use ChatMessageHistory and session_id to preserve conversational context across follow-up questions.
+- Set deployment requirements explicitly so Agent Engine has the needed LangChain and Discovery Engine packages.
+- Use temperature 0 for the demonstrated search agent behavior.
+
+**[[gemini-evaluation-create-agent-and-run-evaluation|Create & Deploy Agent and Run Gen AI Agent Evaluation]]**
+- Create a small agent-specific evaluation dataset before running evaluation.
+- Run inference first so the dataset contains response and intermediate_events columns.
+- Use AgentInfo.load_from_agent with the agent definition and deployed resource name.
+- Persist managed evaluation results to Cloud Storage when results need to be retrieved later.
+- Poll evaluation runs until they reach SUCCEEDED, FAILED, or CANCELLED before displaying final results.
+
+**[[gemini-evaluation-multi-turn-agent-evaluation-with-user-simulation-metric-registration-auto-loss-analysis|Gen AI Eval - Multi-turn Agent Eval, User Simulation, Metric Registration, Auto-Loss Analysis]]**
+- Load AgentInfo from the ADK agent before scenario generation.
+- Throttle evaluation calls with evaluation_service_qps.
+- Register custom metrics once and reference their metric_resource_name in evaluation runs.
+- Return a dictionary from custom LLM metric result_parsing_function.
+- Use predefined multi-turn metrics for tool use quality, trajectory quality, and task success.
+
+**[[gemini-sample-apps-photo-discovery-ag-web-ag-setup-re|Building a photo recognition agent: Agent Engine setup]]**
+- Pin setup dependencies for the notebook environment.
+- Restart the runtime after installing packages.
+- Initialize Vertex AI with project, location, and staging bucket before creating Agent Engine resources.
+- Define tool functions with typed arguments, docstrings, and dictionary responses.
+- Test the agent locally with agent.query before deploying it remotely.
+
+**[[gemini-use-cases-graphrag-agentic-graph-rag-neo4j|🛡️ Agentic GraphRAG: Cybersecurity Threat Intelligence]]**
+- Authenticate in Colab with google.colab.auth.authenticate_user when running in Colab.
+- Use vertexai.init with explicit project and location before Vertex AI operations.
+- Re-initialize Neo4j and imports inside the tool function for serialization contexts.
+- Give the ADK agent explicit instructions to use query_threat_graph first for threats, actors, and CVEs.
+- Test the ADK app locally before deploying to Vertex AI Agent Engine.
+
+**[[gemini-use-cases-graphrag-graph-rag-spanner-sdk-adk|GraphRAG on Google Cloud With Spanner and Vertex AI Agent Engine]]**
+- Constrain graph extraction with allowed_nodes and allowed_relationships.
+- Use temperature=0 for deterministic graph Q&A and entity rewriting.
+- Store embeddings alongside graph-related text in Spanner for semantic matching.
+- Combine vector search with graph search when exact graph entity names may not match user phrasing.
+- Configure ADK instructions to check the graph database before broader Google Search.
+
+**[[gemini-use-cases-graphrag-tourism-agentic-graph-rag-neo4j|🌿 Eco-Nomad Swarm: 100% Real-Data Sustainable Travel Orchestration]]**
+- Use live databases or real-world REST endpoints instead of mocked travel, weather, forex, or translation data.
+- Chain tool outputs deterministically, such as graph-derived country to RESTCountries currency to Frankfurter forex conversion.
+- Keep agent tools narrow and domain-specific: graph routing, demographics, treasury, climate, web intelligence, and translation.
+- Use exact 3-letter currency codes for live currency conversion.
+- Initialize Vertex AI with project, region, and a staging bucket before production deployment.
+
+**[[open-models-agents-qwen3-adk-vertexai|Building an ADK agent using QWEN 3 on Vertex AI]]**
+- Smoke test the deployed model endpoint with LiteLLM before building the full ADK agent.
+- Use InMemorySessionService and adk.Runner to test agent behavior locally before deployment.
+- Wrap Python functions with FunctionTool so ADK can call them as tools.
+- Use reasoning_engines.AdkApp before deploying the ADK agent to Agent Engine.
+- Delete the Vertex AI Endpoint and Agent Engine after use to avoid ongoing charges.
+
+**[[search-gemini-enterprise-gemini-enterprise-prompt-management|Gemini Enterprise custom agent with prompt management]]**
+- Create the managed prompt once and reuse its prompt_id rather than hard-coding instructions in the deployed agent.
+- Fetch the prompt in before_agent_callback so prompt text is centrally managed.
+- Pass schema DDL as a text/plain file part instead of assuming schema context.
+- Use low temperature for SQL generation.
+- Enable tracing in AdkApp for local testing.
+
+**[[search-gemini-enterprise-gemini-enterprise-session|Gemini Enterprise custom agent with Vertex AI session]]**
+- Use VertexAiSessionService when an agent needs persistent session state.
+- Split agent responsibilities into query completeness checking and itinerary generation.
+- Use a low temperature of 0.01 for the root agent configuration.
+- Use a session_service_builder when creating reasoning_engines.AdkApp.
+- Test the same multi-turn queries locally and through the remote Agent Engine app.
+
+**[[search-gemini-enterprise-mcp-with-gemini-enterprise|MCP Server with Gemini Enterprise]]**
+- Keep the MCP server private on Cloud Run with --no-allow-unauthenticated.
+- Use environment variables for project, dataset, table, host, port, and region configuration.
+- Test the ADK agent locally with reasoning_engines.AdkApp before deploying to Agent Engine.
+- Declare Agent Engine runtime requirements explicitly when creating the remote app.
+- Use a structured agent instruction that asks for employee ID, start date, and end date before applying leave.
+
+**[[search-gemini-enterprise-oss-model-with-gemini-enterprise|Open Source Models (Gemma) as a agent with Gemini Enterprise]]**
+- Deploy the open-source model first, then integrate it through a tool function before agent deployment.
+- Keep the Cloud Run model endpoint private and authenticate with an ID token.
+- Test the ADK app locally with a session and stream_query before creating the remote Agent Engine app.
+- Pin runtime requirements when deploying the agent to Agent Engine.
+- Use a staging bucket when initializing Vertex AI for Agent Engine deployment.
 
 ---
 _Back to [[Agent Engine]] · [[Best Practices|Best Practices Map]]_

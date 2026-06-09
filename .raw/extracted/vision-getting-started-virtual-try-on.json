@@ -1,0 +1,84 @@
+{
+  "one_liner": "Uses Google Gen AI SDK to generate virtual try-on images from local and Cloud Storage clothing images.",
+  "summary": "This notebook teaches how to call the Virtual Try-On model with person and product images using the Google Gen AI SDK for Python. It demonstrates local-file try-on for separate top and bottom items, combining outfit items into one product image, and using a Cloud Storage clothing image with an Imagen-generated person. The workflow covers authentication, project and region setup, image display helpers, model calls, safety filters, output formats, and saving generated output.",
+  "models": [
+    "virtual-try-on-001",
+    "imagen-4.0-generate-001"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Gen AI client",
+      "snippet": "PROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nclient = genai.Client(\n    enterprise=True,\n    project=PROJECT_ID,\n    location=LOCATION,\n)",
+      "note": "Configures the SDK client with a Google Cloud project and region for model calls."
+    },
+    {
+      "label": "Virtual try-on from local files",
+      "snippet": "response = client.models.recontext_image(\n    model=\"virtual-try-on-001\",\n    source=RecontextImageSource(\n        person_image=Image.from_file(location=person_image),\n        product_images=[ProductImage(product_image=Image.from_file(location=top_image))],\n    ),\n    config=RecontextImageConfig(output_mime_type=\"image/jpeg\", number_of_images=1),\n)",
+      "note": "Shows the core Virtual Try-On request using a local person image and local clothing image."
+    },
+    {
+      "label": "Generate person with Imagen",
+      "snippet": "image = client.models.generate_images(\n    model=\"imagen-4.0-generate-001\",\n    prompt=prompt,\n    config=GenerateImagesConfig(\n        output_mime_type=\"image/jpeg\",\n        number_of_images=1,\n        image_size=\"2K\",\n    ),\n)",
+      "note": "Creates a person image that can be passed directly into the Virtual Try-On workflow."
+    },
+    {
+      "label": "Use Cloud Storage product image",
+      "snippet": "ProductImage(\n    product_image=Image(\n        gcs_uri=\"gs://cloud-samples-data/generative-ai/image/dress.jpg\"\n    )\n)",
+      "note": "Demonstrates referencing a clothing image stored in Cloud Storage instead of a local file."
+    }
+  ],
+  "when_to_use": "Use this pattern when building fashion or retail workflows that generate images of a person wearing one or more clothing items.",
+  "gotchas": [
+    "The notebook requires an existing Google Cloud project and enabling the Agent Platform API link for aiplatform.googleapis.com.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "PROJECT_ID must be supplied or available through GOOGLE_CLOUD_PROJECT.",
+    "LOCATION defaults to us-central1 when GOOGLE_CLOUD_REGION is not set.",
+    "The Virtual Try-On model can only specify one clothing item per request unless multiple items are combined into one product image.",
+    "The notebook points readers to Virtual Try-On quotas and Imagen pricing documentation.",
+    "Generated images use safety_filter_level settings such as BLOCK_LOW_AND_ABOVE or BLOCK_MEDIUM_AND_ABOVE.",
+    "SynthID digital watermarking is added by default according to the notebook."
+  ],
+  "best_practices": [
+    "Use Image.from_file for local person and product images.",
+    "Save an intermediate try-on output locally when it will be reused in a later request.",
+    "Set output_mime_type and number_of_images explicitly in RecontextImageConfig or GenerateImagesConfig.",
+    "Use safety_filter_level explicitly when generating or recontextualizing images.",
+    "Combine multiple clothing items into one photo when trying on multiple items in a single request.",
+    "Use a gcs_uri Image object when the product image is stored in Cloud Storage.",
+    "Convert display images to RGB for broader Jupyter environment support."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Vision",
+    "Image & Video Generation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Cloud Storage",
+    "Imagen"
+  ],
+  "difficulty": "intro",
+  "domain": "retail",
+  "rel_path": "vision/getting-started/virtual_try_on.ipynb",
+  "title": "Virtual Try-On: Image Generation",
+  "area": "vision",
+  "area_label": "Vision",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/vision/getting-started/virtual_try_on.ipynb",
+  "slug": "vision-getting-started-virtual-try-on",
+  "source_sha1": "611a9b2cfe238c90ff6e9dc64e99823d10cb1436",
+  "signals": [
+    "agent",
+    "bigquery",
+    "google.genai",
+    "imagen",
+    "rag"
+  ]
+}

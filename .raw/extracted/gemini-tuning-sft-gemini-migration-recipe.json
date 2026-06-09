@@ -1,0 +1,77 @@
+{
+  "one_liner": "Migrates explicit SFT hyperparameters from gemini-1.5-flash-002 tuning jobs to gemini-2.5-flash.",
+  "summary": "This notebook shows how to inspect an existing Vertex AI Gemini supervised tuning job and transform its explicitly set hyperparameters for migration. It initializes the Google Gen AI SDK with Vertex AI, retrieves a legacy tuning job, derives new epoch and learning-rate settings, then creates a new tuning job on gemini-2.5-flash using the same Cloud Storage datasets.",
+  "models": [
+    "gemini-1.5-flash-002",
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Vertex AI GenAI client",
+      "snippet": "from google import genai\n\nclient = genai.Client(\n    vertexai=True,\n    project=PROJECT_ID,\n    location=LOCATION,\n)",
+      "note": "Uses google-genai against Vertex AI with project and location configuration."
+    },
+    {
+      "label": "Extract tuning specs",
+      "snippet": "def get_tuning_job_hparams(tuning_job):\n    spec = tuning_job.supervised_tuning_spec\n    hparams = spec.hyper_parameters\n    stats = tuning_job.tuning_data_stats.supervised_tuning_data_stats\n    return {\n        \"base_model\": tuning_job.base_model,\n        \"training_dataset_uri\": spec.training_dataset_uri,\n        \"epoch_count\": hparams.epoch_count,\n        \"learning_rate_multiplier\": hparams.learning_rate_multiplier,\n        \"sft_num_examples\": stats.tuning_dataset_example_count,\n    }",
+      "note": "Reads legacy tuning metadata and data statistics needed for migration decisions."
+    },
+    {
+      "label": "Map legacy hyperparameters",
+      "snippet": "def gemini_1_5_flash_to_gemini_2_5_flash(old_specs):\n    if old_specs.get(\"base_model\") != \"gemini-1.5-flash-002\":\n        return None\n    new_specs = {\n        \"base_model\": \"gemini-2.5-flash\",\n        \"training_dataset_uri\": old_specs[\"training_dataset_uri\"],\n        \"validation_dataset_uri\": old_specs[\"validation_dataset_uri\"],\n    }\n    new_specs[\"learning_rate_multiplier\"] = lrm_1_5_flash_to_2_5_flash(old_specs[\"learning_rate_multiplier\"])\n    return new_specs",
+      "note": "Applies notebook-defined migration logic instead of reusing legacy values blindly."
+    },
+    {
+      "label": "Create migrated tuning job",
+      "snippet": "tuning_job = client.tunings.tune(\n    base_model=new_job_specs[\"base_model\"],\n    training_dataset=types.TuningDataset(gcs_uri=new_job_specs[\"training_dataset_uri\"]),\n    config=types.CreateTuningJobConfig(\n        epoch_count=new_job_specs[\"epoch_count\"],\n        adapter_size=new_job_specs[\"adapter_size\"],\n        learning_rate_multiplier=new_job_specs[\"learning_rate_multiplier\"],\n    ),\n)",
+      "note": "Starts a new tuning job on the migrated base model with converted hyperparameters."
+    }
+  ],
+  "when_to_use": "Use this pattern when migrating explicitly configured Gemini 1.5 Flash supervised tuning jobs to Gemini 2.5 Flash.",
+  "gotchas": [
+    "Vertex AI API must be enabled for the Google Cloud project.",
+    "Colab requires explicit user authentication with google.colab.auth.authenticate_user().",
+    "The notebook says default legacy hyperparameters can rely on API or SDK defaults instead of this recipe.",
+    "PROJECT_NUMBER is used to build the tuning job resource name but is not defined in the shown setup cells.",
+    "The API does not provide max_seq_len, so the notebook estimates it from max input plus max output token distributions.",
+    "LOCATION defaults to global from GOOGLE_CLOUD_REGION when not supplied."
+  ],
+  "best_practices": [
+    "Do not apply the same hyperparameters from legacy Gemini models to latest Gemini models because model architecture and tuning infrastructure changed.",
+    "Use API or SDK defaults for new models when the legacy tuning job did not explicitly set hyperparameters.",
+    "Reuse the existing training and validation dataset URIs when creating the migrated tuning job.",
+    "Check tuning data statistics before changing epoch count for migration."
+  ],
+  "concepts": [
+    "Tuning & Customization",
+    "MLOps & Deployment"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/tuning/sft_gemini_migration_recipe.ipynb",
+  "title": "Vertex AI SFT Gemini Migration Recipe",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/tuning/sft_gemini_migration_recipe.ipynb",
+  "slug": "gemini-tuning-sft-gemini-migration-recipe",
+  "source_sha1": "a19308c351b61d9174a5621259a5d6da7688ccef",
+  "signals": [
+    "bigquery",
+    "gemini",
+    "google.genai",
+    "vertexai"
+  ]
+}

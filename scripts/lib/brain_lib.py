@@ -100,10 +100,18 @@ def linkable_model(model: str) -> bool:
     return bool(_MODEL_RE.match(m))
 
 
+def _safe_alias(alias: str) -> str:
+    """Aliases can come from notebook titles; strip characters that would break
+    the [[target|alias]] syntax (brackets, pipe)."""
+    return alias.replace("[", "").replace("]", "").replace("|", " ").strip()
+
+
 def wikilink(target: str, alias: str | None = None) -> str:
     """Build an Obsidian wikilink. `target` is a page name without extension."""
-    if alias and alias != target:
-        return f"[[{target}|{alias}]]"
+    if alias:
+        alias = _safe_alias(alias)
+        if alias and alias != target:
+            return f"[[{target}|{alias}]]"
     return f"[[{target}]]"
 
 

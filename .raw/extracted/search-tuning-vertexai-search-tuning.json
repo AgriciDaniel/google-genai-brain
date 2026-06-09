@@ -1,0 +1,112 @@
+{
+  "one_liner": "Tunes Vertex AI Search with JSONL/TSV Q&A data and tests a search app over Cloud Storage PDFs.",
+  "summary": "This notebook demonstrates how to prepare search tuning data from Kubernetes FAQ Markdown files, generating JSONL corpus/query files and TSV train/test mappings. It creates a Cloud Storage-backed Vertex AI Search data store, imports PDF documents, builds a search app with LLM summaries and citations, then submits a Discovery Engine search-tuning job. The workflow also shows pre-tuning search testing and stresses that the search app must be rebuilt after datastore refreshes.",
+  "models": [],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Search",
+    "Discovery Engine",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "vertexai",
+    "google-cloud-discoveryengine",
+    "google-cloud-aiplatform",
+    "shortuuid"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI context",
+      "snippet": "PROJECT_ID = \"genai-customersupport\"\nLOCATION = \"global\"\nSTORAGE_LOCATION = \"us\"\n\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the project and global location used by Vertex AI and Discovery Engine resources."
+    },
+    {
+      "label": "Create JSONL corpus and query files",
+      "snippet": "json_line = '{{\"_id\": \"ans{:04d}\", \"text\": \"{}\" }}\\n'.format(\n    idx, str.strip(answer).replace(\"\\n\", \" \")\n)\n\njson_line = '{{ \"_id\": \"que{:04d}\", \"text\": \"{}\" }}\\n'.format(\n    idx, str.strip(question).replace(\"\\n\", \" \")\n)",
+      "note": "Search tuning data uses identifier-text JSONL records for answer corpus and user queries."
+    },
+    {
+      "label": "Create TSV train and test mappings",
+      "snippet": "json_line = \"query-id\\tcorpus-id\\tscore\\n\"\nfor question in questions:\n    json_line = f\"que{idx:04d}\\tans{idx:04d}\\t1\\n\"\n    jsonfile += json_line\n    if idx > 0.85 * len_questions:\n        break",
+      "note": "Maps query IDs to corpus IDs with relevance scores and splits roughly 85 percent for training."
+    },
+    {
+      "label": "Create Vertex AI Search data store",
+      "snippet": "data_store = discoveryengine.DataStore(\n    display_name=data_store_name,\n    industry_vertical=discoveryengine.IndustryVertical.GENERIC,\n    solution_types=[discoveryengine.SolutionType.SOLUTION_TYPE_SEARCH],\n    content_config=discoveryengine.DataStore.ContentConfig.CONTENT_REQUIRED,\n)\noperation = client.create_data_store(request=request)",
+      "note": "Defines a generic search data store that requires document content for indexing."
+    },
+    {
+      "label": "Import Cloud Storage documents",
+      "snippet": "document_import_request = discoveryengine.ImportDocumentsRequest(\n    parent=parent,\n    gcs_source=discoveryengine.GcsSource(\n        input_uris=[f\"{SEARCH_DATASTORE_PATH_REMOTE}/*\"],\n        data_schema=\"content\",\n    ),\n    reconciliation_mode=discoveryengine.ImportDocumentsRequest.ReconciliationMode.INCREMENTAL,\n)",
+      "note": "Indexes unstructured documents from Cloud Storage using incremental reconciliation."
+    },
+    {
+      "label": "Create LLM-enabled search app",
+      "snippet": "engine = discoveryengine.Engine(\n    display_name=engine_name,\n    industry_vertical=discoveryengine.IndustryVertical.GENERIC,\n    solution_type=discoveryengine.SolutionType.SOLUTION_TYPE_SEARCH,\n    search_engine_config=discoveryengine.Engine.SearchEngineConfig(\n        search_tier=discoveryengine.SearchTier.SEARCH_TIER_ENTERPRISE,\n        search_add_ons=[discoveryengine.SearchAddOn.SEARCH_ADD_ON_LLM],\n    ),\n    data_store_ids=data_store_ids,\n)",
+      "note": "Builds an enterprise Vertex AI Search app with the LLM add-on for generated summaries."
+    },
+    {
+      "label": "Search with snippets and citations",
+      "snippet": "content_search_spec = discoveryengine.SearchRequest.ContentSearchSpec(\n    snippet_spec=discoveryengine.SearchRequest.ContentSearchSpec.SnippetSpec(\n        return_snippet=True\n    ),\n    summary_spec=discoveryengine.SearchRequest.ContentSearchSpec.SummarySpec(\n        summary_result_count=5,\n        include_citations=True,\n        model_spec=discoveryengine.SearchRequest.ContentSearchSpec.SummarySpec.ModelSpec(version=\"stable\"),\n    ),\n)",
+      "note": "Requests snippets and cited summaries from search results."
+    },
+    {
+      "label": "Submit search tuning job",
+      "snippet": "operation = client.train_custom_model(\n    request=discoveryengine.TrainCustomModelRequest(\n        gcs_training_input=discoveryengine.TrainCustomModelRequest.GcsTrainingInput(\n            corpus_data_path=corpus_data_path,\n            query_data_path=query_data_path,\n            train_data_path=train_data_path,\n            test_data_path=test_data_path,\n        ),\n        data_store=data_store,\n        model_type=\"search-tuning\",\n    )\n)",
+      "note": "Starts a Discovery Engine custom model training operation for Vertex AI Search tuning."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need to tune Vertex AI Search responses with domain-specific Q&A data and indexed documents.",
+  "gotchas": [
+    "The Vertex AI API must be enabled and the notebook authenticates with gcloud auth login or Colab auth.",
+    "The runtime must restart after installing google-cloud-aiplatform and google-cloud-discoveryengine.",
+    "The notebook sets LOCATION to global and only builds regional Discovery Engine client options when LOCATION is not global.",
+    "Tuning data must be uploaded to Cloud Storage as JSONL corpus/query files and TSV train/test files.",
+    "Markdown FAQ files are converted to PDF because the notebook states Vertex AI Search cannot accept Markdown files.",
+    "PDF conversion is platform-specific: macOS uses Homebrew and xelatex, Linux uses apt-get and pdflatex.",
+    "BEIR and SciFact datasets are described as large enough to make tuning jobs run too long, so the notebook starts with small Kubernetes FAQ data.",
+    "The notebook states users must rebuild the search app after rebuilding or refreshing the datastore."
+  ],
+  "best_practices": [
+    "Prepare datasets in JSONL format with identifier-text pairs.",
+    "Represent query-to-answer mappings in tab-separated TSV files.",
+    "Upload additional tuning documents and datasets to Cloud Storage before datastore refresh and tuning.",
+    "Use INCREMENTAL document import when adding files to the datastore.",
+    "Keep a baseline search result before tuning so it can be compared with post-tuning behavior.",
+    "Configure summaries with citations when checking correctness against source documents.",
+    "Use generated PDFs for Markdown source documents before importing into the Vertex AI Search datastore.",
+    "Delete engines, purge documents, and delete data stores with helper functions when cleaning up resources."
+  ],
+  "concepts": [
+    "Vertex AI Search",
+    "Tuning & Customization",
+    "RAG & Grounding"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Vertex AI Search",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "",
+  "rel_path": "search/tuning/vertexai-search-tuning.ipynb",
+  "title": "Search tuning in Vertex AI Search",
+  "area": "search",
+  "area_label": "Vertex AI Search",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/search/tuning/vertexai-search-tuning.ipynb",
+  "slug": "search-tuning-vertexai-search-tuning",
+  "source_sha1": "fe43a078536607fe517eac615173dbb82cf730b1",
+  "signals": [
+    "agent",
+    "bigquery",
+    "discoveryengine",
+    "embedding",
+    "evaluation",
+    "gemini",
+    "langchain",
+    "rag",
+    "vertexai"
+  ]
+}

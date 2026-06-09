@@ -1,0 +1,87 @@
+{
+  "one_liner": "Deploys gated Gemma 7B IT from Hugging Face to Vertex AI using a TGI deep learning container.",
+  "summary": "This notebook teaches how to register a Hugging Face Hub LLM in Vertex AI Model Registry, deploy it to a GPU-backed Vertex AI endpoint, and send online prediction requests. It configures the Hugging Face TGI container with Gemma model environment variables and a Hugging Face token, then demonstrates prediction via the Vertex AI SDK, gcloud, and cURL. It also covers authentication, IAM/API requirements, chat-template formatting, deployment timing, and cleanup.",
+  "models": [
+    "google/gemma-7b-it"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Artifact Registry"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "huggingface_hub",
+    "transformers",
+    "jinja2"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "from google.cloud import aiplatform\n\nPROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\naiplatform.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets project and region before using Vertex AI model registry, endpoints, and prediction."
+    },
+    {
+      "label": "Register TGI model",
+      "snippet": "model = aiplatform.Model.upload(\n    display_name=\"google--gemma-7b-it\",\n    serving_container_image_uri=\"us-docker.pkg.dev/deeplearning-platform-release/gcr.io/huggingface-text-generation-inference-cu121.2-2.ubuntu2204.py310\",\n    serving_container_environment_variables={\"MODEL_ID\": \"google/gemma-7b-it\", \"HUGGING_FACE_HUB_TOKEN\": get_token()},\n    serving_container_ports=[8080],\n)\nmodel.wait()",
+      "note": "Imports the Hugging Face model configuration into Vertex AI using the TGI DLC container."
+    },
+    {
+      "label": "Deploy endpoint",
+      "snippet": "deployed_model = model.deploy(\n    endpoint=aiplatform.Endpoint.create(display_name=\"google--gemma-7b-it-endpoint\"),\n    machine_type=\"g2-standard-4\",\n    accelerator_type=\"NVIDIA_L4\",\n    accelerator_count=1,\n)",
+      "note": "Allocates GPU-backed Vertex AI resources for low-latency online prediction."
+    },
+    {
+      "label": "Apply chat template",
+      "snippet": "tokenizer = AutoTokenizer.from_pretrained(\"google/gemma-7b-it\", token=get_token())\nmessages = [{\"role\": \"user\", \"content\": \"What's Deep Learning?\"}]\ninputs = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)",
+      "note": "Formats instruction-following Gemma prompts before sending them to TGI."
+    },
+    {
+      "label": "Predict with parameters",
+      "snippet": "output = deployed_model.predict(instances=[{\n    \"inputs\": inputs,\n    \"parameters\": {\"max_new_tokens\": 20, \"do_sample\": True, \"top_p\": 0.95, \"temperature\": 1.0},\n}])",
+      "note": "Shows Vertex AI online prediction payload format for TGI text generation."
+    }
+  ],
+  "when_to_use": "Use this pattern to serve a gated Hugging Face Gemma text-generation model on Vertex AI with the Hugging Face TGI DLC.",
+  "gotchas": [
+    "Gemma is gated and requires accepting Google's usage license on Hugging Face Hub.",
+    "A Hugging Face read-only token is required and passed as HUGGING_FACE_HUB_TOKEN.",
+    "Vertex AI API and Artifact Registry API must be enabled.",
+    "Required IAM roles include Artifact Registry Reader and Vertex AI User.",
+    "Colab may require a runtime restart after package installation.",
+    "Deployment can take around 15 to 25 minutes.",
+    "Instruction-following prompts need chat-template formatting because Messages API support is noted as upcoming for TGI 2.3.",
+    "Machine type, accelerator type, and accelerator count must be compatible."
+  ],
+  "best_practices": [
+    "Use environment variables for PROJECT_ID and GOOGLE_CLOUD_REGION with us-central1 as the default region.",
+    "Use a read-only or fine-grained Hugging Face token for google/gemma-7b-it.",
+    "Set TGI runtime variables such as NUM_SHARD, MAX_INPUT_TOKENS, MAX_TOTAL_TOKENS, and MAX_BATCH_PREFILL_TOKENS.",
+    "Apply the tokenizer chat template before sending prompts to an instruction-following model.",
+    "Undeploy endpoints, delete endpoints, and delete registered models to avoid unnecessary costs."
+  ],
+  "concepts": [
+    "Open & Partner Models",
+    "MLOps & Deployment"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "open-models/serving/vertex_ai_text_generation_inference_gemma.ipynb",
+  "title": "Hugging Face DLCs: Serving Gemma with Text Generation Inference (TGI) on Vertex AI",
+  "area": "open-models",
+  "area_label": "Open Models",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/open-models/serving/vertex_ai_text_generation_inference_gemma.ipynb",
+  "slug": "open-models-serving-vertex-ai-text-generation-inference-gemma",
+  "source_sha1": "841d180694474ec815d83121eec68177709c0b5b",
+  "signals": [
+    "bigquery",
+    "gemini",
+    "google.cloud.aiplatform",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

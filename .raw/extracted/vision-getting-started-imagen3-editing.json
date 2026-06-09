@@ -1,0 +1,87 @@
+{
+  "one_liner": "Edits images with Imagen 3 using inpainting, background swap, outpainting, and mask-free prompts.",
+  "summary": "This notebook teaches how to use the Google Gen AI SDK for Python with Imagen 3 on Agent Platform. It initializes a Gen AI client for a Google Cloud project, generates or loads source images, builds raw and mask reference images, and calls image editing modes for insertion, removal, background swap, outpainting, and mask-free edits.",
+  "models": [
+    "imagen-3.0-generate-002",
+    "imagen-3.0-capability-001"
+  ],
+  "apis": [
+    "Agent Platform",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai",
+    "Pillow",
+    "matplotlib"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create Gen AI client",
+      "snippet": "from google import genai\n\nPROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nclient = genai.Client(enterprise=True, project=PROJECT_ID, location=LOCATION)",
+      "note": "Configures the SDK to call Imagen through the Google Cloud project and region."
+    },
+    {
+      "label": "Generate source image",
+      "snippet": "generated_image = client.models.generate_images(\n    model=\"imagen-3.0-generate-002\",\n    prompt=image_prompt,\n    config=GenerateImagesConfig(\n        number_of_images=1,\n        aspect_ratio=\"1:1\",\n        safety_filter_level=\"BLOCK_MEDIUM_AND_ABOVE\",\n        person_generation=\"DONT_ALLOW\",\n    ),\n)",
+      "note": "Creates an initial image that can be passed into later edit operations."
+    },
+    {
+      "label": "Mask-based inpainting",
+      "snippet": "raw_ref_image = RawReferenceImage(reference_image=image, reference_id=0)\nmask_ref_image = MaskReferenceImage(\n    reference_id=1,\n    reference_image=None,\n    config=MaskReferenceConfig(mask_mode=\"MASK_MODE_FOREGROUND\", mask_dilation=0.1),\n)\nedited_image = client.models.edit_image(\n    model=\"imagen-3.0-capability-001\",\n    prompt=edit_prompt,\n    reference_images=[raw_ref_image, mask_ref_image],\n    config=EditImageConfig(edit_mode=\"EDIT_MODE_INPAINT_INSERTION\", number_of_images=1),\n)",
+      "note": "Shows the core Imagen editing pattern: raw image plus mask reference plus edit mode."
+    },
+    {
+      "label": "User-provided mask",
+      "snippet": "initial_image = Image.from_file(location=\"image-dog.png\")\ninitial_image_mask = Image.from_file(location=\"image-dog-mask.png\")\nmask_ref_image = MaskReferenceImage(\n    reference_id=1,\n    reference_image=initial_image_mask,\n    config=MaskReferenceConfig(mask_mode=\"MASK_MODE_USER_PROVIDED\", mask_dilation=0.1),\n)",
+      "note": "Uses a downloaded mask file when automatic or semantic masking is not enough."
+    },
+    {
+      "label": "Mask-free edit",
+      "snippet": "raw_ref_image = RawReferenceImage(reference_image=original_image, reference_id=0)\nedited_image = client.models.edit_image(\n    model=\"imagen-3.0-capability-001\",\n    prompt=prompt,\n    reference_images=[raw_ref_image],\n    config=EditImageConfig(edit_mode=\"EDIT_MODE_DEFAULT\", number_of_images=1),\n)",
+      "note": "Applies prompt-only changes with the original image as the sole reference image."
+    }
+  ],
+  "when_to_use": "Use this pattern when an application needs controlled image edits on existing assets with Imagen 3.",
+  "gotchas": [
+    "Requires an existing Google Cloud project and the Agent Platform API enabled.",
+    "Colab requires explicit user authentication with auth.authenticate_user().",
+    "PROJECT_ID must be set directly or via GOOGLE_CLOUD_PROJECT.",
+    "LOCATION defaults to us-central1 if GOOGLE_CLOUD_REGION is not set.",
+    "Outpainting requires padding the source image and creating a user-provided mask.",
+    "Semantic masks require the correct segmentation class ID from the notebook table."
+  ],
+  "best_practices": [
+    "Set safety_filter_level and person_generation in generation and editing configs.",
+    "Use RawReferenceImage for the source image and MaskReferenceImage for mask-based edits.",
+    "Use MASK_MODE_USER_PROVIDED when supplying your own mask image.",
+    "Use an empty prompt for inpainting removal requests where the object should simply be removed.",
+    "Display original and edited images side by side for visual comparison."
+  ],
+  "concepts": [
+    "Image & Video Generation",
+    "Vision",
+    "Getting Started"
+  ],
+  "entities": [
+    "Google GenAI SDK",
+    "Imagen",
+    "Cloud Storage"
+  ],
+  "difficulty": "intermediate",
+  "domain": "media",
+  "rel_path": "vision/getting-started/imagen3_editing.ipynb",
+  "title": "Imagen 3 Image Editing",
+  "area": "vision",
+  "area_label": "Vision",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/vision/getting-started/imagen3_editing.ipynb",
+  "slug": "vision-getting-started-imagen3-editing",
+  "source_sha1": "a2501eb4b196e56add3eb6e97f1b4a8a036c945d",
+  "signals": [
+    "agent",
+    "bigquery",
+    "google.genai",
+    "imagen",
+    "rag",
+    "tool"
+  ]
+}

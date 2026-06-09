@@ -1,0 +1,69 @@
+{
+  "one_liner": "Compares Document AI entity extraction with Gemini-based extraction on a PDF.",
+  "summary": "This notebook processes a local PDF with a Document AI processor and extracts entities from the returned document. It then uploads the same PDF to Cloud Storage, uses Gemini 2.0 Flash with an extraction prompt to extract entities, and asks Gemini to compare the Document AI and Gemini outputs.",
+  "models": [
+    "gemini-2.0-flash"
+  ],
+  "apis": [
+    "Document AI",
+    "Vertex AI",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "vertexai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Document AI online extraction",
+      "snippet": "online_extractor = OnlineDocumentExtractor(\n    project_id=project_id,\n    location=location,\n    processor_id=processor_id,\n)\nonline_document = online_extractor.process_document(file_path, mime_type)\ndocai_entities = DocumentAIEntityExtractor(online_document).extract_entities()",
+      "note": "Runs a configured Document AI processor on a PDF and extracts processor entities."
+    },
+    {
+      "label": "Gemini extraction from GCS file",
+      "snippet": "temp_file_uploader = TempFileUploader(gcs_temp_uri)\ngcs_input_uri = temp_file_uploader.upload_file(file_path)\nmodel_extractor = ModelBasedEntityExtractor(\n    \"gemini-2.0-flash\", prompt_extract, gcs_input_uri\n)\ngemini_entities = model_extractor.extract_entities()\ntemp_file_uploader.delete_file()",
+      "note": "Uploads the PDF to temporary Cloud Storage and uses Gemini with an extraction prompt."
+    },
+    {
+      "label": "Gemini comparison analysis",
+      "snippet": "compare_prompt = get_compare_entities_prompt().format(\n    docai_output=str(docai_entities),\n    gemini_output=str(gemini_entities),\n)\nmodel = GenerativeModel(\"gemini-2.0-flash\")\nresponse = model.generate_content(compare_prompt)\nprint(response.text)",
+      "note": "Uses Gemini to compare the two entity extraction results in one generated analysis."
+    }
+  ],
+  "when_to_use": "Use this pattern to evaluate Document AI entity extraction against Gemini extraction for the same PDF document.",
+  "gotchas": [
+    "Requires valid project_id, location, processor_id, and a supported processor location such as us or eu.",
+    "The PDF must be available locally as file_path with the correct mime_type.",
+    "Gemini extraction path requires a writable temporary Cloud Storage URI.",
+    "Temporary uploaded files should be deleted after extraction.",
+    "processor_version_id is shown as optional for batch processing but not used in the online example."
+  ],
+  "best_practices": [
+    "Process the same input document through both extraction paths before comparing outputs.",
+    "Use separate prompts for extraction and comparison.",
+    "Upload the document to temporary Cloud Storage for model-based extraction, then delete the temporary file.",
+    "Keep Document AI configuration values explicit: project, location, processor, file path, and MIME type."
+  ],
+  "concepts": [
+    "Applied Use Cases",
+    "Gemini Capabilities"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/use-cases/applying-llms-to-data/gemini-and-documentai-for-entity-extraction/test_document_ai_gemini.ipynb",
+  "title": "Test Document AI Gemini",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/applying-llms-to-data/gemini-and-documentai-for-entity-extraction/test_document_ai_gemini.ipynb",
+  "slug": "gemini-use-cases-applying-llms-to-data-gemini-and-documentai-for-entity-extraction-test-document-ai-gemini",
+  "source_sha1": "3e694912fd90aa8fada1e988dd33f365f34cf4bf",
+  "signals": [
+    "gemini",
+    "vertexai"
+  ]
+}

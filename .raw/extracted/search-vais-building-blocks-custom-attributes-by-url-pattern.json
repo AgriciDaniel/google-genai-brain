@@ -1,0 +1,80 @@
+{
+  "one_liner": "Shows how to add URL-pattern custom attributes to a Vertex AI Search website datastore.",
+  "summary": "This notebook demonstrates creating or reusing a Vertex AI Search advanced website datastore and search app, then configuring URL include patterns. It sets custom attributes from URL patterns through Discovery Engine REST endpoints, verifies the mapping, and searches with and without a metadata filter. It also includes cleanup calls for deleting the app and datastore.",
+  "models": [],
+  "apis": [
+    "Vertex AI Search",
+    "Discovery Engine API",
+    "Service Usage API",
+    "Cloud Storage API"
+  ],
+  "sdks": [
+    "google.auth"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Authenticated REST session",
+      "snippet": "from google.auth import default\nfrom google.auth.transport.requests import AuthorizedSession\n\ncreds, _ = default()\nauthed_session = AuthorizedSession(creds)",
+      "note": "Uses Application Default Credentials to call Discovery Engine REST endpoints."
+    },
+    {
+      "label": "Create website datastore",
+      "snippet": "payload = {\n    \"displayName\": datastore_id,\n    \"industryVertical\": \"GENERIC\",\n    \"solutionTypes\": [\"SOLUTION_TYPE_SEARCH\"],\n    \"contentConfig\": \"PUBLIC_WEBSITE\",\n}\nauthed_session.post(es_endpoint, data=json.dumps(payload), headers=header)",
+      "note": "Creates a public website datastore for Vertex AI Search."
+    },
+    {
+      "label": "Set URL attribute mapping",
+      "snippet": "json_data = {\n    \"documentDataMap\": {\n        \"https://cloud.google.com/generative-ai-app-builder/docs/reference/rest/v1alpha/*\": {\n            \"Topic\": [\"Rest\", \"V1alpha\"]\n        }\n    },\n    \"schema\": {\"properties\": {\"Topic\": {\"type\": \"array\"}}, \"type\": \"object\"},\n}\nauthed_session.post(es_endpoint, headers=header, json=json_data)",
+      "note": "Maps URL patterns to custom attributes using setUriPatternDocumentData."
+    },
+    {
+      "label": "Filter by custom attribute",
+      "snippet": "authed_session.post(\n    search_url,\n    headers={\"Content-Type\": \"application/json\"},\n    json={\"query\": QUERY, \"filter\": 'Topic: ANY(\"V1alpha\")', \"pageSize\": PAGE_SIZE},\n)",
+      "note": "Uses an indexable custom attribute to restrict search results."
+    }
+  ],
+  "when_to_use": "Use this pattern when website page metadata is unavailable, private, or needs URL-based override in Vertex AI Search.",
+  "gotchas": [
+    "The notebook requires Google Cloud authentication through Colab auth or Application Default Credentials.",
+    "The project must have billing enabled and Service Usage, Cloud Storage, and Discovery Engine APIs enabled.",
+    "Required roles include serviceusage.serviceUsageAdmin, iam.serviceAccountAdmin, and discoveryengine.admin unless using Owner.",
+    "Datastore location is set at creation time; global is recommended unless a regional datastore is needed.",
+    "URL mapping for custom attributes is stated as available only in v1alpha at the time of writing.",
+    "Domain ownership must be verified before indexing a website.",
+    "Advanced website search supports up to 500 include and exclude URL patterns.",
+    "Each successful custom attribute mapping request overrides previous mappings."
+  ],
+  "best_practices": [
+    "Use global datastore location unless there is a specific reason to use us or eu.",
+    "Verify schema and URL mapping with getUriPatternDocumentData after setting it.",
+    "Make custom attributes indexable, retrievable, and searchable when they should affect retrieval and appear in responses.",
+    "Poll datastore and app availability because creation can take a few minutes.",
+    "Delete the app and datastore when no longer needed."
+  ],
+  "concepts": [
+    "Vertex AI Search",
+    "RAG & Grounding",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI Search",
+    "Grounding"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "search/vais-building-blocks/custom_attributes_by_url_pattern.ipynb",
+  "title": "Defining custom attributes based on URL patterns in Vertex AI Search Website Datastores",
+  "area": "search",
+  "area_label": "Vertex AI Search",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/search/vais-building-blocks/custom_attributes_by_url_pattern.ipynb",
+  "slug": "search-vais-building-blocks-custom-attributes-by-url-pattern",
+  "source_sha1": "73737b596b82060ae4e3352e4ac80027e7e14f56",
+  "signals": [
+    "agent",
+    "bigquery",
+    "discoveryengine",
+    "rag",
+    "vertexai"
+  ]
+}

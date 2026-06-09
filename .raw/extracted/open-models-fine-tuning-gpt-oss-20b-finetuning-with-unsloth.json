@@ -1,0 +1,87 @@
+{
+  "one_liner": "Fine-tunes GPT-OSS 20B with Unsloth LoRA on Vertex AI Colab Enterprise using an A100 GPU.",
+  "summary": "This notebook teaches how to fine-tune the GPT-OSS 20B open model with Unsloth in a Vertex AI Colab Enterprise GPU runtime. The workflow installs pinned training libraries, initializes Google GenAI for Vertex AI, loads unsloth/gpt-oss-20b in 4-bit mode, adds LoRA adapters, formats the HuggingFaceH4/Multilingual-Thinking dataset, trains with TRL SFTTrainer, reports GPU memory stats, and runs inference with the fine-tuned model.",
+  "models": [
+    "unsloth/gpt-oss-20b"
+  ],
+  "apis": [
+    "Vertex AI"
+  ],
+  "sdks": [
+    "google-genai",
+    "unsloth",
+    "torch",
+    "datasets",
+    "trl",
+    "transformers",
+    "peft",
+    "accelerate",
+    "bitsandbytes",
+    "wandb"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Vertex AI GenAI client",
+      "snippet": "from google import genai\n\nclient = genai.Client(\n    vertexai=True,\n    project=PROJECT_ID,\n    location=LOCATION,\n)",
+      "note": "Configures the notebook to use Vertex AI with the Google GenAI SDK."
+    },
+    {
+      "label": "Load GPT-OSS 20B in 4-bit",
+      "snippet": "model, tokenizer = FastLanguageModel.from_pretrained(\n    model_name=\"unsloth/gpt-oss-20b\",\n    dtype=None,\n    max_seq_length=1024,\n    load_in_4bit=True,\n    full_finetuning=False,\n)",
+      "note": "Loads the model with 4-bit quantization to reduce GPU memory use."
+    },
+    {
+      "label": "Add LoRA adapters",
+      "snippet": "model = FastLanguageModel.get_peft_model(\n    model,\n    r=8,\n    target_modules=[\"q_proj\", \"k_proj\", \"v_proj\", \"o_proj\", \"gate_proj\", \"up_proj\", \"down_proj\"],\n    lora_alpha=16,\n    use_gradient_checkpointing=\"unsloth\",\n)",
+      "note": "Enables parameter-efficient fine-tuning of selected projection modules."
+    },
+    {
+      "label": "Format chat dataset",
+      "snippet": "dataset = load_dataset(\"HuggingFaceH4/Multilingual-Thinking\", split=\"train\")\ndataset = standardize_sharegpt(dataset)\ndataset = dataset.map(formatting_prompts_func, batched=True)",
+      "note": "Converts multilingual reasoning conversations into tokenizer chat-template text."
+    },
+    {
+      "label": "Train with SFTTrainer",
+      "snippet": "trainer = SFTTrainer(\n    model=model,\n    tokenizer=tokenizer,\n    train_dataset=dataset,\n    args=SFTConfig(max_steps=30, learning_rate=2e-4, optim=\"adamw_8bit\"),\n)\ntrainer_stats = trainer.train()",
+      "note": "Runs supervised fine-tuning with TRL using a short 30-step demo configuration."
+    }
+  ],
+  "when_to_use": "Use this pattern to prototype parameter-efficient fine-tuning of GPT-OSS 20B on Vertex AI Colab Enterprise with an A100 GPU.",
+  "gotchas": [
+    "Requires a Google Cloud project with the Vertex AI API enabled.",
+    "Requires a Vertex AI Colab Enterprise runtime with a GPU such as NVIDIA A100.",
+    "Notebook states it is educational, not suitable for production, and use at your own risk.",
+    "Installs pinned git revisions and package versions, including numpy<2.0 and protobuf<=3.20.3, to avoid environment conflicts.",
+    "The notebook restarts the kernel after installation.",
+    "The demo trains only 30 steps; a full run requires changing training settings such as num_train_epochs."
+  ],
+  "best_practices": [
+    "Use 4-bit loading to reduce memory usage for the 20B model.",
+    "Use LoRA adapters for parameter-efficient fine-tuning instead of full fine-tuning.",
+    "Use Unsloth gradient checkpointing to reduce VRAM and support longer context.",
+    "Pin package versions and git revisions for compatibility in the managed notebook environment.",
+    "Track GPU memory before and after training."
+  ],
+  "concepts": [
+    "Tuning & Customization",
+    "Open & Partner Models"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "open-models/fine-tuning/gpt_oss_20B_finetuning_with_unsloth.ipynb",
+  "title": "Fine-tuning GPT-OSS 20B with Unsloth on Vertex AI Colab Enterprise and Nvidia A100 40GB GPU",
+  "area": "open-models",
+  "area_label": "Open Models",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/open-models/fine-tuning/gpt_oss_20B_finetuning_with_unsloth.ipynb",
+  "slug": "open-models-fine-tuning-gpt-oss-20b-finetuning-with-unsloth",
+  "source_sha1": "fd1377b0ef104fe799e2b08a053178962b2aa42f",
+  "signals": [
+    "bigquery",
+    "tool",
+    "vertexai"
+  ]
+}

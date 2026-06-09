@@ -1,0 +1,95 @@
+{
+  "one_liner": "Deploys Selene as an open judge on Vertex AI and uses Gen AI Evaluation to score LLM responses.",
+  "summary": "This notebook teaches how to use an open-source autorater model deployed to a Vertex AI Endpoint for pointwise LLM evaluation. It uploads and deploys AtlaAI/Selene-1-Mini-Llama-3.1-8B with a Hugging Face TGI container, prepares a human-rated dataset, defines a custom completeness metric, runs EvalTask with AutoraterConfig, and compares autorater scores to human ratings with evaluate_autorater and Plotly visualizations.",
+  "models": [
+    "AtlaAI/Selene-1-Mini-Llama-3.1-8B"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Gen AI Evaluation",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "huggingface_hub",
+    "transformers",
+    "pandas",
+    "numpy",
+    "plotly"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "vertexai.init(\n    project=PROJECT_ID,\n    location=LOCATION,\n    staging_bucket=BUCKET_URI,\n    experiment=EXPERIMENT_NAME,\n)",
+      "note": "Sets project, region, staging bucket, and experiment tracking before model deployment and evaluation."
+    },
+    {
+      "label": "Upload Open Judge",
+      "snippet": "judge_model = aiplatform.Model.upload(\n    display_name=\"google--selene-1-mini-llama-3.1-8b\",\n    serving_container_image_uri=\"us-docker.pkg.dev/deeplearning-platform-release/gcr.io/huggingface-text-generation-inference-cu124.2-4.ubuntu2204.py311\",\n    serving_container_environment_variables={\n        \"MODEL_ID\": \"AtlaAI/Selene-1-Mini-Llama-3.1-8B\",\n        \"NUM_SHARD\": \"1\",\n        \"HUGGING_FACE_HUB_TOKEN\": get_token(),\n    },\n    serving_container_ports=[8080],\n)",
+      "note": "Registers the Hugging Face Selene model in Vertex AI using a prebuilt Text Generation Inference container."
+    },
+    {
+      "label": "Deploy Judge Endpoint",
+      "snippet": "deployed_judge_model = judge_model.deploy(\n    endpoint=aiplatform.Endpoint.create(\n        display_name=\"google--selene-1-mini-llama-3.1-8b-endpoint\"\n    ),\n    machine_type=\"g2-standard-4\",\n    accelerator_type=\"NVIDIA_L4\",\n    accelerator_count=1,\n)",
+      "note": "Makes the judge model callable through a Vertex AI Endpoint with specified GPU hardware."
+    },
+    {
+      "label": "Create Pointwise Metric",
+      "snippet": "completeness_prompt_template_fmt = tokenizer.apply_chat_template(\n    completeness_messages,\n    tokenize=False,\n    add_generation_prompt=True,\n)\n\ncompleteness = PointwiseMetric(\n    metric=\"completeness\",\n    metric_prompt_template=completeness_prompt_template_fmt,\n)",
+      "note": "Wraps a rubric-based prompt template into a Vertex AI Evaluation metric."
+    },
+    {
+      "label": "Run Evaluation",
+      "snippet": "eval_result = EvalTask(\n    dataset=human_rated_dataset,\n    metrics=[completeness],\n    experiment=EXPERIMENT_NAME,\n    autorater_config=AutoraterConfig(\n        autorater_model=deployed_judge_model.resource_name\n    ),\n    output_uri_prefix=BUCKET_URI + \"/evaluation_results\",\n).evaluate()",
+      "note": "Runs the Gen AI Evaluation task using the deployed Selene endpoint as the autorater."
+    },
+    {
+      "label": "Meta-Evaluate Autorater",
+      "snippet": "evaluate_autorater_result = evaluate_autorater(\n    evaluate_autorater_input=eval_result.metrics_table,\n    eval_metrics=[completeness]\n)\n\ndf_data = eval_result.metrics_table[[\n    \"completeness/human_rating\",\n    \"completeness/score\",\n]]",
+      "note": "Compares autorater scores with human ratings to assess alignment."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need a custom rubric-based LLM judge hosted on Vertex AI and want to compare its scores against human ratings.",
+  "gotchas": [
+    "Vertex AI API must be enabled for the Google Cloud project.",
+    "A Cloud Storage bucket is created and used as the Vertex AI staging bucket and evaluation output prefix.",
+    "Hugging Face authentication is required to download the Selene model artifacts and tokenizer.",
+    "The deployment specifies us-central1 by default unless GOOGLE_CLOUD_REGION is set.",
+    "The judge endpoint uses g2-standard-4 with one NVIDIA_L4 accelerator, so GPU quota and regional availability matter.",
+    "Cleanup is disabled by default because delete_endpoint and delete_experiments are set to False."
+  ],
+  "best_practices": [
+    "Test the deployed judge endpoint with a sample prediction before running evaluation.",
+    "Use a structured evaluation dataset with user_input, ground_truth, assistant_response, and human rating columns.",
+    "Define the scoring rubric and required autorater output format explicitly in the metric prompt.",
+    "Use tokenizer.apply_chat_template for prompts sent to the Selene model.",
+    "Compare autorater scores against human ratings with evaluate_autorater before trusting judge alignment.",
+    "Visualize score distributions, confusion matrix, and item-level agreement."
+  ],
+  "concepts": [
+    "Evaluation",
+    "Open & Partner Models"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Gen AI Evaluation Service",
+    "Cloud Storage"
+  ],
+  "difficulty": "advanced",
+  "domain": "",
+  "rel_path": "open-models/evaluation/vertex_ai_tgi_evaluate_llm_with_open_judge.ipynb",
+  "title": "Using open autorater for running evaluations with Vertex AI Gen AI Evaluation",
+  "area": "open-models",
+  "area_label": "Open Models",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/open-models/evaluation/vertex_ai_tgi_evaluate_llm_with_open_judge.ipynb",
+  "slug": "open-models-evaluation-vertex-ai-tgi-evaluate-llm-with-open-judge",
+  "source_sha1": "410bcf6566689d6572a2bd6e448966a60916c6c1",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "rag",
+    "vertexai"
+  ]
+}

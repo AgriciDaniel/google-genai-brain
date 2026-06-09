@@ -1,0 +1,114 @@
+{
+  "one_liner": "Builds a retail RAG pipeline with Gemini Multimodal Live API for grounded text and audio answers.",
+  "summary": "This notebook demonstrates Vertex AI Gemini API and Multimodal Live API calls, first showing that an ungrounded model cannot answer Cymbal Bikes policy and service questions reliably. It downloads Cymbal Bikes PDFs from Cloud Storage, extracts and chunks PDF text, embeds chunks with text-embedding-005, retrieves relevant chunks with cosine similarity, and prompts Gemini with retrieved context. The final async RAG pipeline supports both text and audio output using the same retrieval path.",
+  "models": [
+    "gemini-2.0-flash-live-preview-04-09",
+    "text-embedding-005"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Gemini API",
+    "Multimodal Live API",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai",
+    "PyPDF2",
+    "numpy",
+    "pandas",
+    "scikit-learn",
+    "tenacity",
+    "IPython"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Vertex AI GenAI client",
+      "snippet": "client = genai.Client(\n    vertexai=True,\n    project=PROJECT_ID,\n    location=LOCATION,\n)\nMODEL_ID = \"gemini-2.0-flash-live-preview-04-09\"\nMODEL = f\"projects/{PROJECT_ID}/locations/{LOCATION}/publishers/google/models/{MODEL_ID}\"\ntext_embedding_model = \"text-embedding-005\"",
+      "note": "Configures the Google GenAI SDK to call Vertex AI endpoints and builds the Live API model resource path."
+    },
+    {
+      "label": "Live API text session",
+      "snippet": "async def generate_content(query: str) -> str:\n    config = LiveConnectConfig(response_modalities=[\"TEXT\"])\n    async with client.aio.live.connect(model=MODEL, config=config) as session:\n        await session.send(input=query, end_of_turn=True)\n        response = []\n        async for message in session.receive():\n            if message.text:\n                response.append(message.text)\n            if message.server_content.turn_complete:\n                return \"\".join(str(x) for x in response)",
+      "note": "Uses an async Live API websocket-style session for low-latency text output."
+    },
+    {
+      "label": "Live API audio output",
+      "snippet": "async def generate_audio_content(query: str):\n    config = LiveConnectConfig(response_modalities=[\"AUDIO\"])\n    async with client.aio.live.connect(model=MODEL, config=config) as session:\n        await session.send(input=query, end_of_turn=True)\n        audio_parts = []\n        async for message in session.receive():\n            if message.server_content.model_turn:\n                for part in message.server_content.model_turn.parts:\n                    if part.inline_data:\n                        audio_parts.append(np.frombuffer(part.inline_data.data, dtype=np.int16))\n            if message.server_content.turn_complete and audio_parts:\n                display(Audio(np.concatenate(audio_parts), rate=24000, autoplay=True))",
+      "note": "Requests native audio output from the Multimodal Live API and plays returned inline audio chunks."
+    },
+    {
+      "label": "Embedding with retry",
+      "snippet": "@retry(wait=wait_random_exponential(multiplier=1, max=120), stop=stop_after_attempt(4))\ndef get_embeddings(embedding_client, embedding_model, text, output_dim=768):\n    try:\n        response = embedding_client.models.embed_content(\n            model=embedding_model,\n            contents=[text],\n            config=types.EmbedContentConfig(output_dimensionality=output_dim),\n        )\n        return [response.embeddings[0].values]\n    except Exception as e:\n        if \"RESOURCE_EXHAUSTED\" in str(e):\n            return None\n        raise",
+      "note": "Generates Vertex AI text embeddings with exponential backoff for quota-sensitive calls."
+    },
+    {
+      "label": "PDF chunk index",
+      "snippet": "def build_index(document_paths, embedding_client, embedding_model, chunk_size=512):\n    all_chunks = []\n    for doc_path in document_paths:\n        with open(doc_path, \"rb\") as file:\n            pdf_reader = PyPDF2.PdfReader(file)\n            for page_num, page in enumerate(pdf_reader.pages):\n                page_text = page.extract_text()\n                chunks = [page_text[i:i + chunk_size] for i in range(0, len(page_text), chunk_size)]\n                for chunk_num, chunk_text in enumerate(chunks):\n                    all_chunks.append({\"document_name\": doc_path, \"page_number\": page_num + 1, \"chunk_number\": chunk_num, \"chunk_text\": chunk_text, \"embeddings\": get_embeddings(embedding_client, embedding_model, chunk_text)})\n    return pd.DataFrame(all_chunks)",
+      "note": "Creates a small searchable RAG index with chunk text, page metadata, and embeddings."
+    },
+    {
+      "label": "Cosine top-k retrieval",
+      "snippet": "query_embedding = get_embeddings(embedding_client, embedding_model, query)\nsimilarities = [\n    cosine_similarity(query_embedding, chunk_emb)[0][0]\n    for chunk_emb in vector_db[\"embeddings\"]\n]\ntop_indices = np.argsort(similarities)[-top_k:]\nrelevant_chunks = vector_db.iloc[top_indices]\ncontext = \"\\n\\n\".join(\n    f\"[Page {r.page_number}, Chunk {r.chunk_number}]: {r.chunk_text}\"\n    for _, r in relevant_chunks.iterrows()\n)",
+      "note": "Embeds the query with the same model as the documents and formats the most similar chunks as prompt context."
+    },
+    {
+      "label": "Grounded generation prompt",
+      "snippet": "prompt = f\"\"\"Based on the following context, please answer the question.\n\nContext:\n{context}\n\nQuestion: {query}\n\nAnswer:\"\"\"\nif modality == \"text\":\n    return await generate_content(prompt)\nif modality == \"audio\":\n    await generate_audio_content(prompt)",
+      "note": "Constrains Gemini answers to retrieved context while switching only the response modality."
+    }
+  ],
+  "when_to_use": "Use this pattern when a low-latency retail assistant needs grounded answers from a small document set with text or audio responses.",
+  "gotchas": [
+    "Gemini 2.0 Flash live preview and the Google Gen AI SDK are marked experimental, and output can vary.",
+    "The notebook requires an existing Google Cloud project and the Vertex AI API enabled.",
+    "Colab users must authenticate, and the runtime must restart after installing google-genai and PyPDF2.",
+    "LOCATION defaults to us-central1 from GOOGLE_CLOUD_REGION when no region environment variable is set.",
+    "Embedding and generation calls may hit RESOURCE_EXHAUSTED; the notebook uses retry/backoff and quota fallback messages.",
+    "The Multimodal Live API section states the notebook uses text input and text or audio output.",
+    "The notebook notes that replicating real-life real-time scenarios in Colab can be challenging."
+  ],
+  "best_practices": [
+    "Use genai.Client with vertexai=True, project, and location for Vertex AI endpoint calls.",
+    "Ground domain-specific answers with retrieved document context instead of relying on pretrained model knowledge.",
+    "Use the same embedding model for document chunks and user query embeddings.",
+    "Keep page number, chunk number, and document metadata with retrieved chunks.",
+    "Add exponential retry handling for quota-sensitive embedding and answer generation calls.",
+    "Optimize chunk size and evaluate chunking strategies for retrieval performance.",
+    "Consider managed scalable indexing services such as Vertex AI Search for larger systems.",
+    "Evaluate RAG applications before production using the referenced Vertex AI Gen AI evaluation service."
+  ],
+  "concepts": [
+    "Multimodal Live API",
+    "RAG & Grounding",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Cloud Storage",
+    "Gemini",
+    "Grounding"
+  ],
+  "difficulty": "intermediate",
+  "domain": "retail",
+  "rel_path": "gemini/multimodal-live-api/real_time_rag_retail_gemini_2_0.ipynb",
+  "title": "Real-time Retrieval Augmented Generation (RAG) using the Multimodal Live API with Gemini 2.0",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/multimodal-live-api/real_time_rag_retail_gemini_2_0.ipynb",
+  "slug": "gemini-multimodal-live-api-real-time-rag-retail-gemini-2-0",
+  "source_sha1": "00e9dab236a48aca07aa396aa171f61f689e5409",
+  "signals": [
+    "agent",
+    "bigquery",
+    "embedding",
+    "evaluation",
+    "gemini",
+    "google.genai",
+    "grounding",
+    "langchain",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "one_liner": "Introduces Gemini logprobs on Vertex AI for confidence, autocomplete, and RAG grounding analysis.",
+  "summary": "This notebook teaches how to enable `response_logprobs` and `logprobs` in Gemini API calls on Vertex AI using the Google Gen AI SDK. It demonstrates inspecting chosen and alternative token log probabilities, then applies them to classification ambiguity detection, confidence thresholding, autocomplete suggestions, and a simple RAG grounding score workflow.",
+  "models": [
+    "gemini-3.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Gemini API"
+  ],
+  "sdks": [
+    "google-genai",
+    "pandas"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create Vertex AI GenAI client",
+      "snippet": "from google import genai\n\nclient = genai.Client(\n    vertexai=True,\n    project=PROJECT_ID,\n    location=LOCATION,\n)",
+      "note": "Authenticates Google Gen AI SDK calls against Vertex AI with a project and location."
+    },
+    {
+      "label": "Enable response logprobs",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=prompt,\n    config=GenerateContentConfig(\n        response_logprobs=True,\n        logprobs=3,\n    ),\n)",
+      "note": "Requests log probabilities for generated tokens plus top alternative token candidates."
+    },
+    {
+      "label": "Structured enum classification",
+      "snippet": "response_schema = {\n    \"type\": \"STRING\",\n    \"enum\": [\"Positive\", \"Negative\", \"Neutral\"],\n}\nconfig = GenerateContentConfig(\n    response_mime_type=\"text/x.enum\",\n    response_schema=response_schema,\n    response_logprobs=True,\n    logprobs=3,\n)",
+      "note": "Constrains output to labels so logprobs can be compared across classification choices."
+    },
+    {
+      "label": "Convert logprob to confidence",
+      "snippet": "chosen = response.candidates[0].logprobs_result.chosen_candidates[0]\nprobability = math.exp(chosen.log_probability)\nif probability >= threshold:\n    return chosen.token\nreturn None",
+      "note": "Turns the chosen token log probability into a probability score for thresholding."
+    },
+    {
+      "label": "Average logprob RAG score",
+      "snippet": "total_logprob = 0.0\ntoken_count = 0\nfor candidate in logprobs_result.chosen_candidates:\n    total_logprob += candidate.log_probability\n    token_count += 1\naverage_logprob = total_logprob / token_count",
+      "note": "Uses average chosen-token logprob as a simple confidence or grounding score."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need token-level confidence signals from Gemini outputs for classification, autocomplete, or RAG answer evaluation.",
+  "gotchas": [
+    "Requires Google Cloud credentials and a project ID for Vertex AI access.",
+    "Colab users must run `auth.authenticate_user()` before using Google Cloud credentials.",
+    "`LOCATION` defaults to `global` from `GOOGLE_CLOUD_REGION` if unset.",
+    "`logprobs` is documented in the notebook as an integer range from 1 to 20.",
+    "The notebook notes outputs may differ between runs.",
+    "RAG evaluation uses a fictional knowledge base and a simple average logprob heuristic, not a full retrieval system."
+  ],
+  "best_practices": [
+    "Use `response_logprobs=True` only when token confidence data is needed.",
+    "Use `logprobs` to inspect top alternative tokens and debug model behavior.",
+    "Constrain classification outputs with `response_schema` and `text/x.enum` before comparing label confidence.",
+    "Flag classifications for human review when top choices have close log probabilities.",
+    "Convert log probabilities with `math.exp` before applying probability thresholds.",
+    "Use `temperature=0` for deterministic factual RAG evaluation examples.",
+    "Prompt RAG answers to respond based only on provided context."
+  ],
+  "concepts": [
+    "Gemini Capabilities",
+    "RAG & Grounding",
+    "Evaluation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Grounding",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/logprobs/intro_logprobs.ipynb",
+  "title": "Intro to Logprobs",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/logprobs/intro_logprobs.ipynb",
+  "slug": "gemini-logprobs-intro-logprobs",
+  "source_sha1": "13c56e1855658573c2fdba10005130eb322ef288",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "google.genai",
+    "grounding",
+    "rag",
+    "vertexai"
+  ]
+}

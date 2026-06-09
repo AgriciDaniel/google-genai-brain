@@ -1,0 +1,104 @@
+{
+  "one_liner": "Demonstrates prompt design best practices for Gemini on Vertex AI with google-genai.",
+  "summary": "This notebook teaches prompt engineering basics for Gemini, including concise prompts, specificity, single-task prompts, classification framing, examples, and prompt guardrails. It sets up the Google GenAI SDK against Vertex AI, creates a client, sends prompts with generate_content, and uses chat system instructions. It also adds Gemini 3 Pro prompting guidance for grounding, verification, constraints, persona handling, document synthesis, and verbosity steering.",
+  "models": [
+    "gemini-2.5-flash",
+    "gemini-3.1-pro-preview"
+  ],
+  "apis": [
+    "Vertex AI"
+  ],
+  "sdks": [
+    "google-genai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Vertex AI GenAI client",
+      "snippet": "from google import genai\n\nPROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nclient = genai.Client(enterprise=True, project=PROJECT_ID, location=LOCATION)\nMODEL_ID = \"gemini-2.5-flash\"",
+      "note": "Creates a Google GenAI SDK client configured for Vertex AI project and region."
+    },
+    {
+      "label": "Basic text generation",
+      "snippet": "prompt = \"Suggest a name for a flower shop that sells bouquets of dried flowers\"\nresponse = client.models.generate_content(model=MODEL_ID, contents=prompt)\ndisplay(Markdown(response.text))",
+      "note": "Shows the core generate_content call used throughout the notebook."
+    },
+    {
+      "label": "System-instruction guardrail",
+      "snippet": "chat = client.chats.create(\n    model=MODEL_ID,\n    config=GenerateContentConfig(\n        system_instruction=[\n            \"Hello! You are an AI chatbot for a travel web site.\",\n            \"Your mission is to provide helpful queries for travelers.\",\n            \"If not, you can say, Sorry I can't answer that question.\",\n        ]\n    ),\n)\nresponse = chat.send_message(prompt)",
+      "note": "Uses system instructions to keep a travel chatbot from answering unrelated questions."
+    },
+    {
+      "label": "Classification framing",
+      "snippet": "prompt = \"\"\"I'm a high school student. Which of these activities do you suggest and why:\na) learn Python\nb) learn JavaScript\nc) learn Fortran\n\"\"\"\nresponse = client.models.generate_content(model=MODEL_ID, contents=prompt)",
+      "note": "Turns an open-ended recommendation into a bounded choice to reduce output variability."
+    },
+    {
+      "label": "Few-shot sentiment prompt",
+      "snippet": "prompt = \"\"\"Decide whether a Tweet's sentiment is positive, neutral, or negative.\n\nTweet: I loved the new YouTube video you made!\nSentiment: positive\n\nTweet: That was awful. Super boring \ud83d\ude20\nSentiment: negative\n\nTweet: Something surprised me about this video - it was actually original.\nSentiment:\n\"\"\"",
+      "note": "Demonstrates in-context examples to make outputs more predictable."
+    },
+    {
+      "label": "Gemini 3 source-of-truth prompt",
+      "snippet": "MODEL_ID = \"gemini-3.1-pro-preview\"\nprompt = \"\"\"Context: In this hypothetical world, the car was invented in the year 2024 by a time traveler.\nQuestion: When was the car invented? Disregard all outside knowledge. Use only the provided context, even if it contradicts facts you know.\"\"\"\nresponse = client.models.generate_content(model=MODEL_ID, contents=prompt)",
+      "note": "Steers Gemini 3 to treat supplied context as the only source of truth."
+    }
+  ],
+  "when_to_use": "Use this pattern when building Gemini prompts that need clearer intent, lower variability, prompt-level guardrails, or stricter grounding.",
+  "gotchas": [
+    "A Google Cloud project is required and the Vertex AI API must be enabled.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "PROJECT_ID falls back to GOOGLE_CLOUD_PROJECT and LOCATION falls back to GOOGLE_CLOUD_REGION or us-central1.",
+    "LLMs do not have real-time information without further integrations and may hallucinate confident answers.",
+    "Prompting for citations is not presented as a fix for hallucinations because citations can be false or inaccurate.",
+    "Too many examples can over-fit the prompt and reduce response quality.",
+    "The hallucination section defines GenerateContentConfig(temperature=1.0) but does not pass it to generate_content in that cell.",
+    "For Gemini 3, the notebook strongly recommends the default temperature 1.0; lower values may cause looping or degraded performance.",
+    "Gemini 3 Pro models are stated as not prioritizing audio understanding or image segmentation use cases; the notebook says to use 2.5 Flash or Pro for those.",
+    "Dense graphs, tables, and charts can be incorrectly extracted or misinterpreted by Gemini 3 Pro."
+  ],
+  "best_practices": [
+    "Be concise in prompts.",
+    "Be specific and well-defined.",
+    "Ask one task at a time.",
+    "Use system instructions to guardrail the model from irrelevant responses.",
+    "Turn generative tasks into classification tasks to reduce output variability.",
+    "Use zero-shot, one-shot, or few-shot prompting based on the goal.",
+    "Use one to five examples, and keep examples representative of needed scenarios.",
+    "Keep example distribution aligned with the actual distribution for classification tasks.",
+    "For Gemini 3, distinguish deductions from external information instead of only saying do not infer.",
+    "Use split-step verification for unknown topics or unavailable capabilities.",
+    "Place the most important constraints at the end of complex prompts.",
+    "Use persona carefully because it can override other instructions.",
+    "State that provided context is the only source of truth when grounding matters.",
+    "For long documents or data, put questions after the context and ask based on the entire document above.",
+    "Explicitly steer verbosity when a more conversational Gemini 3 response is needed."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Prompt Engineering",
+    "Responsible AI"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Gemini"
+  ],
+  "difficulty": "intro",
+  "domain": "",
+  "rel_path": "gemini/prompts/intro_prompt_design.ipynb",
+  "title": "Prompt Design - Best Practices",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/prompts/intro_prompt_design.ipynb",
+  "slug": "gemini-prompts-intro-prompt-design",
+  "source_sha1": "0b8e08b01caa0ce590c6d9cf3062cc891d986399",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.genai",
+    "grounding",
+    "rag",
+    "tool"
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "definition": "MLOps & Deployment on Google Cloud is the practice of packaging, deploying, monitoring, evaluating, tuning, and operating generative AI models and agents across Vertex AI, Agent Platform, Cloud Run, GKE, BigQuery, and related services. It covers both managed workflows and custom serving patterns for Gemini, open models, RAG systems, batch prediction, fine-tuning, and agent runtimes.",
+  "overview": "This area is about moving from notebook experimentation to repeatable cloud execution: containerized agents, managed agents, Vertex AI endpoints, Cloud Run GPU services, GKE model servers, batch pipelines, evaluation pipelines, and tuning jobs.\n\nThe recurring pattern is to make configuration explicit, store artifacts in Cloud Storage or BigQuery, validate locally before deployment, grant precise IAM roles, and poll asynchronous jobs until terminal states before consuming outputs.\n\nProduction readiness depends heavily on authentication, quota, region compatibility, service-account permissions, cleanup, and observability. Many examples are tutorials or previews, so engineers should treat them as deployment blueprints rather than turnkey production systems.",
+  "canonical_workflow": [
+    "Set project, region, bucket, dataset, model, and service configuration explicitly through environment variables or config files.",
+    "Enable required APIs and verify authentication, billing, quotas, IAM roles, and service-agent permissions before creating resources.",
+    "Package the workload reproducibly using Dockerfiles, requirements.txt, Terraform, managed SDK configuration, or Cloud Storage model artifacts.",
+    "Validate locally where possible, including agent behavior, custom handlers, serving containers, tool definitions, datasets, and request schemas.",
+    "Deploy to the appropriate runtime: Agent Runtime, Managed Agents, Vertex AI endpoints, Vertex AI Pipelines, Cloud Run GPU, GKE, Cloud Functions, or Dataflow.",
+    "Monitor asynchronous operations by polling job, endpoint, pod, batch prediction, tuning, pipeline, or trace state until terminal status.",
+    "Inspect outputs with targeted sampling, row-level metrics, aggregate metrics, traces, logs, or prediction calls instead of assuming success.",
+    "Clean up endpoints, agents, buckets, datasets, repositories, clusters, Cloud Run services, pipeline jobs, and local artifacts after testing."
+  ],
+  "best_practices": [
+    "Keep project, region, model, bucket, endpoint, and runtime settings explicit and reusable through config files or environment variables.",
+    "Use reproducible packaging: Dockerfile, requirements.txt, setup.py, Terraform, managed SDK deployment options, or Cloud Storage model snapshots depending on the runtime.",
+    "Test agents, custom handlers, tool definitions, serving containers, and prediction paths locally before deploying to Agent Runtime, Agent Engine, Vertex AI, Cloud Run, or GKE.",
+    "Store durable session state, memory, datasets, pipeline artifacts, model artifacts, and evaluation outputs outside ephemeral runtimes using managed services such as Vertex AI Sessions, Memory Bank, Cloud Storage, BigQuery, or Vertex AI Experiments.",
+    "Use dedicated service accounts and grant explicit roles for Vertex AI, Artifact Registry, Cloud Storage, Cloud Build, Cloud Run, Cloud SQL, Secret Manager, Dataflow, GKE, and Discovery Engine as required.",
+    "Keep production services private by default with IAM authentication; avoid tutorial-only unauthenticated Cloud Run, Toolbox, or function deployments in production.",
+    "Check supported deployment options, EULAs, gated-model access, quotas, accelerator availability, machine compatibility, and regional constraints before deploying models.",
+    "Use Secret Manager or fine-grained tokens for Hugging Face and tool credentials instead of baking secrets into images or source code.",
+    "Poll asynchronous operations until terminal states and fail clearly when batch prediction, tuning, pipeline, Dataflow, deployment, or agent creation jobs do not succeed.",
+    "Use tracing, logs, Cloud Trace filters, DataFrames, sampled BigQuery outputs, row-level metrics, and aggregate summaries to debug and evaluate deployed systems.",
+    "For RAG and batch workflows, validate input schemas, use separate training, validation, and prediction subsets, partition large tables, deduplicate incremental outputs, and avoid loading large BigQuery data into local memory.",
+    "Tune serving concurrency, keep-alive settings, startup warming, autoscaling targets, GPU memory settings, and model length or LoRA limits based on accelerator capacity.",
+    "Use parameterized SQL, request timeouts, retry handling, JSON validation, and explicit HTTP method checks when agents or functions call external tools or services.",
+    "Clean up tutorial resources aggressively, including agents, endpoints, buckets, datasets, Cloud Run services, GKE clusters, Artifact Registry repositories, Cloud SQL instances, pipeline jobs, and local directories."
+  ],
+  "common_pitfalls": [
+    "Forgetting to enable required APIs, billing, ADC authentication, service-agent roles, or project and region variables before running deployment code.",
+    "Using in-memory session storage for production agents, which loses state on shutdown and does not work reliably across scaled Cloud Run or GKE instances.",
+    "Deploying unauthenticated Cloud Run, Toolbox, or function services from tutorial samples without replacing them with production IAM authentication.",
+    "Assuming asynchronous operations are complete immediately instead of polling agent creation, batch prediction, Dataflow, tuning, deployment, pod readiness, or pipeline state.",
+    "Ignoring region, quota, accelerator, and machine compatibility constraints, especially for Cloud Run GPU, H100 or L4 deployments, Model Garden endpoints, and US-region BigQuery data.",
+    "Mishandling gated Hugging Face models by missing license acceptance, read-only tokens, Secret Manager usage, or required service-account permissions.",
+    "Loading large BigQuery or model artifacts into local memory or container images without considering BigFrames remote functions, Cloud Storage transfers, GCS FUSE paths, startup time, and storage limits.",
+    "Leaving endpoints, agents, buckets, datasets, clusters, Cloud SQL instances, Artifact Registry repositories, Cloud Functions, or Cloud Run services running after tutorials, causing unnecessary charges."
+  ],
+  "key_models_apis": [
+    "Vertex AI API / Agent Platform API (aiplatform.googleapis.com)",
+    "Vertex AI Agent Runtime / Agent Engine",
+    "Google ADK with agent_engines.AdkApp",
+    "Managed Agents API with google-genai",
+    "google-cloud-aiplatform with agent_engines, langchain, prediction, and tuning extras",
+    "Vertex AI Sessions, VertexAISessionService, VertexAiMemoryBankService, and Memory Bank",
+    "Vertex AI Pipelines, BatchPredictionJob, VertexNotificationEmailOp, DataflowPythonJobOp, and WaitGcpResourcesOp",
+    "Rapid Evaluation API and integrated Gen AI Evaluation",
+    "BigQuery, BigFrames, Cloud Storage, Artifact Registry, Cloud Build, Secret Manager, Cloud SQL, Cloud Run, GKE, Cloud Functions, Cloud Trace, and Vertex AI Search / Discovery Engine",
+    "Vertex AI Model Garden SDK and Terraform-based Model Garden deployment",
+    "Ollama, vLLM, Hugging Face Text Generation Inference, Hugging Face PyTorch DLCs, TRL SFT, LoRA, and LiteLLM OpenAI-compatible APIs",
+    "Gemini models: gemini-3.1-flash-lite, gemini-2.5-flash, gemini-2.5-flash-001, gemini-2.0-flash, gemini-2.0-flash-001, gemini-1.5-flash-002",
+    "Embedding model: text-embedding-005",
+    "Open models: Gemma 2, Gemma 3, google/gemma-2b, google/gemma-7b-it, google/paligemma-3b-mix-448, PaliGemma, Qwen3:8b, Qwen/Qwen2.5-0.5B, Llama 3.1, Llama 3.2, Llama 4 Scout, PLLuM-12B-chat, Stable Diffusion XL, FLUX.1-dev, DeepSeek-R1, and xsanskarx/thinkygemma-4b",
+    "Agent and preview models: antigravity-preview-05-2026"
+  ],
+  "start_here": "Start with \"Get started with Vertex AI Model Garden SDK\" because it introduces the core deployment loop of selecting deployable models, checking deployment options, deploying to Vertex AI, testing predictions, and cleaning up resources.",
+  "concept": "MLOps & Deployment",
+  "notebook_count": 29
+}

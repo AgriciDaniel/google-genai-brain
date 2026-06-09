@@ -1,0 +1,96 @@
+{
+  "one_liner": "Builds a Gemini 3 retail site-selection pipeline using search, Maps, code execution, reasoning, and JSON output.",
+  "summary": "This notebook teaches how to use Gemini 3 on Vertex AI for retail location strategy. It demonstrates an end-to-end workflow that researches a target market with Google Search grounding, maps competitors through a Google Maps Places API tool, runs quantitative gap analysis with code execution, and synthesizes a structured Pydantic-backed JSON recommendation using extended reasoning.",
+  "models": [
+    "gemini-3.1-pro-preview"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Google Search",
+    "Google Maps Places API"
+  ],
+  "sdks": [
+    "google-genai",
+    "googlemaps",
+    "pydantic"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI Gemini client",
+      "snippet": "client = genai.Client(vertexai=True, project=PROJECT_ID, location=LOCATION)\nMODEL_ID = \"gemini-3.1-pro-preview\"",
+      "note": "Configures the Google GenAI SDK to call Gemini through Vertex AI in the global location."
+    },
+    {
+      "label": "Search grounding",
+      "snippet": "search_tool = types.Tool(google_search=types.GoogleSearch())\nresponse = client.models.generate_content(\n    model=MODEL_ID,\n    contents=market_research_prompt,\n    config=types.GenerateContentConfig(\n        system_instruction=system_instruction,\n        tools=[search_tool],\n    ),\n)",
+      "note": "Grounds market research in current web sources before downstream analysis."
+    },
+    {
+      "label": "Maps function calling",
+      "snippet": "def search_places(query: str):\n    import googlemaps\n    gmaps = googlemaps.Client(key=MAPS_API_KEY)\n    return gmaps.places(query)\n\nresponse = client.models.generate_content(\n    model=MODEL_ID,\n    contents=competitor_prompt,\n    config=types.GenerateContentConfig(tools=[search_places]),\n)",
+      "note": "Lets Gemini call a custom Google Maps Places API wrapper for real competitor data."
+    },
+    {
+      "label": "Code execution analysis",
+      "snippet": "code_execution_tool = types.Tool(code_execution=types.ToolCodeExecution())\nresponse = client.models.generate_content(\n    model=MODEL_ID,\n    contents=gap_analysis_prompt,\n    config=types.GenerateContentConfig(tools=[code_execution_tool]),\n)",
+      "note": "Uses executable Python instead of guessed arithmetic for saturation and viability metrics."
+    },
+    {
+      "label": "Structured reasoning output",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=final_recommendation_prompt,\n    config=types.GenerateContentConfig(\n        thinking_config=types.ThinkingConfig(\n            thinking_level=types.ThinkingLevel.HIGH,\n            include_thoughts=True,\n        ),\n        response_mime_type=\"application/json\",\n        response_schema=LocationIntelligenceReport,\n    ),\n)",
+      "note": "Combines high-level reasoning with a strict Pydantic schema for downstream JSON use."
+    }
+  ],
+  "when_to_use": "Use this pattern when a retail site-selection decision needs fresh web research, grounded competitor locations, quantitative gap analysis, and structured executive recommendations.",
+  "gotchas": [
+    "Requires Python 3.9 or higher.",
+    "Requires a Google Cloud project with the Vertex AI API enabled.",
+    "Requires a Google Maps API key with the Maps Places API enabled.",
+    "PROJECT_ID must be set directly or via GOOGLE_CLOUD_PROJECT.",
+    "MAPS_API_KEY must be stored in Colab Secrets or provided as an environment variable.",
+    "LOCATION is set to global because Gemini 3 is available globally.",
+    "The notebook states Gemini 3 has a Jan 2025 knowledge cutoff, so current market data uses Search Grounding.",
+    "The notebook warns that built-in Google Maps grounding suits simple conversational use cases, while custom tools give more control for agentic workflows."
+  ],
+  "best_practices": [
+    "Use Search Grounding for fresh demographics, growth, rental, and market viability data.",
+    "Wrap Google Maps Places API as a tool for real competitor names, locations, and ratings.",
+    "Base gap analysis on prior market research and competitor findings rather than isolated prompts.",
+    "Use code execution for density, saturation, and scoring calculations.",
+    "Use Pydantic schemas and response_schema to make final recommendations machine-readable.",
+    "Save each stage output for later synthesis across the workflow.",
+    "Reference actual business names, locations, ratings, and sourced data in analysis."
+  ],
+  "concepts": [
+    "Function Calling & Tools",
+    "RAG & Grounding",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Grounding",
+    "Function Calling",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "retail",
+  "rel_path": "gemini/use-cases/retail/retail_ai_location_strategy_gemini_3.ipynb",
+  "title": "Retail AI Location Strategy: Autonomous Site Selection & Market Analysis",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/retail/retail_ai_location_strategy_gemini_3.ipynb",
+  "slug": "gemini-use-cases-retail-retail-ai-location-strategy-gemini-3",
+  "source_sha1": "b54c37693f8b489e370bcdfa457ea96b818e5e1d",
+  "signals": [
+    "agent",
+    "bigquery",
+    "function_call",
+    "gemini",
+    "google.genai",
+    "grounding",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "one_liner": "Generates DOCX translation TSV data and starts Cloud Translation custom NMT training.",
+  "summary": "This notebook teaches how to turn paired source and reference DOCX files into a two-column TSV for Cloud Translation API NMT model training. It downloads source/reference documents from Cloud Storage, removes blank paragraphs, aligns paragraphs and tables in document order, records mismatches and over-200-word lines, and writes the TSV locally. It then shows REST calls to create a Translation dataset, import TSV data from Cloud Storage, and trigger custom model training.",
+  "models": [],
+  "apis": [
+    "Cloud Translation API",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "docx",
+    "python-docx",
+    "google-auth",
+    "google-cloud-storage",
+    "requests"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Colab authentication guard",
+      "snippet": "import sys\n\nif \"google.colab\" in sys.modules:\n    from google.colab import auth\n    auth.authenticate_user()",
+      "note": "Authenticates only in Colab; the notebook states this is not required in Vertex AI Workbench."
+    },
+    {
+      "label": "Download DOCX pairs from GCS",
+      "snippet": "client = storage.Client()\nbucket = client.get_bucket(source_bucket_name)\nsrc_blob = bucket.get_blob(file_name)\nref_blob = bucket.get_blob(ref_file_name)\n\nsrc_blob.download_to_file(src_f)\nref_blob.download_to_file(ref_f)\nsource = docx.Document(src_filepath)\nreference = docx.Document(ref_filepath)",
+      "note": "Loads paired source and reference DOCX files before TSV generation."
+    },
+    {
+      "label": "Iterate document blocks in order",
+      "snippet": "for child in parent_elm.iterchildren():\n    if isinstance(child, CT_P):\n        yield Paragraph(child, parent)\n    elif isinstance(child, CT_Tbl):\n        yield Table(child, parent)",
+      "note": "Keeps paragraphs and tables in document order so source and reference blocks can be paired."
+    },
+    {
+      "label": "Remove blank paragraphs before pairing",
+      "snippet": "for para in source.paragraphs:\n    if len(para.text.strip()) == 0:\n        p = para._element\n        p.getparent().remove(p)\n        p._p = p._element = None",
+      "note": "Prevents empty lines from causing source/reference line-pair mismatches."
+    },
+    {
+      "label": "Call Translation REST endpoints",
+      "snippet": "headers = {\n    \"Authorization\": f\"Bearer {ACCESS_TOKEN}\",\n    \"Content-Type\": \"application/json; charset=UTF-8\",\n}\nrequests.post(f\"{url}/datasets\", data=json.dumps(data), headers=headers)\nrequests.post(importDataset_url, data=json.dumps(data), headers=headers)\nrequests.post(models_url, data=json.dumps(data), headers=headers)",
+      "note": "Uses refreshed Google auth credentials with Translation v3 dataset, import, and training requests."
+    }
+  ],
+  "when_to_use": "Use this pattern when preparing paired DOCX translations for Cloud Translation custom NMT model training.",
+  "gotchas": [
+    "Only DOCX is supported; PDFs are explicitly rejected and source/reference formats must match.",
+    "Colab requires auth.authenticate_user(); Vertex AI Workbench does not require that step.",
+    "The TSV is created in the local path, but import_data expects a Cloud Storage URI for the TSV.",
+    "Lines over 200 words are not added to the training dataset and are returned in more_than_200_words.",
+    "Source/reference block mismatches are captured in mismatched_block and stop TSV generation at that point."
+  ],
+  "best_practices": [
+    "Remove empty lines from both source and reference documents before making line pairs.",
+    "Preserve document order across paragraphs and tables when generating training pairs.",
+    "Validate source and reference paths and formats before processing.",
+    "Capture mismatched blocks and over-200-word lines instead of silently adding bad TSV rows.",
+    "Use dataset display names built from prefix, source language, target language, and optional suffix."
+  ],
+  "concepts": [
+    "Translation",
+    "Tuning & Customization"
+  ],
+  "entities": [
+    "Cloud Storage"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "translation/translation_training_data_tsv_generator.ipynb",
+  "title": "Generate training dataset for Cloud Translation API NMT (Neural Machine Translation) model training",
+  "area": "translation",
+  "area_label": "Translation",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/translation/translation_training_data_tsv_generator.ipynb",
+  "slug": "translation-translation-training-data-tsv-generator",
+  "source_sha1": "7511126c56e624bb79a4c9a4a7c93e3703464cd5",
+  "signals": [
+    "bigquery",
+    "rag",
+    "vertexai"
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "one_liner": "Builds BigQuery vector-search RAG over patent abstracts and uses Gemini to generate project ideas.",
+  "summary": "The notebook teaches how to create BigQuery remote models for Vertex AI text embeddings and Gemini text generation. It generates embeddings for Singapore patent abstracts, stores them in BigQuery, creates an IVF cosine vector index, runs VECTOR_SEARCH, and feeds retrieved patent context into ML.GENERATE_TEXT. It also shows IAM setup, connection creation, index readiness checks, and cleanup.",
+  "models": [
+    "text-embedding-005",
+    "gemini-2.0-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "BigQuery",
+    "BigQuery Connection API"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "google-cloud-bigquery",
+    "google-cloud-bigquery-connection"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "BigQuery query wrapper",
+      "snippet": "client = bigquery.Client(project=PROJECT_ID)\n\ndef run_bq_query(sql: str):\n    query_job = client.query(sql)\n    result = query_job.result()\n    print(f\"JOB ID: {query_job.job_id} STATUS: {query_job.state}\")\n    return result",
+      "note": "Centralizes SQL execution and status reporting for BigQuery jobs."
+    },
+    {
+      "label": "Create remote embedding model",
+      "snippet": "CREATE OR REPLACE MODEL\n  `{PROJECT_ID}.{DATASET_ID}.{EMBEDDINGS_MODEL_ID}`\nREMOTE WITH CONNECTION\n  `{PROJECT_ID}.{REGION}.{CONN_NAME}`\nOPTIONS (ENDPOINT = '{EMBEDDINGS_ENDPOINT_TYPE}');",
+      "note": "Maps a BigQuery ML remote model to a hosted Vertex AI embedding endpoint."
+    },
+    {
+      "label": "Generate and store embeddings",
+      "snippet": "CREATE OR REPLACE TABLE `{PROJECT_ID}.{DATASET_ID}.{EMBEDDINGS_TABLE_ID}` AS\nSELECT * FROM ML.GENERATE_TEXT_EMBEDDING(\n  MODEL `{PROJECT_ID}.{DATASET_ID}.{EMBEDDINGS_MODEL_ID}`,\n  (SELECT *, abstract AS content\n   FROM `patents-public-data.google_patents_research.publications`\n   WHERE LENGTH(abstract) > 0 AND LENGTH(title) > 0 AND country = 'Singapore')\n)\nWHERE ARRAY_LENGTH(text_embedding) > 0;",
+      "note": "Creates reusable vector data inside BigQuery from patent abstracts."
+    },
+    {
+      "label": "Create vector index",
+      "snippet": "CREATE OR REPLACE VECTOR INDEX my_index\nON `{PROJECT_ID}.{DATASET_ID}.{EMBEDDINGS_TABLE_ID}`(text_embedding)\nOPTIONS(index_type = 'IVF', distance_type = 'COSINE', ivf_options = '{\"num_lists\":500}')",
+      "note": "Enables more efficient approximate nearest-neighbor search over embeddings."
+    },
+    {
+      "label": "RAG prompt with ML.GENERATE_TEXT",
+      "snippet": "SELECT ml_generate_text_llm_result AS generated, prompt\nFROM ML.GENERATE_TEXT(\n  MODEL `{PROJECT_ID}.{DATASET_ID}.{LLM_MODEL_ID}`,\n  (SELECT CONCAT('Propose some project ideas...', STRING_AGG(FORMAT(\n    \"patent title: %s, patent abstract: %s\", base.title, base.abstract))) AS prompt\n   FROM VECTOR_SEARCH(TABLE `{PROJECT_ID}.{DATASET_ID}.{EMBEDDINGS_TABLE_ID}`, 'text_embedding', query, top_k => 5)),\n  STRUCT(600 AS max_output_tokens, TRUE AS flatten_json_output));",
+      "note": "Feeds vector-search context into Gemini generation directly from SQL."
+    }
+  ],
+  "when_to_use": "Use this pattern when BigQuery already holds text data and you want SQL-native embedding search plus Gemini-based RAG generation.",
+  "gotchas": [
+    "Requires roles/bigquery.connectionAdmin to create a connection.",
+    "Requires resourcemanager.projects.setIamPolicy to grant connection service account permissions.",
+    "Remaining BigQuery operations need roles/bigquery.dataEditor and roles/bigquery.user.",
+    "Connection service account is granted serviceUsageConsumer, bigquery.connectionUser, and aiplatform.user.",
+    "Workbench service account may not have sufficient permissions to add IAM policy bindings.",
+    "IAM updates may need propagation time; the notebook waits 60 seconds.",
+    "Embedding generation query might take up to 10 minutes.",
+    "Vector index creation might take up to 5 minutes and populates asynchronously.",
+    "Vector search accuracy depends on using the same embedding model for query and stored embeddings.",
+    "Approximate nearest-neighbor search improves performance with reduced recall."
+  ],
+  "best_practices": [
+    "Create BigQuery remote models through a Cloud resource connection for Vertex AI access.",
+    "Filter out rows with empty abstract and title before generating embeddings.",
+    "Store generated embeddings in a BigQuery table for reuse.",
+    "Check INFORMATION_SCHEMA.VECTOR_INDEXES for coverage_percentage and last_refresh_time before relying on the index.",
+    "Use the same embedding model for indexed embeddings and query embeddings.",
+    "Clean up vector index, models, table, connection, dataset, and client resources after the tutorial."
+  ],
+  "concepts": [
+    "RAG & Grounding",
+    "Embeddings & Vector Search",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "BigQuery",
+    "Vector Search",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "patents",
+  "rel_path": "gemini/use-cases/retrieval-augmented-generation/rag_vector_embedding_in_bigquery.ipynb",
+  "title": "Augment Gemini Output with Vector Embeddings from BigQuery",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/retrieval-augmented-generation/rag_vector_embedding_in_bigquery.ipynb",
+  "slug": "gemini-use-cases-retrieval-augmented-generation-rag-vector-embedding-in-bigquery",
+  "source_sha1": "be1088fb753cf13959fc48b30edd0383265e6378",
+  "signals": [
+    "bigquery",
+    "embedding",
+    "gemini",
+    "rag",
+    "vector_search",
+    "vertexai"
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "one_liner": "Shows zero-shot and data-driven prompt optimization with Vertex AI Prompt Optimizer.",
+  "summary": "This notebook teaches how to use Vertex AI Prompt Optimizer to refine prompts with and without an evaluation dataset. It sets up a Google Cloud project, Cloud Storage bucket, Vertex AI client, and service account permissions. The workflow runs zero-shot optimization, configures a VAPO data-driven job for a QA dataset, retrieves the best instruction from GCS, optionally explores results in Gradio, and cleans up resources.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage",
+    "Cloud IAM",
+    "Artifact Registry"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "google-cloud-storage",
+    "pydantic",
+    "etils",
+    "pandas",
+    "gradio"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = str(os.environ.get(\"GOOGLE_CLOUD_PROJECT\"))\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nBUCKET_URI = f\"gs://{BUCKET_NAME}\"\nclient = vertexai.Client(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the project, region, bucket URI, and Vertex AI client used by Prompt Optimizer."
+    },
+    {
+      "label": "Grant optimizer job roles",
+      "snippet": "SERVICE_ACCOUNT = f\"{PROJECT_NUMBER}-compute@developer.gserviceaccount.com\"\nfor role in [\"aiplatform.user\", \"storage.objectAdmin\", \"artifactregistry.reader\"]:\n    ! gcloud projects add-iam-policy-binding {PROJECT_ID} \\\n      --member=serviceAccount:{SERVICE_ACCOUNT} \\\n      --role=roles/{role} --condition=None",
+      "note": "The backend job needs Vertex AI, Cloud Storage, and Artifact Registry permissions."
+    },
+    {
+      "label": "Zero-shot optimization",
+      "snippet": "prompt = \"You are a helpful assistant. Given a question with context, provide the correct answer to the question.\"\nresponse = client.prompt_optimizer.optimize_prompt(prompt=prompt)\ndisplay(Markdown(response.suggested_prompt))",
+      "note": "Refines a prompt without an evaluation dataset and returns a suggested prompt."
+    },
+    {
+      "label": "Validated VAPO config",
+      "snippet": "vapo_data_settings = {\n    \"target_model\": \"gemini-2.5-flash\",\n    \"optimization_mode\": \"instruction\",\n    \"eval_metrics_types\": [\"question_answering_correctness\", \"fluency\"],\n    \"eval_metrics_weights\": [0.8, 0.2],\n}\nvapo_data_config = OptimizationConfig(**vapo_data_settings)\nvapo_data_config_json = vapo_data_config.model_dump()",
+      "note": "Uses a Pydantic model to structure data-driven optimization settings before submission."
+    },
+    {
+      "label": "Run VAPO job",
+      "snippet": "config_path = f\"{BUCKET_URI}/config.json\"\nwith epath.Path(config_path).open(\"w\") as config_file:\n    json.dump(vapo_data_config_json, config_file)\nresult = client.prompt_optimizer.optimize(\n    method=vertexai.types.PromptOptimizerMethod.VAPO,\n    config=vapo_data_run_config,\n)",
+      "note": "Uploads the optimizer config to GCS and starts the Vertex AI backend optimization job."
+    },
+    {
+      "label": "Retrieve best prompt",
+      "snippet": "best_instruction, _ = get_best_vapo_results(output_path)\nprint(\"The optimized instruction is:\\n\", best_instruction)",
+      "note": "Reads optimizer output files in GCS and extracts the top-performing instruction."
+    },
+    {
+      "label": "Launch results viewer",
+      "snippet": "interface = launch_app(\n    share=True,\n    server_port=7861,\n    server_name=\"0.0.0.0\",\n    debug=False,\n)",
+      "note": "Starts a Gradio app for visually exploring VAPO results."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need to improve Gemini prompts quickly or optimize them against task-specific examples and evaluation metrics.",
+  "gotchas": [
+    "The Vertex AI API must be enabled before running Prompt Optimizer jobs.",
+    "A Cloud Storage bucket is required for input data, config files, and optimization results.",
+    "The default Compute Engine service account needs Vertex AI User, Storage Object Admin, and Artifact Registry Reader roles.",
+    "Colab requires explicit user authentication with google.colab.auth.authenticate_user().",
+    "If the prompt dataset lacks a target ground-truth column, the config should set source_model instead.",
+    "The notebook installs google-cloud-aiplatform>=1.108.0 and pins protobuf==4.25.3.",
+    "Target, optimizer, and source model locations default to us-central1 in the config.",
+    "QPS settings should be based on quota, with target_model_qps and optimizer_model_qps defaulting to 1."
+  ],
+  "best_practices": [
+    "Use zero-shot optimization for rapid prompt refinement when no evaluation dataset is available.",
+    "Use data-driven optimization when sample inputs and expected outputs define what better performance means.",
+    "Provide examples where the current system instruction performs poorly for prompt optimization.",
+    "Use 50-100 distinct samples for reliable prompt optimization results.",
+    "Include a target field for computation-based metrics such as question_answering_correctness.",
+    "Validate optimizer settings with a structured OptimizationConfig before starting the job.",
+    "Weight multiple evaluation metrics explicitly when using weighted_sum aggregation.",
+    "Retrieve the best optimized instruction programmatically from GCS for application use."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Prompt Engineering",
+    "Evaluation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/prompts/prompt_optimizer/get_started_with_vertex_ai_prompt_optimizer.ipynb",
+  "title": "Get Started with Vertex AI Prompt Optimizer",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/prompts/prompt_optimizer/get_started_with_vertex_ai_prompt_optimizer.ipynb",
+  "slug": "gemini-prompts-prompt-optimizer-get-started-with-vertex-ai-prompt-optimizer",
+  "source_sha1": "5b8c3c8423b033ac6c1e050a88bc9d413f830413",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

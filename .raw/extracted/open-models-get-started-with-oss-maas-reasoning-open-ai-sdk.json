@@ -1,0 +1,91 @@
+{
+  "one_liner": "Shows how to call reasoning MaaS models on Vertex AI through the OpenAI SDK.",
+  "summary": "This notebook teaches how to use reasoning-capable MaaS open models on Vertex AI through the OpenAI-compatible endpoint. It authenticates with Google Cloud credentials, configures the OpenAI Python client against Vertex AI, calls DeepSeek and GPT-OSS models, extracts reasoning and final answers, streams reasoning chunks, requests guided JSON output, and compares model responses across regions.",
+  "models": [
+    "deepseek-ai/deepseek-r1-0528-maas",
+    "deepseek-ai/deepseek-v3.1-maas",
+    "openai/gpt-oss-20b-maas"
+  ],
+  "apis": [
+    "Vertex AI"
+  ],
+  "sdks": [
+    "openai",
+    "google-auth",
+    "pydantic"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "OpenAI client for Vertex AI",
+      "snippet": "vertex_endpoint_url = f\"https://{MODEL_LOCATION}-aiplatform.googleapis.com/v1beta1/projects/{PROJECT_ID}/locations/{MODEL_LOCATION}/endpoints/openapi\"\nclient = openai.OpenAI(\n    base_url=vertex_endpoint_url,\n    api_key=credentials.token,\n)",
+      "note": "Uses the OpenAI SDK with a Vertex AI OpenAPI endpoint and Google Cloud access token."
+    },
+    {
+      "label": "DeepSeek reasoning extraction",
+      "snippet": "response_text = response.choices[0].message.content\nstart_index = response_text.find(\"<think>\")\nend_index = response_text.find(\"</think>\")\nreasoning_content = response_text[start_index + len(\"<think>\") : end_index].strip()\nfinal_answer = response_text[end_index + len(\"</think>\") :].strip()",
+      "note": "DeepSeek R1 returns reasoning and final answer in one content string, so the notebook separates them by parsing think tags."
+    },
+    {
+      "label": "Enable DeepSeek thinking",
+      "snippet": "response = client.chat.completions.create(\n    model=\"deepseek-ai/deepseek-v3.1-maas\",\n    messages=messages,\n    extra_body={\"chat_template_kwargs\": {\"thinking\": True}},\n)",
+      "note": "DeepSeek v3.1 uses a thinking parameter passed through extra_body."
+    },
+    {
+      "label": "GPT-OSS reasoning effort",
+      "snippet": "response = client.chat.completions.create(\n    model=\"openai/gpt-oss-20b-maas\",\n    messages=messages,\n    reasoning_effort=\"high\",\n)",
+      "note": "GPT-OSS exposes reasoning depth through reasoning_effort with low, medium, and high options."
+    },
+    {
+      "label": "Stream reasoning and answer",
+      "snippet": "for chunk in stream:\n    if chunk.choices and chunk.choices[0].delta:\n        if hasattr(chunk.choices[0].delta, \"reasoning_content\"):\n            reasoning_content += chunk.choices[0].delta.reasoning_content or \"\"\n        elif hasattr(chunk.choices[0].delta, \"content\"):\n            final_content += chunk.choices[0].delta.content or \"\"",
+      "note": "Streaming lets applications handle reasoning_content and final content as chunks arrive."
+    },
+    {
+      "label": "Guided JSON schema",
+      "snippet": "class Person(BaseModel):\n    name: str\n    age: int\n\njson_schema = Person.model_json_schema()\nresponse = client.chat.completions.create(\n    model=\"openai/gpt-oss-20b-maas\",\n    messages=[{\"role\": \"user\", \"content\": \"Generate a JSON with a person's details\"}],\n    extra_body={\"guided_json\": json_schema},\n)",
+      "note": "guided_json constrains GPT-OSS output to a Pydantic-derived JSON schema while preserving reasoning_content."
+    }
+  ],
+  "when_to_use": "Use this pattern when building Vertex AI applications that need OpenAI SDK compatibility and visible reasoning from MaaS open models.",
+  "gotchas": [
+    "Enable the Vertex AI API in an existing Google Cloud project.",
+    "Colab requires auth.authenticate_user() before using default credentials.",
+    "The OpenAI client api_key is a Google Cloud access token and may need refresh on expiration.",
+    "Model locations differ: deepseek-r1 and gpt-oss-20b use us-central1, while deepseek-v3.1 uses us-west2.",
+    "DeepSeek R1 returns reasoning inside content with <think> tags, while GPT-OSS exposes reasoning_content separately.",
+    "Reasoning content adds to token usage; monitor response.usage and disable reasoning for simple queries."
+  ],
+  "best_practices": [
+    "Use Google Cloud default credentials with the cloud-platform scope.",
+    "Configure the Vertex AI endpoint with the model's specific location.",
+    "Use streaming for long reasoning chains.",
+    "Cache credentials to avoid repeated authentication.",
+    "Choose appropriate model locations for latency.",
+    "Check hasattr before reading reasoning_content.",
+    "Use guided_json with a Pydantic schema for structured JSON output.",
+    "Use reasoning for complex problem-solving, mathematical calculations, step-by-step analysis, and debugging assistance.",
+    "Skip reasoning for simple factual queries, quick responses, and high-volume requests."
+  ],
+  "concepts": [
+    "Open & Partner Models",
+    "Prompt Engineering"
+  ],
+  "entities": [
+    "Vertex AI"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "open-models/get_started_with_oss_maas_reasoning_open_ai_sdk.ipynb",
+  "title": "Handling Reasoning with MaaS Models on Vertex AI using vLLM",
+  "area": "open-models",
+  "area_label": "Open Models",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/open-models/get_started_with_oss_maas_reasoning_open_ai_sdk.ipynb",
+  "slug": "open-models-get-started-with-oss-maas-reasoning-open-ai-sdk",
+  "source_sha1": "2ffdfee873c5d52fe7227d05f5186db60ba3f27e",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "rag",
+    "vertexai"
+  ]
+}

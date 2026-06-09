@@ -1,0 +1,124 @@
+{
+  "one_liner": "Builds LlamaIndex RAG on Vertex AI Vector Search, compares prompts, and adds multi-document agents.",
+  "summary": "This notebook builds a RAG question-answering system over PDF documents using LlamaIndex, Vertex AI Vector Search, and Gemini. It provisions Cloud Storage and Vector Search resources, loads sample power-grid PDFs, embeds them with text-embedding-005, and queries them with gemini-2.5-flash. It compares LlamaIndex built-in, LangChain, and custom grounded few-shot prompts, then extends the workflow to multi-document ReAct agents with vector and summary tools.",
+  "models": [
+    "text-embedding-005",
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Vector Search",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "vertexai",
+    "google-cloud-aiplatform",
+    "google-cloud-storage",
+    "llama-index",
+    "llama-index-embeddings-vertex",
+    "llama-index-llms-vertex",
+    "llama-index-vector_stores-vertexaivectorsearch",
+    "langchain",
+    "langchainhub"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Vector Search setup",
+      "snippet": "vertexai.init(project=PROJECT_ID, location=\"us-central1\")\naiplatform.init(project=PROJECT_ID, location=REGION)\nvs_index = create_vector_search_index(VS_INDEX_NAME, 768)\nvs_endpoint = create_vector_search_endpoint(VS_INDEX_ENDPOINT_NAME)\ndeployed_endpoint = deploy_vector_search_endpoint(vs_index, vs_endpoint, VS_INDEX_NAME)",
+      "note": "Creates or reuses the cloud resources needed before ingestion."
+    },
+    {
+      "label": "LlamaIndex vector store",
+      "snippet": "vector_store = VertexAIVectorStore(\n    project_id=PROJECT_ID,\n    region=REGION,\n    index_id=vs_index.resource_name,\n    endpoint_id=vs_endpoint.resource_name,\n    gcs_bucket_name=GCS_BUCKET,\n)\nstorage_context = StorageContext.from_defaults(vector_store=vector_store)",
+      "note": "Connects LlamaIndex storage to the deployed Vertex AI Vector Search index."
+    },
+    {
+      "label": "Vertex models",
+      "snippet": "Settings.embed_model = VertexTextEmbedding(\"text-embedding-005\")\nSettings.llm = Vertex(\"gemini-2.5-flash\")",
+      "note": "Sets the embedding model and generation model used by LlamaIndex."
+    },
+    {
+      "label": "Index and query",
+      "snippet": "docs = SimpleDirectoryReader(DOC_FOLDER).load_data()\nvector_index = VectorStoreIndex.from_documents(\n    docs,\n    storage_context=storage_context,\n)\nquery_engine = vector_index.as_query_engine()\nresponse = query_engine.query(\"what is minimum reserve rate of power?\")",
+      "note": "Loads local documents, embeds them into Vector Search, and runs RAG queries."
+    },
+    {
+      "label": "LangChain prompt swap",
+      "snippet": "langchain_prompt = hub.pull(\"rlm/rag-prompt\")\ntemplate = LangchainPromptTemplate(\n    template=langchain_prompt,\n    template_var_mappings={\"query_str\": \"question\", \"context_str\": \"context\"},\n)\nquery_engine.update_prompts({\"response_synthesizer:text_qa_template\": template})",
+      "note": "Replaces the default LlamaIndex QA prompt with a LangChain RAG template."
+    },
+    {
+      "label": "Custom grounded prompt",
+      "snippet": "qa_prompt_custom_string = \"\"\"Context information is below.\n{context_str}\nGiven the context information and not prior knowledge...\nPlease output your answer in the following JSON format...\nQuery: {query_str}\nAnswer:\"\"\"\ncustom_RAG_template = PromptTemplate(template=qa_prompt_custom_string)\nquery_engine.update_prompts({\"response_synthesizer:text_qa_template\": custom_RAG_template})",
+      "note": "Uses context-only instructions, few-shot examples, JSON output, and justification."
+    },
+    {
+      "label": "Document agents",
+      "snippet": "vector_query_engine = vector_index.as_query_engine()\nsummary_query_engine = summary_index.as_query_engine()\nquery_engine_tools = [\n    QueryEngineTool(query_engine=vector_query_engine, metadata=ToolMetadata(name=\"vector_tool\")),\n    QueryEngineTool(query_engine=summary_query_engine, metadata=ToolMetadata(name=\"summary_tool\")),\n]\nagent = ReActAgent.from_tools(query_engine_tools, llm=Vertex(\"gemini-2.5-flash\"), verbose=True)",
+      "note": "Builds per-document agents that can choose semantic search or summarization."
+    },
+    {
+      "label": "Top-level agent",
+      "snippet": "obj_index = ObjectIndex.from_objects(all_tools, index_cls=VectorStoreIndex)\ntop_agent = ReActAgent.from_tools(\n    tool_retriever=obj_index.as_retriever(similarity_top_k=3),\n    system_prompt=\"Please always use the tools provided to answer a question.\",\n    verbose=True,\n)",
+      "note": "Routes multi-document questions to the most relevant document-agent tools."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need grounded QA and summaries over private documents using LlamaIndex, Vertex AI Vector Search, and Gemini.",
+  "gotchas": [
+    "Requires an initialized Google Cloud project, Vertex AI API enabled, and an existing VPC/Subnet.",
+    "Defaults to us-central1 and user-provided project, bucket, index, and endpoint names.",
+    "Vector Search index creation can take up to 30 minutes.",
+    "Uses billable Vertex AI and Cloud Storage resources.",
+    "The notebook requires a runtime restart after package installation.",
+    "Colab runs auth.authenticate_user() separately.",
+    "Vector Search dimensions are set to 768 for the configured text embeddings.",
+    "The setup code uses both GCS_BUCKET_URI and GCS_BUCKET, so bucket URI versus bucket name format must be kept consistent."
+  ],
+  "best_practices": [
+    "Check for existing buckets, indexes, and endpoints before creating resources.",
+    "Set LlamaIndex embed_model and llm settings before building indexes.",
+    "Use SimpleDirectoryReader and SentenceSplitter to parse documents into documents and nodes.",
+    "Display prompt templates before running RAG queries.",
+    "Inspect source text, relevance score, file name, page label, and file path with each response.",
+    "Compare built-in, LangChain, and custom few-shot prompts on the same query engine.",
+    "Instruct custom prompts and agents to use retrieved context or tools instead of prior knowledge.",
+    "Pair vector search tools with summary tools for document-level agents."
+  ],
+  "concepts": [
+    "RAG & Grounding",
+    "Embeddings & Vector Search",
+    "Prompt Engineering"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Cloud Storage",
+    "Vector Search",
+    "Gemini",
+    "LlamaIndex",
+    "LangChain",
+    "Grounding"
+  ],
+  "difficulty": "advanced",
+  "domain": "energy",
+  "rel_path": "gemini/use-cases/retrieval-augmented-generation/llamaindex_rag.ipynb",
+  "title": "Leverage LlamaIndex with Vertex AI Vector Search to perform question answering RAG",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/retrieval-augmented-generation/llamaindex_rag.ipynb",
+  "slug": "gemini-use-cases-retrieval-augmented-generation-llamaindex-rag",
+  "source_sha1": "d1b838fc72ad6e8dd19cbc4fe2d1807cde1831d0",
+  "signals": [
+    "agent",
+    "bigquery",
+    "embedding",
+    "gemini",
+    "grounding",
+    "langchain",
+    "llama_index",
+    "rag",
+    "tool",
+    "vector_search",
+    "vertexai"
+  ]
+}

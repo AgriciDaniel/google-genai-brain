@@ -1,0 +1,90 @@
+{
+  "one_liner": "Prepares and filters Gemini preference data with Vertex AI Gen AI Evaluation SDK for DPO and SFT.",
+  "summary": "This notebook teaches how to load UltraFeedback preference pairs, validate rows, and score preferred and rejected responses with Vertex AI Gen AI Evaluation SDK. It visualizes score distributions, applies absolute-threshold and win-margin filtering, writes cleaned Gemini-format preference JSONL, and optionally creates an SFT JSONL dataset from preferred responses. The output files are copied to a Cloud Storage bucket for use in a Gemini DPO tutorial.",
+  "models": [],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "vertexai",
+    "google-cloud-aiplatform[evaluation]",
+    "datasets",
+    "matplotlib",
+    "pandas",
+    "numpy"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI client and bucket",
+      "snippet": "PROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\", \"\")\nLOCATION = \"us-central1\"\nBUCKET_URI = f\"gs://{PROJECT_ID}-data-prep\"\n!gcloud storage buckets create --location {LOCATION} --project {PROJECT_ID} {BUCKET_URI}\nclient = Client(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the project, region, storage location, and Vertex AI client used by evaluation and data export."
+    },
+    {
+      "label": "Filter valid preference rows",
+      "snippet": "def is_valid_example(example):\n    if not example.get(\"prompt\"):\n        return False\n    if not example.get(\"chosen\") or not example[\"chosen\"][-1].get(\"content\"):\n        return False\n    if not example.get(\"rejected\") or not example[\"rejected\"][-1].get(\"content\"):\n        return False\n    return True\n\nclean_dataset = dataset[\"train_prefs\"].filter(is_valid_example)",
+      "note": "Prevents empty prompts or missing preferred/rejected responses from entering evaluation and tuning data."
+    },
+    {
+      "label": "Evaluate response quality",
+      "snippet": "metric_to_use = types.RubricMetric.GENERAL_QUALITY\nresult_preferred = client.evals.evaluate(dataset=df_preferred, metrics=[metric_to_use])\nresult_dispreferred = client.evals.evaluate(dataset=df_dispreferred, metrics=[metric_to_use])\ndf_preferred[\"score\"] = extract_scores_from_result(result_preferred, \"general_quality_v1\")\ndf_dispreferred[\"score\"] = extract_scores_from_result(result_dispreferred, \"general_quality_v1\")",
+      "note": "Uses the Gen AI Evaluation SDK to score each preferred and dispreferred response with the general quality metric."
+    },
+    {
+      "label": "Apply win-margin filtering",
+      "snippet": "MARGIN = 0.05\nkeep_mask_margin = (df_preferred[\"score\"] - df_dispreferred[\"score\"]) >= MARGIN\nfor i, keep in enumerate(keep_mask_margin):\n    if keep:\n        example = train_data[i]\n        cleaned_data.append({\"contents\": [...], \"completions\": [...]})",
+      "note": "Keeps only pairs where the preferred response scores meaningfully higher than the rejected response."
+    },
+    {
+      "label": "Write Gemini JSONL datasets",
+      "snippet": "with open(\"cleaned_preference_data.jsonl\", \"w\") as f:\n    for entry in cleaned_data:\n        f.write(json.dumps(entry) + \"\\n\")\n!gcloud storage cp cleaned_preference_data.jsonl {BUCKET_URI}/cleaned_preference_data.jsonl",
+      "note": "Exports cleaned preference data in Gemini tuning format and uploads it to Cloud Storage."
+    }
+  ],
+  "when_to_use": "Use this pattern before Gemini DPO tuning when preference pairs need quality scoring, filtering, and conversion to Gemini JSONL formats.",
+  "gotchas": [
+    "Colab authentication is required when running in Google Colab.",
+    "PROJECT_ID must be set manually or through GOOGLE_CLOUD_PROJECT.",
+    "The notebook uses LOCATION = \"us-central1\".",
+    "The Cloud Storage bucket is created with gcloud and may already exist.",
+    "The install cell warns that Colab may require a runtime restart.",
+    "Evaluation extraction appends None when metric results are missing or malformed.",
+    "The text says preferred score > 0.7 and dispreferred score < 0.5, but the code uses 0.65 and 0.95."
+  ],
+  "best_practices": [
+    "Filter examples with missing prompts, chosen content, or rejected content before evaluation.",
+    "Prepare separate prompt-response dataframes for preferred and dispreferred responses with columns named prompt and response.",
+    "Sort evaluation case results by eval_case_index before attaching scores back to the dataframe.",
+    "Visualize preferred and dispreferred score distributions before choosing filtering thresholds.",
+    "Use win-margin filtering to keep pairs with clear quality separation.",
+    "Create an SFT dataset from the preferred responses as part of the two-phase SFT then DPO approach.",
+    "Clean up the Cloud Storage bucket to avoid charges."
+  ],
+  "concepts": [
+    "Tuning & Customization",
+    "Evaluation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Cloud Storage",
+    "Gen AI Evaluation Service",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/tuning/dpo_gemini_data_prep_tuning.ipynb",
+  "title": "Prepare High-Quality Preference Data for Gemini 2.5",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/tuning/dpo_gemini_data_prep_tuning.ipynb",
+  "slug": "gemini-tuning-dpo-gemini-data-prep-tuning",
+  "source_sha1": "0aa280442781a980e607bd68c22f74ae002767ef",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

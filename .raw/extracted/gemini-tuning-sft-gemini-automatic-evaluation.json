@@ -1,0 +1,90 @@
+{
+  "one_liner": "Fine-tunes gemini-2.5-flash with automatic Gen AI Evaluation metrics at each checkpoint.",
+  "summary": "This notebook teaches how to configure integrated evaluation for supervised fine-tuning in Vertex AI. It creates training and validation dataset references, defines an EvaluationConfig with a custom fluency metric, launches a Gemini tuning job, monitors completion, and retrieves checkpoint metrics from Vertex AI Experiments. It also includes an optional Gradio viewer for row-level evaluation results stored in Cloud Storage.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Gen AI Evaluation Service",
+    "Cloud Storage",
+    "Vertex AI Experiments"
+  ],
+  "sdks": [
+    "google-genai",
+    "google-cloud-aiplatform",
+    "google-cloud-storage",
+    "gradio",
+    "plotly",
+    "pandas"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI and Gen AI SDK",
+      "snippet": "aiplatform.init(project=PROJECT_ID, location=LOCATION, staging_bucket=BUCKET_URI)\nclient = genai.Client(vertexai=True, project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets project, region, staging bucket, and Vertex AI-backed Gemini client for tuning."
+    },
+    {
+      "label": "Define EvaluationConfig",
+      "snippet": "evaluation_config = types.EvaluationConfig(\n    metrics=[types.Metric(name=\"fluency\", prompt_template=\"Evaluate the sentence fluency of the response. Provide a score from 1-5.\\n RESPONSE: {response}\")],\n    output_config=types.OutputConfig(gcs_destination=types.GcsDestination(output_uri_prefix=f\"{BUCKET_URI}/evaluation\")),\n    autorater_config=types.AutoraterConfig(sampling_count=6),\n)",
+      "note": "Attaches model-based checkpoint evaluation and writes detailed results to Cloud Storage."
+    },
+    {
+      "label": "Launch supervised tuning",
+      "snippet": "sft_tuning_job = client.tunings.tune(\n    base_model=base_model,\n    training_dataset={\"gcs_uri\": training_dataset_uri},\n    config=types.CreateTuningJobConfig(\n        tuned_model_display_name=tuned_model_display_name,\n        validation_dataset=validation_dataset,\n        evaluation_config=evaluation_config,\n    ),\n)",
+      "note": "Starts an asynchronous SFT job with validation data and integrated evaluation enabled."
+    },
+    {
+      "label": "Read checkpoint metrics",
+      "snippet": "experiment_runs = aiplatform.ExperimentRun.list(experiment=experiment_name)\nfor run in experiment_runs:\n    if \"-evaluation-\" in run.name:\n        print(pd.DataFrame.from_dict(run.get_metrics(), orient=\"index\"))",
+      "note": "Retrieves aggregated evaluation metrics from Vertex AI Experiment runs."
+    }
+  ],
+  "when_to_use": "Use this pattern when fine-tuning Gemini and needing checkpoint-level quality metrics during training.",
+  "gotchas": [
+    "A Google Cloud project with the Vertex AI API enabled is required.",
+    "A Cloud Storage bucket is required for tuning and evaluation artifacts.",
+    "The notebook defaults LOCATION to us-central1 if GOOGLE_CLOUD_REGION is not set.",
+    "Training and evaluation are asynchronous and the notebook warns completion takes about 45 minutes.",
+    "The SDK tuning implementation is marked experimental and may change in future versions.",
+    "Higher autorater sampling_count can improve metrics but increases cost and time."
+  ],
+  "best_practices": [
+    "Use separate training and validation JSONL datasets for supervised tuning with integrated evaluation.",
+    "Store detailed row-level evaluation results in Cloud Storage using output_config.",
+    "Use custom model-based metrics with clear prompt templates and optional judge model system instructions.",
+    "Monitor asynchronous tuning jobs by refreshing job state until terminal completion.",
+    "Inspect checkpoint evaluation runs in Vertex AI Experiments to compare model progress over time.",
+    "Clean up experiments, endpoints, and Cloud Storage artifacts to avoid unexpected charges."
+  ],
+  "concepts": [
+    "Tuning & Customization",
+    "Evaluation",
+    "MLOps & Deployment"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vertex AI SDK",
+    "Gen AI Evaluation Service",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/tuning/sft_gemini_automatic_evaluation.ipynb",
+  "title": "Supervised Fine-Tuning with integrated Gen AI Evaluation",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/tuning/sft_gemini_automatic_evaluation.ipynb",
+  "slug": "gemini-tuning-sft-gemini-automatic-evaluation",
+  "source_sha1": "491d42226fe4ad7bf088d0929031f3cb68f2a157",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "google.genai",
+    "rag",
+    "vertexai"
+  ]
+}

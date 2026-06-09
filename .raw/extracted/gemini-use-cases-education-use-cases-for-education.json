@@ -1,0 +1,81 @@
+{
+  "one_liner": "Demonstrates Gemini education prompts across text, math, images, multiple images, and video.",
+  "summary": "This notebook teaches how to use the Google Gen AI SDK with the Gemini API in Vertex AI for education-oriented tasks. It initializes a Vertex AI-backed GenAI client, defines a small generation helper, and runs prompts for reasoning, summarization, translation, correction, math, image understanding, multi-image comparison, and video understanding. The workflow shows text-only and multimodal calls using URL and Cloud Storage media parts.",
+  "models": [
+    "gemini-3.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Gemini API in Vertex AI",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI GenAI client",
+      "snippet": "from google import genai\n\nPROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nclient = genai.Client(vertexai=True, project=PROJECT_ID, location=LOCATION)",
+      "note": "Uses the Google Gen AI SDK against Vertex AI with project and region settings."
+    },
+    {
+      "label": "Reusable content generation helper",
+      "snippet": "def generate_content(model_id: str, contents: list | str) -> str:\n    return client.models.generate_content(\n        model=model_id,\n        contents=contents,\n        config=GenerateContentConfig(max_output_tokens=8192),\n    ).text",
+      "note": "Centralizes Gemini calls and sets a maximum output token limit for responses."
+    },
+    {
+      "label": "Image input from URI",
+      "snippet": "image_abacus = Part.from_uri(\n    file_uri=\"https://images.unsplash.com/photo-1548690596-f1722c190938?...\",\n    mime_type=\"image/jpeg\",\n)\ncontents = [\"Describe this image in a short sentence:\", image_abacus]",
+      "note": "Shows how to pass remote image content with text prompts for visual reasoning."
+    },
+    {
+      "label": "Video input from Cloud Storage",
+      "snippet": "video = Part.from_uri(\n    file_uri=\"gs://cloud-samples-data/video/animals.mp4\",\n    mime_type=\"video/mp4\",\n)\ncontents = [prompt, video]",
+      "note": "Shows Gemini video understanding with timestamped questions over a GCS video file."
+    }
+  ],
+  "when_to_use": "Use this pattern to prototype education workflows that need Gemini text, image, and video reasoning through Vertex AI.",
+  "gotchas": [
+    "This tutorial uses billable Vertex AI components.",
+    "Colab requires explicit Google Cloud authentication; Vertex AI Workbench does not.",
+    "PROJECT_ID must be set directly or available as GOOGLE_CLOUD_PROJECT.",
+    "LOCATION defaults to us-central1 when GOOGLE_CLOUD_REGION is unset.",
+    "The helper function signature shown does not accept temperature, but one later call passes temperature=1.0.",
+    "The notebook notes that large language models can hallucinate math results and recommends step-by-step prompts or calculator libraries for advanced math.",
+    "Video files are sampled at 1 frame per second, with video and audio samples analyzed with timestamps."
+  ],
+  "best_practices": [
+    "Use a low default temperature for more consistent responses.",
+    "Use few-shot examples to guide response structure and formatting for text correction.",
+    "Ask for step-by-step reasoning to reduce hallucinations in math tasks.",
+    "Use structured output requests such as JSON lists or tables when asking detailed questions.",
+    "Ask video questions using the video only and request timestamps plus source type such as image, text, or speech."
+  ],
+  "concepts": [
+    "Gemini Capabilities",
+    "Vision",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intro",
+  "domain": "education",
+  "rel_path": "gemini/use-cases/education/use_cases_for_education.ipynb",
+  "title": "Using Gemini in Education",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/education/use_cases_for_education.ipynb",
+  "slug": "gemini-use-cases-education-use-cases-for-education",
+  "source_sha1": "6f66134b2bb4f578640e96cd3e25c54048c96de9",
+  "signals": [
+    "bigquery",
+    "gemini",
+    "google.genai",
+    "rag",
+    "vertexai"
+  ]
+}

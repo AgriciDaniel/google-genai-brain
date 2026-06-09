@@ -85,6 +85,10 @@ def group_by_area(recs: list[dict]) -> dict[str, list[dict]]:
     return groups
 
 
+def has_diagram_catalog() -> bool:
+    return (WIKI_ROOT / "diagrams" / "Diagram Catalog.md").exists()
+
+
 def load_distill(concept: str) -> dict | None:
     f = CONCEPTS_DIR / f"{slugify(concept)}.json"
     if f.exists():
@@ -316,9 +320,11 @@ def render_index(records, maps, present_concepts, model_pages) -> str:
     out += ["", "## Areas", ""]
     for area, recs in sorted(maps["areas"].items(), key=lambda kv: -len(kv[1])):
         out.append(f"- {wikilink(area_label(area) + ' Notebooks')} ({len(recs)})")
-    out += ["", "## More", "",
-            f"- {wikilink('Diagram Catalog')} — {inv['counts']['svg'] + inv['counts']['png']} diagrams",
-            f"- {wikilink('Sample Apps')}",
+    out += ["", "## More", ""]
+    if has_diagram_catalog():
+        out.append(f"- {wikilink('Diagram Catalog')} — "
+                   f"{inv['counts']['svg'] + inv['counts']['png']} diagrams")
+    out += [f"- {wikilink('Sample Apps')}",
             f"- {wikilink('Repository Docs')}",
             f"- {wikilink('entities', 'Entities index')}",
             f"- {wikilink('concepts', 'Concepts index')}",
@@ -343,9 +349,10 @@ def render_overview(present_concepts, maps) -> str:
             f"See {wikilink('entities', 'the entities index')}.", "",
             "## 4. Best practices",
             f"Distilled, source-cited guidance per theme. See {wikilink('Best Practices', 'the map')}.", "",
-            "## Plus",
-            f"- {wikilink('Diagram Catalog')} — architecture diagrams & screenshots, embedded in pages",
-            f"- {wikilink('Repository Docs')} — the repo's markdown docs, readable in-vault",
+            "## Plus"]
+    if has_diagram_catalog():
+        out.append(f"- {wikilink('Diagram Catalog')} — architecture diagrams & screenshots, embedded in pages")
+    out += [f"- {wikilink('Repository Docs')} — the repo's markdown docs, readable in-vault",
             f"- {wikilink('Sample Apps')} — deployable sample applications", "",
             "---", f"_{wikilink('index', 'Home')}_"]
     return "\n".join(out)

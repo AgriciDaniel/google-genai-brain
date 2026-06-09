@@ -17,6 +17,14 @@ updated: 2026-06-09
 ## Stack
 - Manifests: package.json
 
+## Screenshots & assets
+
+![[gemini-sample-apps-genwealth-ui-src-assets-investments.png]]
+*investments.png*
+
+![[gemini-sample-apps-genwealth-ui-src-assets-small-logo.png]]
+*small-logo.png*
+
 ## Area
 - [[Gemini Notebooks]]
 

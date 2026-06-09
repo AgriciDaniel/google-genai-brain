@@ -1,0 +1,95 @@
+{
+  "one_liner": "Fine-tunes Gemini 2.0 Flash on SQuAD Q&A with Vertex AI supervised tuning and evaluates EM/F1 gains.",
+  "summary": "This notebook teaches how to prepare SQuAD question-answering data for Gemini supervised fine-tuning using the Google Gen AI SDK on Vertex AI. It establishes a baseline with gemini-2.0-flash-001, converts training and validation data to JSONL with system instructions, uploads it to Cloud Storage, launches a tuning job, reads tuning metrics from Vertex AI Tensorboard, and re-evaluates the tuned model with EM and F1 scores.",
+  "models": [
+    "gemini-2.0-flash-001"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai",
+    "google-cloud-aiplatform",
+    "vertexai",
+    "pandas",
+    "numpy",
+    "plotly"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Gen AI SDK for Vertex AI",
+      "snippet": "from google import genai\nfrom google.genai import types\n\nPROJECT_ID = str(os.environ.get(\"GOOGLE_CLOUD_PROJECT\"))\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nclient = genai.Client(vertexai=True, project=PROJECT_ID, location=LOCATION)",
+      "note": "Connects the Google Gen AI SDK to Vertex AI using project and region settings."
+    },
+    {
+      "label": "Baseline Gemini prediction",
+      "snippet": "response = client.models.generate_content(\n    model=base_model,\n    contents=prompt,\n    config={\"system_instruction\": systemInstruct, \"temperature\": 0.3},\n)\nreturn response.text",
+      "note": "Uses the base Gemini model with a system instruction to measure pre-tuning Q&A behavior."
+    },
+    {
+      "label": "Build supervised tuning JSONL",
+      "snippet": "jsonl_obj = {\n  \"systemInstruction\": {\"parts\": [{\"text\": systemInstruct}]},\n  \"contents\": [\n    {\"role\": \"user\", \"parts\": [{\"text\": row.input_question}]},\n    {\"role\": \"model\", \"parts\": [{\"text\": row.answers}]},\n  ],\n}",
+      "note": "Formats each training example as user input plus target model output for Gemini supervised tuning."
+    },
+    {
+      "label": "Launch tuning job",
+      "snippet": "sft_tuning_job = client.tunings.tune(\n    base_model=base_model,\n    training_dataset={\"gcs_uri\": train_dataset},\n    config=types.CreateTuningJobConfig(\n        adapter_size=\"ADAPTER_SIZE_EIGHT\",\n        epoch_count=1,\n        tuned_model_display_name=\"gemini-flash-1.5-qa\",\n    ),\n)",
+      "note": "Starts Vertex AI supervised tuning from a GCS-hosted JSONL dataset."
+    },
+    {
+      "label": "Evaluate EM and F1",
+      "snippet": "em = np.mean(y_true.combine(y_pred, exact_match_score))\nf1 = np.mean(y_true.combine(y_pred, f1_score_squad))\nreturn em, f1",
+      "note": "Compares generated answers to ground truth using QA-specific exact match and token-overlap metrics."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need a Gemini model to produce task-specific short-form Q&A answers from labeled examples.",
+  "gotchas": [
+    "Requires an existing Google Cloud project and Vertex AI API enabled.",
+    "Requires Colab authentication when running in Google Colab.",
+    "Training and validation data must be JSONL and stored at a Cloud Storage URI.",
+    "The notebook states Gemini tuning requires at least 100 examples.",
+    "Tuning uses billable Vertex AI and Cloud Storage resources.",
+    "The example sets epoch_count=1 to keep time and cost low.",
+    "The notebook warns the provided tuning job may take about 30 minutes.",
+    "Metrics visualizations require the tuning job to complete and validation metrics require a validation dataset."
+  ],
+  "best_practices": [
+    "Establish a baseline with the default model before fine-tuning.",
+    "Use high-quality, well-labeled, task-relevant training data.",
+    "Keep test data formatted like training data to prevent training and serving skew.",
+    "Use system instructions to define desired model behavior and response style.",
+    "Use a separate evaluation set to assess model performance.",
+    "Choose evaluation metrics that reflect the QA task, such as EM and F1.",
+    "Start with default hyperparameters because the notebook states they are recommended for initial use."
+  ],
+  "concepts": [
+    "Tuning & Customization",
+    "Evaluation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vertex AI SDK",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/tuning/sft_gemini_qa.ipynb",
+  "title": "Supervised fine-tuning with Gemini 2.0 Flash for Q&A using the Google Gen AI SDK",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/tuning/sft_gemini_qa.ipynb",
+  "slug": "gemini-tuning-sft-gemini-qa",
+  "source_sha1": "ae19f5935ede842edabd9fde2db49cac5ef0e772",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "google.cloud.aiplatform",
+    "google.genai",
+    "rag",
+    "vertexai"
+  ]
+}

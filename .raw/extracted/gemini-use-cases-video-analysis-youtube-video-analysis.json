@@ -1,0 +1,89 @@
+{
+  "one_liner": "Analyzes public YouTube videos with Gemini for summaries, structured JSON extraction, and cross-video insights.",
+  "summary": "This notebook teaches direct analysis of public YouTube videos with Gemini through the Google Gen AI SDK on Vertex AI. It demonstrates summarizing one video, extracting structured product announcements with controlled JSON output, and asynchronously analyzing multiple videos. The workflow ends by parsing Gemini responses into pandas DataFrames and aggregating athlete or team appearances across years.",
+  "models": [
+    "gemini-3.5-flash",
+    "gemini-3.1-pro-preview"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai",
+    "pandas",
+    "itables",
+    "tenacity"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create Vertex AI GenAI client",
+      "snippet": "from google import genai\n\nclient = genai.Client(\n    enterprise=True,\n    project=PROJECT_ID,\n    location=LOCATION,\n)",
+      "note": "Uses the Google Gen AI SDK with project and location settings for Vertex AI access."
+    },
+    {
+      "label": "Summarize YouTube video",
+      "snippet": "response = client.models.generate_content(\n    model=GEMINI_FLASH_MODEL_ID,\n    contents=[\n        Part.from_uri(file_uri=YOUTUBE_VIDEO_URL, mime_type=\"video/webm\"),\n        \"Give a detailed summary of this video.\",\n    ],\n)",
+      "note": "Passes a public YouTube URL as a video Part and prompts Gemini for a detailed summary."
+    },
+    {
+      "label": "Controlled JSON output",
+      "snippet": "config = GenerateContentConfig(\n    max_output_tokens=8192,\n    response_mime_type=\"application/json\",\n    response_schema=response_schema,\n)\n\nresponse = client.models.generate_content(\n    model=GEMINI_PRO_MODEL_ID,\n    contents=[prompt, Part.from_uri(file_uri=url, mime_type=\"video/webm\")],\n    config=config,\n)",
+      "note": "Constrains Gemini output to valid JSON matching a declared schema."
+    },
+    {
+      "label": "Async batch video analysis",
+      "snippet": "@retry(wait=wait_random_exponential(multiplier=1, max=120), stop=stop_after_attempt(2))\nasync def async_generate(prompt, yt_link):\n    response = await client.aio.models.generate_content(\n        model=GEMINI_PRO_MODEL_ID,\n        contents=[prompt, Part.from_uri(file_uri=yt_link, mime_type=\"video/webm\")],\n        config=multiple_video_extraction_json_generation_config,\n    )\n    return response.to_json_dict()",
+      "note": "Runs multiple Gemini video extraction requests concurrently with retry handling."
+    },
+    {
+      "label": "Parse and aggregate results",
+      "snippet": "extract_text = json.loads(gemini_response)[\"candidates\"][0][\"content\"][\"parts\"][0][\"text\"]\nextract_df = pd.DataFrame(json.loads(extract_text))\n\nall_results = pd.concat(result_dfs, ignore_index=True)",
+      "note": "Converts Gemini JSON text responses into tabular data for downstream analysis."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need Gemini to summarize or extract structured insights from public YouTube videos, including batches of videos.",
+  "gotchas": [
+    "A Google Cloud project is required and the Vertex AI API must be enabled.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "PROJECT_ID falls back to GOOGLE_CLOUD_PROJECT and LOCATION defaults to global.",
+    "The notebook notes long video analysis can take several minutes.",
+    "The YouTube video should be public and short enough to fit the model context window.",
+    "Async requests include retry handling with at most two attempts."
+  ],
+  "best_practices": [
+    "Use Part.from_uri with mime_type=\"video/webm\" for public YouTube video inputs.",
+    "Use response_mime_type=\"application/json\" and response_schema for structured extraction.",
+    "Constrain enum fields in the response schema when only specific values are valid.",
+    "Prompt the model to use only information in the video itself for extraction.",
+    "Use asynchronous generation for analyzing multiple videos more efficiently.",
+    "Normalize text casing before grouping extracted entities."
+  ],
+  "concepts": [
+    "Gemini Capabilities",
+    "Vision",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "media",
+  "rel_path": "gemini/use-cases/video-analysis/youtube_video_analysis.ipynb",
+  "title": "YouTube Video Analysis with Gemini",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/video-analysis/youtube_video_analysis.ipynb",
+  "slug": "gemini-use-cases-video-analysis-youtube-video-analysis",
+  "source_sha1": "630aed3ce0785346f802ca601217b11308761be6",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.genai",
+    "rag"
+  ]
+}

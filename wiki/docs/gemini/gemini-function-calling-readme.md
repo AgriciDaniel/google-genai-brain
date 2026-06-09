@@ -1,0 +1,42 @@
+---
+type: doc
+area: gemini
+repo_path: gemini/function-calling/README.md
+url: "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/function-calling/README.md"
+tags:
+  - doc
+  - gemini
+---
+
+> [!quote] Repository doc · `gemini/function-calling/README.md` · [Open on GitHub](https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/function-calling/README.md)  ·  Part of [[Gemini Notebooks]]
+# Function Calling in Gemini
+
+<!-- markdownlint-disable MD036 -->
+
+**YouTube Video: AI + your code: Function Calling**
+
+<!-- markdownlint-enable MD036 -->
+
+<!-- markdownlint-disable MD033 -->
+<a href="https://www.youtube.com/watch?v=NbAGbXr4DME&list=PLIivdWyY5sqLvGdVLJZh2EMax97_T-OIB" target="_blank">
+  <img src="https://img.youtube.com/vi/NbAGbXr4DME/maxresdefault.jpg" alt="AI + your code: Function Calling" width="500">
+</a>
+<!-- markdownlint-enable MD033 -->
+
+[Function Calling in Gemini](https://cloud.google.com/vertex-ai/generative-ai/docs/multimodal/function-calling)
+lets developers create a description of a function in their code, then pass that
+description to a language model in a request. The response from the model
+includes the name of a function that matches the description and the arguments
+to call it with.
+
+## Sample notebooks and apps
+
+| Description                                                                    | Sample Name                                                                          |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Intro to Function Calling in Gemini                                            | [intro_function_calling.ipynb](https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/function-calling/intro_function_calling.ipynb)                         |
+| Working with Parallel Function Calls and Multiple Function Responses in Gemini | [parallel_function_calling.ipynb](https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/function-calling/parallel_function_calling.ipynb)                   |
+| Working with Data Structures and Schemas in Gemini Function Calling            | [function_calling_data_structures.ipynb](https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/function-calling/function_calling_data_structures.ipynb)     |
+| Forced Function Calling with Tool Configurations in Gemini                     | [forced_function_calling.ipynb](https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/function-calling/forced_function_calling.ipynb)                       |
+
+---
+_[[Repository Docs]] · [[index|Home]]_

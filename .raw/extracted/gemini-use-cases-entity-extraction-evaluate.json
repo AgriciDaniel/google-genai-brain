@@ -1,0 +1,72 @@
+{
+  "one_liner": "Evaluates Gemini-based document classification on image samples and visualizes confusion matrices.",
+  "summary": "This notebook loads Gemini project settings from a .env file, sets gemini-2.5-flash as the evaluation model, and runs document classification evaluation through local document_processing and evaluate modules. It first evaluates a stratified 120-sample set across all classes, then evaluates a 60-sample subset for budget, specification, form, and invoice. The workflow prints summary metrics, plots ordered confusion matrices, and displays the selected-class evaluation DataFrame.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [],
+  "sdks": [
+    "dotenv",
+    "pandas",
+    "matplotlib",
+    "seaborn"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Environment-driven configuration",
+      "snippet": "dotenv.load_dotenv(dotenv_path=\".env\", override=True)\nPROJECT_ID = os.environ.get(\"GEMINI_PROJECT_ID\")\nif not PROJECT_ID:\n    raise ValueError(\"GEMINI_PROJECT_ID environment variable must be set.\")\nLOCATION = os.environ.get(\"GEMINI_LOCATION\", \"global\")\nIMAGE_PATHS = os.environ.get(\"IMAGE_PATHS\", \"\")\nIMAGE_PREFIX = os.environ.get(\"IMAGE_PREFIX\", \"\")",
+      "note": "Keeps project, location, and image inputs outside notebook code."
+    },
+    {
+      "label": "Stratified all-class evaluation",
+      "snippet": "result, df = evaluate.run_evaluation(\n    project_id=PROJECT_ID,\n    location=LOCATION,\n    csv_path=IMAGE_PATHS,\n    image_prefix=IMAGE_PREFIX,\n    eval_model=\"gemini-2.5-flash\",\n    sample_size=120,\n    random_state=42,\n    stratify=True,\n)",
+      "note": "Runs reproducible evaluation over a stratified sample."
+    },
+    {
+      "label": "Focused class evaluation",
+      "snippet": "target_classes = [\"budget\", \"specification\", \"form\", \"invoice\"]\nselected_result, selected_df = evaluate.run_evaluation(\n    project_id=PROJECT_ID,\n    location=LOCATION,\n    csv_path=IMAGE_PATHS,\n    image_prefix=IMAGE_PREFIX,\n    eval_model=EVAL_MODEL,\n    sample_size=60,\n    classes=target_classes,\n)",
+      "note": "Narrows evaluation to classes of particular interest."
+    },
+    {
+      "label": "Ordered confusion matrix",
+      "snippet": "avg_df = df.groupby(\"reference\")[\"exact_match\"].mean().reset_index()\nordered_classes = avg_df.sort_values(\"exact_match\")[\"reference\"].tolist()\ncm = pd.crosstab(df[\"reference\"], df[\"response\"])\nsns.heatmap(cm.reindex(index=full_order, columns=full_order, fill_value=0), annot=True, fmt=\"d\")",
+      "note": "Orders labels by exact-match performance to make weak classes easier to inspect."
+    }
+  ],
+  "when_to_use": "Use this pattern to evaluate Gemini document classification quality on labeled image datasets and inspect errors by class.",
+  "gotchas": [
+    "GEMINI_PROJECT_ID must be set or the notebook raises ValueError.",
+    "GEMINI_LOCATION defaults to global when not set.",
+    "IMAGE_PATHS and IMAGE_PREFIX are read from environment variables and default to empty strings.",
+    "The notebook depends on local document_processing and evaluate modules.",
+    "Evaluation sample sizes are fixed in the notebook at 120 and 60."
+  ],
+  "best_practices": [
+    "Use environment variables for project, location, and image path configuration.",
+    "Set RANDOM_STATE for reproducible sampling.",
+    "Use stratify=True for class-balanced evaluation samples.",
+    "Evaluate both all classes and a targeted subset of high-interest classes.",
+    "Inspect summary metrics together with confusion matrices and detailed rows."
+  ],
+  "concepts": [
+    "Evaluation",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/use-cases/entity-extraction/evaluate.ipynb",
+  "title": "Evaluate",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/entity-extraction/evaluate.ipynb",
+  "slug": "gemini-use-cases-entity-extraction-evaluate",
+  "source_sha1": "16ed5abed1718ff62d03f59fcb88bd17346bd2b7",
+  "signals": [
+    "evaluation",
+    "gemini",
+    "rag"
+  ]
+}

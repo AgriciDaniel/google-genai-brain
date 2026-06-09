@@ -2,15 +2,15 @@
 type: model
 tags:
   - model
-used_by: 8
+used_by: 11
 updated: 2026-06-09
 ---
 
 # gemini-embedding-001
 
-> [!info] Model `gemini-embedding-001` is used in 8 notebook(s) in this brain.
+> [!info] Model `gemini-embedding-001` is used in 11 notebook(s) in this brain.
 
-**Concepts:** [[Agent Engine]] · [[Agents & ADK]] · [[Applied Use Cases]] · [[Embeddings & Vector Search]] · [[Evaluation]] · [[Gemini Capabilities]] · [[Getting Started]] · [[Open & Partner Models]] · [[RAG & Grounding]] · [[Vision]]
+**Concepts:** [[Agent Engine]] · [[Agents & ADK]] · [[Applied Use Cases]] · [[Embeddings & Vector Search]] · [[Evaluation]] · [[Gemini Capabilities]] · [[Getting Started]] · [[Open & Partner Models]] · [[Prompt Engineering]] · [[RAG & Grounding]] · [[Vision]]
 
 ## Notebooks
 
@@ -22,6 +22,9 @@ updated: 2026-06-09
 - [[embeddings-large-embs-generation-for-vvs|Handling large-scale embedding generation for Agent Platform Vector Search]] — Generates large-scale text and image embeddings for Agent Platform Vector Search with throttling and checkpointing.
 - [[embeddings-task-type-embedding|Using "task type" embeddings for improving RAG search quality]] — Shows how task-type embeddings improve RAG Q&A retrieval quality and MRR.
 - [[embeddings-vector-search-2-intro|Introduction to Agent Platform Vector Search 2.0]] — Builds an e-commerce product search demo with Agent Platform Vector Search 2.0 and auto-embeddings.
+- [[gemini-orchestration-intro-langchain-gemini|Getting Started with LangChain 🦜️🔗 + Gemini API in Vertex AI]] — Introduces LangChain with Gemini on Vertex AI for prompts, embeddings, retrieval, memory, and chains.
+- [[gemini-use-cases-applying-llms-to-data-analyze-poster-images-in-bigquery-poster-image-analysis|Analyzing movie posters in BigQuery with Gemini]] — Analyzes movie poster images in BigQuery with Gemini, embeddings, and vector search.
+- [[gemini-use-cases-applying-llms-to-data-bigquery-embeddings-vector-search|Text + multimodal embedding generation and vector search in BigQuery]] — Builds text and image embeddings in BigQuery for semantic product search.
 
 ---
 _Model · [[entities|All entities]] · [[index|Home]]_

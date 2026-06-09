@@ -17,6 +17,14 @@ updated: 2026-06-09
 ## Stack
 - Manifests: requirements.txt
 
+## Screenshots & assets
+
+![[gemini-use-cases-entity-extraction-images-current-architecture.png]]
+*current_architecture.png*
+
+![[gemini-use-cases-entity-extraction-images-future-architecture.png]]
+*future_architecture.png*
+
 ## Area
 - [[Gemini Notebooks]]
 

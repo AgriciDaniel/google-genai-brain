@@ -1,0 +1,88 @@
+{
+  "one_liner": "Deploys Gemma 3 with Ollama as a private GPU-backed Cloud Run API and tests it with curl and Python.",
+  "summary": "This notebook teaches how to package a Gemma 3 Ollama model into a custom container, build it with Cloud Build, push it to Artifact Registry, and deploy it to Cloud Run with an NVIDIA L4 GPU. It demonstrates enabling required APIs, creating a service account and repository, deploying a private Cloud Run service, then calling the deployed Ollama API with curl and the Ollama Python client.",
+  "models": [
+    "gemma3:4b"
+  ],
+  "apis": [
+    "Cloud Run",
+    "Cloud Build",
+    "Artifact Registry",
+    "IAM"
+  ],
+  "sdks": [
+    "gcloud",
+    "ollama"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "model and service naming",
+      "snippet": "MODEL = \"gemma3:4b\"\nPROJECT_ID = \"[your-project-id]\"\nREGION = \"us-central1\"\nMODEL_NAME_ESCAPED = MODEL.translate(str.maketrans(\".:/\", \"---\"))\nSERVICE_NAME = f\"ollama--{MODEL_NAME_ESCAPED}\"",
+      "note": "Creates a Cloud Run-safe service name from the selected Ollama model id."
+    },
+    {
+      "label": "Ollama container with embedded model",
+      "snippet": "FROM ollama/ollama:0.6.0\nARG MODEL\nENV MODEL=$MODEL\nENV OLLAMA_HOST 0.0.0.0:8080\nENV OLLAMA_MODELS /models\nENV OLLAMA_KEEP_ALIVE -1\nRUN ollama serve & sleep 5 && ollama pull $MODEL\nCMD [\"-c\", \"ollama serve  & (ollama run $MODEL 'Say one word' &) && wait\"]",
+      "note": "Builds a container that downloads the model at image build time and warms it on startup."
+    },
+    {
+      "label": "Cloud Run GPU deploy",
+      "snippet": "gcloud beta run deploy $SERVICE_NAME \\\n  --image=${REGION}-docker.pkg.dev/$PROJECT_ID/$AR_REPO_NAME/$SERVICE_NAME \\\n  --gpu=1 --gpu-type=nvidia-l4 \\\n  --cpu=8 --memory=32Gi \\\n  --concurrency 4 \\\n  --set-env-vars OLLAMA_NUM_PARALLEL=4 \\\n  --no-allow-unauthenticated \\\n  --no-cpu-throttling",
+      "note": "Deploys the Ollama service with GPU, concurrency, private access, and CPU throttling disabled."
+    },
+    {
+      "label": "authenticated curl request",
+      "snippet": "SERVICE_URL=$(gcloud run services describe ${SERVICE_NAME} --format 'value(status.url)')\nAUTH_TOKEN=$(gcloud auth print-identity-token -q)\ncurl -s -X POST \"${SERVICE_URL}/api/generate\" \\\n-H \"Authorization: Bearer ${AUTH_TOKEN}\" \\\n-H \"Content-Type: application/json\" \\\n-d '{ \"model\": \"'${MODEL}'\", \"prompt\": \"Hello!\", \"stream\": false}'",
+      "note": "Shows how to call the private Cloud Run Ollama endpoint with an identity token."
+    },
+    {
+      "label": "Ollama Python client",
+      "snippet": "from ollama import Client\nclient = Client(host=service_url, headers={\"Authorization\": f\"Bearer {identity_token}\"})\nstream = client.chat(\n    model=MODEL,\n    messages=[{\"role\": \"user\", \"content\": \"Why is the sky blue?\"}],\n    stream=True,\n)",
+      "note": "Uses the Ollama Python library against the Cloud Run-hosted endpoint."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need a private, serverless, GPU-backed Ollama endpoint for Gemma 3 or another Ollama-supported LLM on Cloud Run.",
+  "gotchas": [
+    "Google Cloud SDK must be installed or available in Colab or Vertex AI Workbench.",
+    "PROJECT_ID must be set before running the notebook.",
+    "Cloud Run GPU support is in preview.",
+    "The project and region need Total Nvidia L4 GPU allocation quota under Cloud Run.",
+    "--no-cpu-throttling is required for enabling GPU.",
+    "--max-instances must be equal to or lower than the project's NVIDIA L4 GPU quota.",
+    "The notebook says the deploy script may take 10-45 minutes.",
+    "The cleanup cell uses $LOCATION even though the notebook defines REGION."
+  ],
+  "best_practices": [
+    "Keep the Cloud Run service private with --no-allow-unauthenticated and use IAM authentication.",
+    "Use a dedicated service account for the Cloud Run service.",
+    "Embed model weights in the container image with ollama pull during build.",
+    "Set OLLAMA_KEEP_ALIVE=-1 so model weights are not unloaded from GPU.",
+    "Set Cloud Run concurrency to match OLLAMA_NUM_PARALLEL and tune it for GPU utilization.",
+    "Create Artifact Registry and service account only if they do not already exist.",
+    "Warm the model at startup with a dummy Ollama request."
+  ],
+  "concepts": [
+    "Open & Partner Models",
+    "MLOps & Deployment"
+  ],
+  "entities": [
+    "Cloud Run"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "open-models/serving/cloud_run_ollama_gemma3_inference.ipynb",
+  "title": "Serving Gemma 3 with Ollama on Cloud Run",
+  "area": "open-models",
+  "area_label": "Open Models",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/open-models/serving/cloud_run_ollama_gemma3_inference.ipynb",
+  "slug": "open-models-serving-cloud-run-ollama-gemma3-inference",
+  "source_sha1": "efccd4fd7f55448d9d89c61eb318240b8ec82720",
+  "signals": [
+    "adk",
+    "bigquery",
+    "gemini",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

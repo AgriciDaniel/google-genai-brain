@@ -1,0 +1,86 @@
+{
+  "one_liner": "Tunes Gemini 2.5 Flash with human preference data using Vertex AI preference optimization.",
+  "summary": "This notebook teaches preference optimization by converting human-preferred and rejected responses into Gemini tuning format. It loads UltraFeedback data, writes JSONL training and validation files, uploads them to Cloud Storage, submits a Vertex AI preference tuning job, checks job status, and compares base versus tuned model outputs.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai",
+    "google-cloud-aiplatform",
+    "datasets"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex Gemini client",
+      "snippet": "from google import genai\n\nLOCATION = \"us-central1\"\nclient = genai.Client(\n    vertexai=True,\n    project=PROJECT_ID,\n    location=LOCATION,\n)",
+      "note": "Connects google-genai to Vertex AI in the configured Google Cloud project and region."
+    },
+    {
+      "label": "Convert preferences to Gemini JSONL",
+      "snippet": "return {\n    \"contents\": [{\"role\": \"user\", \"parts\": [{\"text\": user_prompt}]}],\n    \"completions\": [\n        {\"score\": 1.0, \"completion\": {\"role\": \"model\", \"parts\": [{\"text\": chosen_response}] }},\n        {\"score\": 0.0, \"completion\": {\"role\": \"model\", \"parts\": [{\"text\": rejected_response}] }},\n    ],\n}",
+      "note": "Maps chosen and rejected UltraFeedback responses into the preference tuning format expected by Gemini."
+    },
+    {
+      "label": "Submit preference tuning job",
+      "snippet": "tuning_job = client.tunings.tune(\n    base_model=\"gemini-2.5-flash\",\n    training_dataset=types.TuningDataset(gcs_uri=TRAIN_URI),\n    config=types.CreateTuningJobConfig(\n        method=\"PREFERENCE_TUNING\",\n        beta=BETA,\n        validation_dataset=types.TuningDataset(gcs_uri=VAL_URI),\n    ),\n)",
+      "note": "Starts an asynchronous Vertex AI tuning job from Cloud Storage JSONL data."
+    },
+    {
+      "label": "Generate with tuned endpoint",
+      "snippet": "tuned_response = client.models.generate_content(\n    model=tuning_job.tuned_model.endpoint,\n    contents=test_prompt,\n    config={\n        \"thinking_config\": {\"thinking_budget\": 0},\n        \"max_output_tokens\": 1024,\n        \"temperature\": 1.0,\n    },\n)",
+      "note": "Uses the tuned model endpoint as the model name for post-training comparison."
+    }
+  ],
+  "when_to_use": "Use this pattern when you have paired preferred and rejected responses and want Gemini outputs to better match human preferences.",
+  "gotchas": [
+    "Requires a Google Cloud project with billing enabled.",
+    "Requires the Vertex AI API to be enabled.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "PROJECT_ID must be set or available through GOOGLE_CLOUD_PROJECT.",
+    "The notebook uses us-central1 and states it has the best availability.",
+    "Cloud Storage bucket names must be globally unique.",
+    "Colab may require a runtime restart after installing packages.",
+    "Tuning is asynchronous and the notebook estimates 30-60 minutes for training."
+  ],
+  "best_practices": [
+    "Validate chosen and rejected examples before writing tuning data.",
+    "Use JSONL with one Gemini preference example per line for training data.",
+    "Upload training and validation files to Cloud Storage before tuning.",
+    "Use a validation dataset with the tuning job.",
+    "Start with recommended hyperparameters and avoid beta=0 because it prevents learning.",
+    "Compare base and tuned responses on the same prompt.",
+    "Delete the tuned endpoint to stop billing for the deployed model."
+  ],
+  "concepts": [
+    "Tuning & Customization",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vertex AI SDK",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intro",
+  "domain": "",
+  "rel_path": "gemini/tuning/dpo_gemini_get_started.ipynb",
+  "title": "Get Started with Gemini Preference Optimization",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/tuning/dpo_gemini_get_started.ipynb",
+  "slug": "gemini-tuning-dpo-gemini-get-started",
+  "source_sha1": "5573624cf406da4d582544aa763d64c382e33597",
+  "signals": [
+    "bigquery",
+    "gemini",
+    "google.genai",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

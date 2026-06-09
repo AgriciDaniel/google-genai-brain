@@ -1,0 +1,101 @@
+{
+  "one_liner": "Deduplicates video clips using video embeddings and BigQuery vector search.",
+  "summary": "The notebook demonstrates a semantic deduplication stage for a multimodal video data curation pipeline. It loads video URIs from Cloud Storage, generates embeddings with Vertex AI Multimodal Embeddings or pooled SigLIP frame embeddings, stores them in BigQuery, creates a vector index, and removes near-duplicate records with VECTOR_SEARCH.",
+  "models": [
+    "multimodalembedding@001",
+    "google/siglip2-base-patch16-512"
+  ],
+  "apis": [
+    "Vertex AI",
+    "BigQuery",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "vertexai",
+    "google-cloud-aiplatform",
+    "google-cloud-bigquery",
+    "google-cloud-storage",
+    "pandas-gbq",
+    "datasets",
+    "transformers",
+    "torch",
+    "PyAV",
+    "Pillow"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Load GCS video URIs",
+      "snippet": "def load_video_paths(bucket, num_videos):\n    video_paths = []\n    for i, blob in enumerate(storage_client.list_blobs(bucket)):\n        if i >= num_videos:\n            break\n        video_paths.append(f\"gs://{bucket}/\" + blob.name)\n    return video_paths",
+      "note": "Builds the Cloud Storage URI list required by the Multimodal Embeddings API."
+    },
+    {
+      "label": "Vertex video embeddings",
+      "snippet": "model = MultiModalEmbeddingModel.from_pretrained(\"multimodalembedding@001\")\nvideo = Video.load_from_file(video_file)\nembeddings = model.get_embeddings(video=video)\nrow = {\n    \"uri\": video_file,\n    \"embedding\": embeddings.video_embeddings[0].embedding,\n}",
+      "note": "Generates semantic video embeddings directly from GCS-hosted video files."
+    },
+    {
+      "label": "Parallel embedding calls",
+      "snippet": "semaphore = threading.Semaphore(max_workers)\nwith ThreadPoolExecutor(max_workers=max_workers) as executor:\n    futures = [executor.submit(rate_limited_embedding_task, path) for path in video_files]\n    for future in tqdm(as_completed(futures), total=len(video_files)):\n        all_embeddings.append(future.result())",
+      "note": "Improves throughput while limiting concurrent API requests."
+    },
+    {
+      "label": "Store embeddings in BigQuery",
+      "snippet": "df_embedding = pd.DataFrame(embeddings)\npandas_gbq.to_gbq(\n    df_embedding,\n    f\"{PROJECT_ID}.{dataset_id}.{table_id}\",\n    if_exists=\"replace\",\n    project_id=PROJECT_ID,\n)",
+      "note": "Persists embedding vectors so BigQuery can run vector search over them."
+    },
+    {
+      "label": "BigQuery vector dedupe",
+      "snippet": "CREATE OR REPLACE TABLE '{full_table_id}_dedupe' AS\nWITH dupes AS (\n  SELECT DISTINCT query.uri\n  FROM VECTOR_SEARCH(Table '{full_table_id}', \"embedding\", Table '{full_table_id}', top_k => 10)\n  WHERE distance < 0.05 AND query.uri > base.uri\n)\nSELECT * FROM '{full_table_id}'\nWHERE uri NOT IN (SELECT uri FROM dupes);",
+      "note": "Uses cosine-distance nearest neighbors to identify and remove semantic duplicates."
+    }
+  ],
+  "when_to_use": "Use this pattern when curating a video dataset and you need a scalable, SQL-based semantic deduplication pass over embeddings.",
+  "gotchas": [
+    "Vertex AI API must be enabled for the selected Google Cloud project.",
+    "Videos must be stored in Cloud Storage for the Multimodal Embeddings API path shown.",
+    "LOCATION defaults to us-central1 from GOOGLE_CLOUD_REGION when set.",
+    "Parallel embedding calls may require a quota increase for better throughput.",
+    "Vertex multimodal video embeddings analyze only 2 minutes of content at a time and do not consider audio.",
+    "The distance threshold should be tuned for each dataset and use case.",
+    "The simple dedupe query ignores transitive links between near-neighbor records.",
+    "Vector index creation can take a few minutes and should be checked for 100 percent coverage before use."
+  ],
+  "best_practices": [
+    "Store videos in Cloud Storage before calling the Multimodal Embeddings API.",
+    "Use a semaphore with ThreadPoolExecutor to control embedding API concurrency.",
+    "Capture errors per video URI instead of failing the whole embedding run.",
+    "Store embeddings in BigQuery for reproducible vector search workflows.",
+    "Create a BigQuery VECTOR INDEX with COSINE distance before large vector search workloads.",
+    "Monitor INFORMATION_SCHEMA.VECTOR_INDEXES coverage before relying on the index.",
+    "Tune top_k and distance_threshold for the dataset rather than treating defaults as universal."
+  ],
+  "concepts": [
+    "Embeddings & Vector Search",
+    "Applied Use Cases",
+    "Vision"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "BigQuery",
+    "Cloud Storage",
+    "Vector Search"
+  ],
+  "difficulty": "advanced",
+  "domain": "media",
+  "rel_path": "gemini/use-cases/multimodal-data-curation/semantic-deduplication.ipynb",
+  "title": "Data Curation Pipeline: Splitting and Transcoding",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/multimodal-data-curation/semantic-deduplication.ipynb",
+  "slug": "gemini-use-cases-multimodal-data-curation-semantic-deduplication",
+  "source_sha1": "d1ba22477781e829fdc20fdaaecb2ad320bb95f3",
+  "signals": [
+    "bigquery",
+    "embedding",
+    "gemini",
+    "rag",
+    "vector_search",
+    "vertexai"
+  ]
+}

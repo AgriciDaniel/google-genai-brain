@@ -1,0 +1,87 @@
+{
+  "one_liner": "Fine-tunes Gemini 2.5 Flash on image-based manufacturing defect classification.",
+  "summary": "This notebook teaches supervised fine-tuning of Gemini 2.5 Flash for a multimodal visual defect detection task. It generates simulated product images, uploads them to Cloud Storage, builds Gemini tuning JSONL with text and image parts, launches and monitors a Vertex AI tuning job, evaluates the tuned endpoint qualitatively, and uses Gemini to summarize the job result.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai",
+    "vertexai",
+    "google-cloud-storage",
+    "pandas",
+    "gcsfs",
+    "Pillow"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI and GenAI client",
+      "snippet": "vertexai.init(project=PROJECT_ID, location=REGION, staging_bucket=BUCKET_URI)\nvertex_client = VertexClient(\n    vertexai=True,\n    project=PROJECT_ID,\n    location=REGION,\n)",
+      "note": "Configures Vertex AI staging and the google-genai client used for tuning jobs and predictions."
+    },
+    {
+      "label": "Build multimodal tuning example",
+      "snippet": "return {\n  \"contents\": [\n    {\"role\": \"user\", \"parts\": [\n      {\"text\": prompt},\n      {\"fileData\": {\"mimeType\": \"image/png\", \"fileUri\": image_uri}},\n    ]},\n    {\"role\": \"model\", \"parts\": [{\"text\": label}]},\n  ]\n}",
+      "note": "Shows the JSONL structure for supervised tuning with text plus image input and a labeled model response."
+    },
+    {
+      "label": "Launch supervised tuning",
+      "snippet": "sft_tuning_job = vertex_client.tunings.tune(\n    base_model=BASE_MODEL_ID,\n    training_dataset={\"gcs_uri\": TRAIN_JSONL_GCS_URI},\n    config=genai_types.CreateTuningJobConfig(\n        adapter_size=\"ADAPTER_SIZE_FOUR\",\n        epoch_count=5,\n        tuned_model_display_name=TUNED_MODEL_DISPLAY_NAME,\n        validation_dataset=validation_dataset,\n    ),\n)",
+      "note": "Starts a Vertex AI supervised fine-tuning job from Cloud Storage training and validation files."
+    },
+    {
+      "label": "Predict with tuned endpoint",
+      "snippet": "response = vertex_client.models.generate_content(\n    model=tuned_endpoint,\n    contents=prediction_contents,\n    config={\"temperature\": 0.1, \"max_output_tokens\": 2000},\n)\npredicted_output = _extract_predicted_text(response)",
+      "note": "Uses the tuned model endpoint for low-temperature multimodal classification on held-out test images."
+    }
+  ],
+  "when_to_use": "Use this pattern when adapting Gemini to a specialized image classification and defect-description workflow with labeled multimodal examples.",
+  "gotchas": [
+    "Requires PROJECT_ID, REGION, and a Cloud Storage bucket before Vertex AI operations can run.",
+    "The notebook says to restart the kernel after installing packages.",
+    "Training, validation, and test JSONL files must be accessible in Cloud Storage.",
+    "Pandas GCS writes require credentials passed through storage_options with gcsfs installed.",
+    "Fine-tuning can take 30 minutes to several hours depending on dataset size, base model, and adapter size.",
+    "Evaluation is qualitative and prints comparisons rather than computing aggregate metrics."
+  ],
+  "best_practices": [
+    "Uses a separate train, validation, and test split with an 80/10/10 split.",
+    "Stores image files and JSONL tuning data in Cloud Storage for the fine-tuning service.",
+    "Uses guard clauses for missing data, unavailable endpoints, unexpected sample formats, and response parsing.",
+    "Sets a low temperature for deterministic classification during evaluation.",
+    "Uses a smaller adapter size for faster tuning in the demo.",
+    "Checks for an existing tuning job with the same display name after a launch error."
+  ],
+  "concepts": [
+    "Tuning & Customization",
+    "Vision",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vertex AI SDK",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "manufacturing",
+  "rel_path": "gemini/tuning/sft_gemini_visual_defect_detection.ipynb",
+  "title": "Supervised Fine-tuning Gemini 2.5 Flash for Visual Defect Detection",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/tuning/sft_gemini_visual_defect_detection.ipynb",
+  "slug": "gemini-tuning-sft-gemini-visual-defect-detection",
+  "source_sha1": "90141eaa5a3b49d93b4351ebed4a997a027eafc8",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "google.genai",
+    "rag",
+    "vertexai"
+  ]
+}

@@ -3,13 +3,42 @@ type: best-practices
 concept: "Agents & ADK"
 tags:
   - best-practices
-notebooks: 40
+notebooks: 72
 updated: 2026-06-09
 ---
 
 # Agents & ADK — Best Practices
 
-> [!tip] Distilled from 40 notebooks tagged [[Agents & ADK]] in the GoogleCloudPlatform/generative-ai repository.
+> [!tip] Distilled from 72 notebooks tagged [[Agents & ADK]] in the GoogleCloudPlatform/generative-ai repository.
+
+## Do this
+
+- Test tool functions directly before wiring them into an agent, and test the full agent locally before deploying to Agent Engine or Agent Runtime.
+- Keep deployment constructors lightweight and pickle-able; move heavy initialization into set_up and use root_agent.py or ModuleAgent when local objects contain non-serializable MCP or registry state.
+- Wrap ADK agents in AdkApp for Agent Engine deployment and list all runtime dependencies explicitly in requirements, build options, source packages, or container configuration.
+- Store production session state outside the agent runtime with VertexAISessionService, especially for Cloud Run, GKE, or scaled deployments where in-memory state is unreliable.
+- When using ADK memory tools, provide both the memory tool on the Agent and the memory_service on the Runner; provide a session_service on the Runner when using managed sessions.
+- Scope Memory Bank data with stable keys such as user_id, use PreloadMemoryTool or semantic retrieval for relevant context, and use TTL, managed topics, and revision labels for governance.
+- Generate memories from complete sessions or incremental recent events, and decide deliberately between blocking wait_for_completion and background memory generation.
+- Use environment variables, Application Default Credentials, refreshed OAuth credentials, and IAM roles instead of hardcoded secrets; mask tokens and avoid committing API keys.
+- Define A2A Agent Cards with clear skills, descriptions, tags, examples, input modes, and output modes, and use context_id or session_id to preserve continuity across interactions.
+- For A2A and data-agent calls, handle both task and direct-message responses, use UUID message IDs, poll terminal task states with bounded backoff, and inspect artifacts as well as message content.
+- Discover and enable MCP or Cloud API Registry tools before use, verify tool availability, inspect datasets and schemas before querying, and prefer real tool results over model assumptions.
+- Run generated or untrusted code in Agent Engine Sandbox, parse outputs by mime_type and metadata, and return function_response or tool_result messages before asking the model for a final answer.
+- Evaluate agents with online and offline signals, reference trajectories, tool-selection metrics, trajectory metrics, response quality metrics, latency, failure rate, and tracing where available.
+- Use structured JSON outputs, response schemas, Pydantic validation, low temperature, and seeds for guardrail classifiers or deterministic tool-review examples.
+- Delete Agent Engine deployments, sandboxes, Cloud Run services, GKE resources, Cloud SQL instances, staging buckets, experiments, and test agents after tutorials to avoid ongoing charges.
+
+## Avoid this
+
+- Starting before the project has billing, required APIs, authentication, IAM roles, region, staging bucket, and environment variables correctly configured.
+- Assuming Colab behaves like local development; many notebooks require explicit Colab authentication, package-install runtime restarts, nest_asyncio, or asyncio.run for ADK async APIs.
+- Using InMemorySessionService for production or scaled deployments, which loses state on shutdown and does not work reliably across multiple Cloud Run or GKE instances.
+- Changing Memory Bank scope keys, expecting every conversation to create memories, or expecting non-blocking memory writes to be immediately retrievable.
+- Serializing agents with non-pickleable state in __init__, local registry clients, MCPToolset objects, or missing deployment dependencies instead of using set_up, root_agent.py, ModuleAgent, or explicit requirements.
+- Hardcoding Reddit credentials, API keys, access tokens, service account paths, or using unauthenticated Cloud Run settings as if they were production defaults.
+- Ignoring preview, pre-GA, region, model-availability, Express Mode, streaming, cancellation, or SDK-update limitations called out in the notebooks.
+- Forgetting cleanup, which can leave deployed agents, sandboxes, sessions, memories, buckets, clusters, repositories, experiments, or databases billing after the tutorial.
 
 ## From the notebooks
 
@@ -292,6 +321,227 @@ updated: 2026-06-09
 - Cap requested result counts with MAX_PRODUCT_RESULTS and MAX_STORE_RESULTS.
 - Use semantic search only when product_search_query is provided, otherwise use standard SQL filtering.
 - Execute multiple function calls asynchronously and feed function responses back to the model.
+
+**[[gemini-agents-genai-experience-concierge-agent-design-patterns-guardrail-classifier|Guardrail Classifier Agent]]**
+- Use a dedicated guardrails node before the chat node to decide whether to answer or block.
+- Use temperature=0 and seed=0 for guardrail classification consistency.
+- Return structured JSON with response_schema and validate it with Pydantic.
+- Provide a safe guardrail_response for blocked requests.
+- Store conversation history in state so the classifier and chat node can use prior turns.
+
+**[[gemini-agents-genai-experience-concierge-agent-design-patterns-semantic-router|Semantic Router Agent]]**
+- Use a structured Pydantic schema for router output instead of parsing free-form text.
+- Keep router temperature low and seed fixed for more deterministic classification.
+- Store user and model messages per turn so later calls can include conversation history.
+- Route unsupported inputs to a fallback response instead of an expert node.
+- Use LangGraph MemorySaver with thread_id to preserve session-specific state.
+
+**[[gemini-agents-genai-experience-concierge-agent-design-patterns-task-planner|Task Planner Agent]]**
+- Use Pydantic models for Task, Plan, Response, and PlanOrRespond to keep agent decisions structured.
+- Reset task results to None before executing newly generated plan tasks.
+- Separate planning, execution, reflection, and post-processing into explicit LangGraph nodes.
+- Use Google Search grounding in the executor for research tasks requiring live information.
+- Use a MemorySaver checkpointer and thread_id to preserve conversation state across turns.
+
+**[[gemini-agents-genai-experience-concierge-langgraph-demo-backend-notebooks-langgraph-agent|Constructing a LangGraphAgent]]**
+- Define an explicit TypedDict state schema before constructing the StateGraph.
+- Return types.Command from nodes to update state and route execution.
+- Use separate stream modes to inspect debug events, full values, and node updates.
+- Use unique uuid.uuid4().hex thread IDs for stateful stream calls.
+- Build a separate agent with checkpointer_config=None for stateless requests.
+
+**[[gemini-agents-genai-experience-concierge-langgraph-demo-backend-notebooks-langgraph-remote-agent|Query a Remote LangGraph Agent Server]]**
+- Use a unique thread_id to keep each test session isolated.
+- Pass an Authorization bearer header only when an id_token is available.
+- Handle multiple chunk shapes explicitly, including text, responses, guardrail classifications, router classifications, function calls, function responses, plans, executed tasks, errors, and unhandled keys.
+- Use get_state and get_state_history to inspect the remote agent session after streaming.
+
+**[[gemini-computer-use-intro-computer-use|Intro to Computer Use with Gemini]]**
+- Run Computer Use agents in a secure controlled environment such as a sandboxed VM, container, or dedicated browser profile.
+- Implement client-side action handling and screenshot capture.
+- Append both model responses and function responses to conversation history.
+- Return a FunctionResponse for each executed action, including parallel actions.
+- Handle missing candidates because safety filters may return no candidates.
+
+**[[gemini-deep-research-intro-deep-research|Introduction to Gemini Deep Research Agent]]**
+- Save the interaction_id immediately after initialization.
+- Use specific formatting instructions in the prompt to shape reports, sections, tables, and tone.
+- Prompt the agent to state when data is unavailable instead of estimating it.
+- Be cautious when combining sensitive internal data with public web browsing.
+- Verify citations returned by the agent.
+
+**[[gemini-evaluation-create-agent-and-run-evaluation|Create & Deploy Agent and Run Gen AI Agent Evaluation]]**
+- Create a small agent-specific evaluation dataset before running evaluation.
+- Run inference first so the dataset contains response and intermediate_events columns.
+- Use AgentInfo.load_from_agent with the agent definition and deployed resource name.
+- Persist managed evaluation results to Cloud Storage when results need to be retrieved later.
+- Poll evaluation runs until they reach SUCCEEDED, FAILED, or CANCELLED before displaying final results.
+
+**[[gemini-evaluation-create-genai-agent-evaluation|Create a Gen AI Agent Evaluation for a Deployed Agent]]**
+- Run inference first so the dataset includes intermediate_events and response columns before evaluation.
+- Persist evaluation datasets and results to a Cloud Storage destination.
+- Provide AgentInfo with agent instruction and tool definitions for agent evaluation.
+- Poll the evaluation run until SUCCEEDED, FAILED, or CANCELLED before retrieving full results.
+- Retrieve with include_evaluation_items=True to inspect detailed evaluation items.
+
+**[[gemini-evaluation-evaltask-approach-evaluate-agent-final-answer-with-custom-parsing|Evaluate agent final answer with custom parsing]]**
+- Use a human reference response as the golden answer for judging agent output validity.
+- Request structured JSON from the autorater when downstream parsing is needed.
+- Use CustomOutputConfig with a parsing function to append parsed output to evaluation results.
+- Return raw autorater output alongside parsed results for inspection.
+- Separate helper functions, prompt template, metric definition, dataset preparation, and evaluation execution.
+
+**[[gemini-evaluation-evaltask-approach-evaluating-crewai-agent|Evaluating Agents - Evaluate a CrewAI agent with Vertex AI Gen AI Evaluation Service]]**
+- Evaluate agents with both monitoring-style task metrics and observability considerations such as latency and failure rate.
+- Use reference trajectories to evaluate expected tool choices and ordering.
+- Start with single-tool usage evaluation before broader trajectory evaluation.
+- Evaluate final responses separately from tool trajectory quality.
+- Use custom pointwise metrics when standard text metrics are insufficient for agent behavior.
+
+**[[gemini-evaluation-evaltask-approach-evaluating-langgraph-agent|Evaluating Agents - Evaluate a LangGraph agent with Vertex AI Gen AI Evaluation Service]]**
+- Use an experiment name when initializing Vertex AI to organize evaluation runs.
+- Include prompts and reference trajectories in the evaluation dataset for agent trajectory metrics.
+- Evaluate single tool use before broader trajectory and response evaluations.
+- Use multiple trajectory metrics to compare exact order, in-order match, any-order match, precision, and recall.
+- Use custom pointwise metrics when response quality depends on the agent's tool trajectory.
+
+**[[gemini-evaluation-evaluating-adk-agent|Evaluate your ADK agent using Vertex AI Gen AI Evaluation service]]**
+- Use a small reference dataset with prompts and expected tool trajectories.
+- Evaluate single tool selection before broader trajectory metrics.
+- Track evaluation runs with unique experiment run names.
+- Separate trajectory metrics from response metrics such as safety and coherence.
+- Use custom pointwise criteria when response quality depends on tool choices.
+
+**[[gemini-evaluation-multi-agent-evals-with-arize-and-crewai|Overview]]**
+- Load API keys from environment variables and prompt with getpass when missing.
+- Use explicit task context to enforce sequential dependencies between agents.
+- Store test inputs and expected reference trajectories in a Phoenix dataset.
+- Evaluate trajectories with multiple metrics: exact match, precision, in-order match, and any-order match.
+- Add a custom code evaluator for agent-name order matching.
+
+**[[gemini-evaluation-multi-turn-agent-evaluation-with-user-simulation-metric-registration-auto-loss-analysis|Gen AI Eval - Multi-turn Agent Eval, User Simulation, Metric Registration, Auto-Loss Analysis]]**
+- Load AgentInfo from the ADK agent before scenario generation.
+- Throttle evaluation calls with evaluation_service_qps.
+- Register custom metrics once and reference their metric_resource_name in evaluation runs.
+- Return a dictionary from custom LLM metric result_parsing_function.
+- Use predefined multi-turn metrics for tool use quality, trajectory quality, and task success.
+
+**[[gemini-evaluation-view-genai-agent-evaluation-run|View Gen AI Agent Evaluation Run Results]]**
+- Install google-cloud-aiplatform[evaluation] before using evaluation features.
+- Use include_evaluation_items=True when detailed case-level results are needed.
+- Use evaluation_run.show() to visualize failed run errors or embedded evaluation reports.
+
+**[[gemini-mcp-intro-to-mcp|Intro to Model Context Protocol (MCP) integration with Vertex AI]]**
+- Use environment variables for project and region when explicit values are not provided.
+- Validate and normalize tool inputs such as two-letter US state codes.
+- Handle HTTP status errors, timeouts, request errors, JSON decode errors, and unexpected exceptions in external API calls.
+- Return structured tool responses with either result or error payloads.
+- Use a maximum tool-turn limit to avoid endless tool-calling loops.
+
+**[[gemini-orchestration-intro-langgraph-gemini|From API to Report: Building a Currency Analysis Agent with LangGraph and Gemini]]**
+- Separate the workflow into distinct nodes for API interaction, data validation, and report generation.
+- Use LangChain tools to expose external data sources to the agent.
+- Use conditional graph edges to route between tool execution and review.
+- Compile the graph with MemorySaver to support state management.
+- Use system and user prompts to define tool usage and the analysis task.
+
+**[[gemini-orchestration-langgraph-gemini-podcast|Build Your Own AI Podcasting Agent with LangGraph, Gemini, and Chirp 3]]**
+- Defines AgentState with typed workflow fields for task, outline, queries, content, draft, critique, and tool calls.
+- Uses MemorySaver and thread_id to preserve unique workflow execution history.
+- Uses temperature=0 for deterministic agent node outputs.
+- Limits arXiv retrieval with load_max_docs=2 and get_full_documents=False.
+- Prompts the research agent to vary tools and avoid repeating prior sources and queries.
+
+**[[gemini-orchestration-llamaindex-workflows|LlamaIndex RAG Workflows using Gemini and Firestore]]**
+- Pin LlamaIndex package versions used by the workflow.
+- Use google.auth.default with quota_project_id and refresh credentials before model setup.
+- Configure safety settings for dangerous content, harassment, and sexually explicit content.
+- Set Settings.embed_model and Settings.llm so LlamaIndex components share the same Vertex models.
+- Use custom Event classes to make workflow transitions explicit.
+
+**[[gemini-use-cases-graphrag-agentic-graph-rag-neo4j|🛡️ Agentic GraphRAG: Cybersecurity Threat Intelligence]]**
+- Authenticate in Colab with google.colab.auth.authenticate_user when running in Colab.
+- Use vertexai.init with explicit project and location before Vertex AI operations.
+- Re-initialize Neo4j and imports inside the tool function for serialization contexts.
+- Give the ADK agent explicit instructions to use query_threat_graph first for threats, actors, and CVEs.
+- Test the ADK app locally before deploying to Vertex AI Agent Engine.
+
+**[[gemini-use-cases-graphrag-graph-rag-spanner-sdk-adk|GraphRAG on Google Cloud With Spanner and Vertex AI Agent Engine]]**
+- Constrain graph extraction with allowed_nodes and allowed_relationships.
+- Use temperature=0 for deterministic graph Q&A and entity rewriting.
+- Store embeddings alongside graph-related text in Spanner for semantic matching.
+- Combine vector search with graph search when exact graph entity names may not match user phrasing.
+- Configure ADK instructions to check the graph database before broader Google Search.
+
+**[[gemini-use-cases-graphrag-tourism-agentic-graph-rag-neo4j|🌿 Eco-Nomad Swarm: 100% Real-Data Sustainable Travel Orchestration]]**
+- Use live databases or real-world REST endpoints instead of mocked travel, weather, forex, or translation data.
+- Chain tool outputs deterministically, such as graph-derived country to RESTCountries currency to Frankfurter forex conversion.
+- Keep agent tools narrow and domain-specific: graph routing, demographics, treasury, climate, web intelligence, and translation.
+- Use exact 3-letter currency codes for live currency conversion.
+- Initialize Vertex AI with project, region, and a staging bucket before production deployment.
+
+**[[open-models-agents-qwen3-adk-vertexai|Building an ADK agent using QWEN 3 on Vertex AI]]**
+- Smoke test the deployed model endpoint with LiteLLM before building the full ADK agent.
+- Use InMemorySessionService and adk.Runner to test agent behavior locally before deployment.
+- Wrap Python functions with FunctionTool so ADK can call them as tools.
+- Use reasoning_engines.AdkApp before deploying the ADK agent to Agent Engine.
+- Delete the Vertex AI Endpoint and Agent Engine after use to avoid ongoing charges.
+
+**[[open-models-serving-cloud-run-ollama-qwen3-inference|Running Qwen 3 with Ollama in Cloud Run for Agents]]**
+- Keep the Cloud Run service private with --no-allow-unauthenticated and use IAM authentication.
+- Use a dedicated service account for the Cloud Run service.
+- Set OLLAMA_KEEP_ALIVE=-1 so model weights are not unloaded from GPU memory.
+- Warm the model at startup with a dummy ollama run request.
+- Set temperature=0.1 for stable function calling.
+
+**[[open-models-serving-vertex-ai-ollama-gemma2-rag-agent|Running a Gemma 2-based agentic RAG with Ollama on Vertex AI and LangGraph]]**
+- Use a Cloud Storage staging bucket when initializing Vertex AI SDK.
+- Use Artifact Registry and Cloud Build to build and store the custom serving image.
+- Expose Vertex AI-compatible health and predict routes in the custom container.
+- Validate prediction requests and return consistent error responses in the FastAPI proxy.
+- Test the serving container locally with Vertex AI LocalModel before deploying when debugging.
+
+**[[open-models-use-cases-vertex-ai-deepseek-smolagents|Build and deploy a Hugging Face smolagent using DeepSeek-r1 on Vertex AI]]**
+- Use environment variables GOOGLE_CLOUD_PROJECT and GOOGLE_CLOUD_REGION as fallbacks for project and location.
+- Initialize vertexai with project, location, and staging_bucket before creating Vertex AI resources.
+- Use Vertex AI Model Registry to manage the imported Hugging Face model lifecycle.
+- Use a dedicated endpoint display name derived from the model ID.
+- Set explicit serving container predict route, health route, port, and environment variables for the vLLM container.
+
+**[[search-gemini-enterprise-gemini-enterprise-prompt-management|Gemini Enterprise custom agent with prompt management]]**
+- Create the managed prompt once and reuse its prompt_id rather than hard-coding instructions in the deployed agent.
+- Fetch the prompt in before_agent_callback so prompt text is centrally managed.
+- Pass schema DDL as a text/plain file part instead of assuming schema context.
+- Use low temperature for SQL generation.
+- Enable tracing in AdkApp for local testing.
+
+**[[search-gemini-enterprise-gemini-enterprise-session|Gemini Enterprise custom agent with Vertex AI session]]**
+- Use VertexAiSessionService when an agent needs persistent session state.
+- Split agent responsibilities into query completeness checking and itinerary generation.
+- Use a low temperature of 0.01 for the root agent configuration.
+- Use a session_service_builder when creating reasoning_engines.AdkApp.
+- Test the same multi-turn queries locally and through the remote Agent Engine app.
+
+**[[search-gemini-enterprise-mcp-with-gemini-enterprise|MCP Server with Gemini Enterprise]]**
+- Keep the MCP server private on Cloud Run with --no-allow-unauthenticated.
+- Use environment variables for project, dataset, table, host, port, and region configuration.
+- Test the ADK agent locally with reasoning_engines.AdkApp before deploying to Agent Engine.
+- Declare Agent Engine runtime requirements explicitly when creating the remote app.
+- Use a structured agent instruction that asks for employee ID, start date, and end date before applying leave.
+
+**[[search-gemini-enterprise-oss-model-with-gemini-enterprise|Open Source Models (Gemma) as a agent with Gemini Enterprise]]**
+- Deploy the open-source model first, then integrate it through a tool function before agent deployment.
+- Keep the Cloud Run model endpoint private and authenticate with an ID token.
+- Test the ADK app locally with a session and stream_query before creating the remote Agent Engine app.
+- Pin runtime requirements when deploying the agent to Agent Engine.
+- Use a staging bucket when initializing Vertex AI for Agent Engine deployment.
+
+**[[workshops-ai-agents-ai-agents-for-engineers|AI Agents for Engineers (Evolution of AI Agents)]]**
+- Use temperature=0 for deterministic LangChain and LangGraph essay workflows.
+- Verify whether the GenAI client is using Gemini Developer API, Vertex AI project/location, or Vertex AI express mode.
+- Use Tavily search when the prompt asks about recent events that the model may not know.
+- Separate planning, research, writing, reflection, and critique research into explicit LangGraph nodes.
+- Compile the graph with MemorySaver and run it with a thread_id for state management.
 
 ---
 _Back to [[Agents & ADK]] · [[Best Practices|Best Practices Map]]_

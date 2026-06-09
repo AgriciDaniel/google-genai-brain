@@ -1,0 +1,93 @@
+{
+  "one_liner": "Deploys Qwen3:8b with Ollama on GPU Cloud Run and uses it as an ADK agent model.",
+  "summary": "The notebook shows how to build an Ollama container with Qwen3:8b embedded, deploy it as a private GPU-backed Cloud Run service, and test it with curl. It then retrieves a Cloud Run identity token, configures LiteLlm against the service's OpenAI-compatible /v1 endpoint, and runs a Google ADK agent with a Python time tool.",
+  "models": [
+    "qwen3:8b"
+  ],
+  "apis": [
+    "Cloud Run",
+    "Cloud Build",
+    "Artifact Registry",
+    "IAM"
+  ],
+  "sdks": [
+    "google-genai",
+    "google-adk",
+    "litellm"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Model and service naming",
+      "snippet": "MODEL = \"qwen3:8b\"\nPROJECT_ID = \"[your-project-id]\"\nREGION = \"us-central1\"\nMODEL_NAME_ESCAPED = MODEL.translate(str.maketrans(\".:/\", \"---\"))\nSERVICE_NAME = f\"ollama--{MODEL_NAME_ESCAPED}\"",
+      "note": "Derives a Cloud Run-safe service name from the Ollama model id."
+    },
+    {
+      "label": "Ollama container preload",
+      "snippet": "FROM ollama/ollama:latest\nARG _MODEL\nENV OLLAMA_HOST 0.0.0.0:8080\nENV OLLAMA_MODELS /models\nENV OLLAMA_KEEP_ALIVE -1\nRUN ollama serve & sleep 5 && ollama pull $_MODEL\nCMD [\"-c\", \"ollama serve  & (ollama run $_MODEL 'Say one word' &) && wait\"]",
+      "note": "Pulls model weights at build time and warms the model at startup for GPU serving."
+    },
+    {
+      "label": "GPU Cloud Run deploy",
+      "snippet": "gcloud beta run deploy $SERVICE_NAME \\\n  --source . \\\n  --cpu=8 --memory=32Gi \\\n  --gpu=1 --gpu-type=nvidia-l4 \\\n  --concurrency 4 \\\n  --set-env-vars OLLAMA_NUM_PARALLEL=4 \\\n  --no-allow-unauthenticated \\\n  --no-cpu-throttling \\\n  --no-gpu-zonal-redundancy",
+      "note": "Deploys a private Cloud Run service with one NVIDIA L4 GPU and Ollama parallelism aligned to concurrency."
+    },
+    {
+      "label": "Authenticated Ollama request",
+      "snippet": "AUTH_TOKEN=$(gcloud auth print-identity-token -q)\ncurl -s -X POST \"${SERVICE_URL}/api/generate\" \\\n-H \"Authorization: Bearer ${AUTH_TOKEN}\" \\\n-H \"Content-Type: application/json\" \\\n-d '{ \"model\": \"'${MODEL}'\", \"prompt\": \"Hello!\", \"stream\": false}'",
+      "note": "Calls the private Cloud Run service using an identity token in the Authorization header."
+    },
+    {
+      "label": "ADK agent over Cloud Run",
+      "snippet": "root_agent = Agent(\n    name=\"time_agent\",\n    model=LiteLlm(\n        model=f\"openai/{MODEL}\",\n        api_base=service_url + \"/v1\",\n        api_key=auth_id_token,\n        temperature=0.1,\n    ),\n    tools=[get_current_time],\n)",
+      "note": "Connects ADK to the deployed Ollama service through LiteLlm's OpenAI-compatible interface."
+    }
+  ],
+  "when_to_use": "Use this pattern to serve a lightweight Ollama-hosted open model on private GPU Cloud Run and plug it into ADK agents.",
+  "gotchas": [
+    "Google Cloud CLI must be installed unless running in Colab or Vertex AI Workbench.",
+    "The project needs Total Nvidia L4 GPU allocation without zonal redundancy in the selected region.",
+    "Deployment may take 10-45 minutes.",
+    "Cloud Run GPU requires --no-cpu-throttling.",
+    "The private Cloud Run service requires an identity token on every request.",
+    "--max-instances must be equal to or lower than the project's NVIDIA L4 GPU quota.",
+    "The notebook sets OLLAMA_API_BASE because it is still required for LiteLlm to work.",
+    "The cleanup cell uses $LOCATION even though the notebook defines REGION."
+  ],
+  "best_practices": [
+    "Keep the Cloud Run service private with --no-allow-unauthenticated and use IAM authentication.",
+    "Use a dedicated service account for the Cloud Run service.",
+    "Set OLLAMA_KEEP_ALIVE=-1 so model weights are not unloaded from GPU memory.",
+    "Warm the model at startup with a dummy ollama run request.",
+    "Set temperature=0.1 for stable function calling.",
+    "Use /no_think in the agent instruction for Qwen 3 to run faster.",
+    "Align --concurrency with OLLAMA_NUM_PARALLEL and tune concurrency for GPU utilization."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Open & Partner Models",
+    "MLOps & Deployment"
+  ],
+  "entities": [
+    "Cloud Run",
+    "Agent Development Kit"
+  ],
+  "difficulty": "advanced",
+  "domain": "",
+  "rel_path": "open-models/serving/cloud_run_ollama_qwen3_inference.ipynb",
+  "title": "Running Qwen 3 with Ollama in Cloud Run for Agents",
+  "area": "open-models",
+  "area_label": "Open Models",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/open-models/serving/cloud_run_ollama_qwen3_inference.ipynb",
+  "slug": "open-models-serving-cloud-run-ollama-qwen3-inference",
+  "source_sha1": "0a0bc6a0927ce9caf04579baf6670eb86a627852",
+  "signals": [
+    "adk",
+    "agent",
+    "bigquery",
+    "function_call",
+    "google.adk",
+    "google.genai",
+    "tool",
+    "vertexai"
+  ]
+}

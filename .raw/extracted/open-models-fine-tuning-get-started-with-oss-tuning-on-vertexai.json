@@ -1,0 +1,94 @@
+{
+  "one_liner": "Fine-tunes a Llama 3.1 8B model on MetaMathQA using Vertex AI managed tuning.",
+  "summary": "This notebook shows how to prepare the MetaMathQA dataset for Vertex AI supervised fine-tuning, upload JSONL training and validation files to Cloud Storage, and launch a full tuning job for an open-source Llama model. It then deploys the tuned model with Vertex AI Model Garden, sends a math reasoning prompt to the endpoint, optionally compares against the official Hugging Face MetaMath model, and optionally runs the MetaMath GSM8K evaluation script.",
+  "models": [
+    "meta/llama3_1@llama-3.1-8b",
+    "meta-math/MetaMath-7B-V1.0"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "datasets",
+    "transformers",
+    "torch",
+    "pydantic"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = str(os.environ.get(\"GOOGLE_CLOUD_PROJECT\"))\nLOCATION = \"europe-west4\"\nBUCKET_URI = f\"gs://{BUCKET_NAME}\"\n! gcloud storage buckets create {BUCKET_URI} --project {PROJECT_ID} --location {LOCATION}\nvertexai.init(project=PROJECT_ID, location=LOCATION, staging_bucket=BUCKET_URI)",
+      "note": "Sets project, region, and staging bucket before creating tuning and deployment resources."
+    },
+    {
+      "label": "Format MetaMathQA for tuning",
+      "snippet": "def format_for_tuning(example):\n    instruction = METAMATH_TEMPLATE.format(instruction=example[\"query\"])\n    return {\"messages\": [\n        {\"role\": \"user\", \"content\": instruction},\n        {\"role\": \"assistant\", \"content\": f\" {example['response']}\"},\n    ]}\ntrain_formatted_dataset = train_split.map(format_for_tuning, remove_columns=train_split.column_names)",
+      "note": "Converts Hugging Face dataset rows into the chat-style JSONL structure expected by Vertex AI tuning."
+    },
+    {
+      "label": "Launch managed SFT job",
+      "snippet": "source_model = SourceModel(base_model=config.base_model)\nsft_tuning_job = sft.train(\n    source_model=source_model,\n    tuning_mode=config.tuning_mode,\n    epochs=config.epochs,\n    learning_rate=config.learning_rate,\n    train_dataset=train_file_uri,\n    validation_dataset=validation_file_uri,\n    output_uri=output_uri,\n)",
+      "note": "Uses Vertex AI managed supervised fine-tuning with explicit base model, FULL tuning mode, datasets, and output URI."
+    },
+    {
+      "label": "Deploy tuned artifacts",
+      "snippet": "tuned_model = model_garden.CustomModel(gcs_uri=model_artifacts_gcs_uri)\nendpoint = tuned_model.deploy(\n    machine_type=\"g2-standard-12\",\n    accelerator_type=\"NVIDIA_L4\",\n    accelerator_count=1,\n)",
+      "note": "Turns tuned GCS model artifacts into a deployed Vertex AI endpoint for inference."
+    },
+    {
+      "label": "Predict with tuned endpoint",
+      "snippet": "instances = [{\n    \"prompt\": prompt_template.format(instruction=instruction),\n    \"max_tokens\": 250,\n    \"temperature\": 0.2,\n    \"top_p\": 1.0,\n    \"top_k\": 1,\n    \"raw_response\": True,\n}]\nresponse = endpoint.predict(instances=instances, use_dedicated_endpoint=True)",
+      "note": "Uses the MetaMath prompt template and deterministic decoding settings to test math reasoning."
+    }
+  ],
+  "when_to_use": "Use this pattern to reproduce or adapt paper-style open-model fine-tuning on Vertex AI with managed training, deployment, and benchmark comparison.",
+  "gotchas": [
+    "Vertex AI API must be enabled for the Google Cloud project.",
+    "The notebook creates and uses a Cloud Storage bucket for datasets and model artifacts.",
+    "Validation data is capped below 5000 rows for a Vertex AI requirement.",
+    "Managed tuning can take several hours, and endpoint deployment can take 15-30 minutes.",
+    "Optional local comparison with MetaMath-7B-V1.0 may require significant RAM, GPU, download time, and a larger Workbench runtime.",
+    "Official evaluation uses tensor_parallel_size 2 and suggests an A100-based Workbench instance for resource-heavy sections.",
+    "Cleanup is needed to avoid ongoing endpoint and storage charges."
+  ],
+  "best_practices": [
+    "Use an 80/20 train-validation split with a fixed seed for reproducibility.",
+    "Limit validation rows to satisfy the Vertex AI validation dataset requirement.",
+    "Upload JSONL files to Cloud Storage because the Vertex AI tuning service cannot access local notebook files directly.",
+    "Use the same MetaMath prompt template for tuned-model testing and official-model comparison.",
+    "Use low temperature, top_p 1.0, and top_k 1 for factual math output.",
+    "Monitor long-running tuning jobs by refreshing job state periodically.",
+    "Delete experiments, endpoints, and Cloud Storage artifacts during cleanup."
+  ],
+  "concepts": [
+    "Tuning & Customization",
+    "Open & Partner Models",
+    "Evaluation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Cloud Storage",
+    "Model Garden"
+  ],
+  "difficulty": "advanced",
+  "domain": "",
+  "rel_path": "open-models/fine-tuning/get_started_with_oss_tuning_on_vertexai.ipynb",
+  "title": "MetaMath with Vertex AI Open Source Model Tuning",
+  "area": "open-models",
+  "area_label": "Open Models",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/open-models/fine-tuning/get_started_with_oss_tuning_on_vertexai.ipynb",
+  "slug": "open-models-fine-tuning-get-started-with-oss-tuning-on-vertexai",
+  "source_sha1": "a031b4409478525b8cf6a9d6f4548c140d3a32c2",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "google.cloud.aiplatform",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

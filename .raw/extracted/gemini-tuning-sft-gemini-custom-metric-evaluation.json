@@ -1,0 +1,80 @@
+{
+  "one_liner": "Adds a Python custom metric to Gemini SFT using Vertex AI REST tuning jobs and GCS outputs.",
+  "summary": "This notebook teaches how to define a custom Python evaluation metric for Gemini supervised fine-tuning and attach it to a Vertex AI tuning job. It builds a word-overlap F1 scorer for summarization, embeds it in evaluationConfig, submits the job with curl against the Vertex AI REST API, then checks job status and lists evaluation results in Cloud Storage.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Gen AI Evaluation service",
+    "Cloud Storage"
+  ],
+  "sdks": [],
+  "key_code_patterns": [
+    {
+      "label": "Custom evaluate function",
+      "snippet": "evaluation_function = '''def evaluate(instance):\n    prediction = instance.get(\"prediction\", \"\").strip().lower()\n    reference = instance.get(\"reference\", \"\").strip().lower()\n    if not prediction or not reference:\n        return 0.0\n    if prediction == reference:\n        return 1.0\n    pred_words = set(prediction.split())\n    ref_words = set(reference.split())\n    overlap = pred_words.intersection(ref_words)\n    precision = len(overlap) / len(pred_words)\n    recall = len(overlap) / len(ref_words)\n    return 2 * precision * recall / (precision + recall) if precision + recall else 0.0\n'''",
+      "note": "The tuning service expects a string-defined function named evaluate that accepts prediction and reference data."
+    },
+    {
+      "label": "Attach metric to tuning job",
+      "snippet": "tuning_request = {\n  \"base_model\": \"gemini-2.5-flash\",\n  \"supervisedTuningSpec\": {\n    \"trainingDatasetUri\": TRAINING_DATASET_URI,\n    \"validationDatasetUri\": VALIDATION_DATASET_URI,\n    \"evaluationConfig\": {\n      \"metrics\": {\n        \"aggregation_metrics\": [\"AVERAGE\"],\n        \"custom_code_execution_spec\": {\"evaluation_function\": evaluation_function}\n      }\n    }\n  }\n}",
+      "note": "evaluationConfig is the integration point for custom code execution and metric aggregation during SFT."
+    },
+    {
+      "label": "Save evaluation output to GCS",
+      "snippet": "EVAL_OUTPUT_URI = f\"{BUCKET_URI}/evaluation_results\"\n\"outputConfig\": {\n  \"gcs_destination\": {\n    \"output_uri_prefix\": EVAL_OUTPUT_URI\n  }\n}",
+      "note": "Detailed per-example scores and aggregate metrics are written to Cloud Storage."
+    },
+    {
+      "label": "Submit with REST API",
+      "snippet": "API_ENDPOINT = f\"https://{LOCATION}-aiplatform.googleapis.com/v1beta1/projects/{PROJECT_ID}/locations/{LOCATION}/tuningJobs\"\n!curl -X POST \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Authorization: Bearer $(gcloud auth print-access-token)\" \\\n  {API_ENDPOINT} \\\n  -d @tuning_request.json",
+      "note": "The notebook uses the Vertex AI REST API directly instead of an AI SDK."
+    }
+  ],
+  "when_to_use": "Use this pattern when Gemini SFT needs task-specific validation metrics beyond training loss, such as summary quality scoring.",
+  "gotchas": [
+    "A Google Cloud project with billing enabled is required.",
+    "The Vertex AI API must be enabled.",
+    "A Google Cloud Storage bucket is required for evaluation output.",
+    "Training and validation files must already be in GCS and use supervised tuning JSONL format.",
+    "The custom metric must be a string function named evaluate that accepts one instance argument.",
+    "The notebook uses the v1beta1 Vertex AI tuningJobs REST endpoint.",
+    "The example expects an access token from gcloud auth print-access-token.",
+    "Training is described as running in the background for 30-60 minutes."
+  ],
+  "best_practices": [
+    "Track task-specific quality criteria during tuning instead of relying only on training loss.",
+    "Use validation data so custom metrics can be evaluated during training.",
+    "Aggregate custom metric scores with aggregation_metrics such as AVERAGE.",
+    "Store detailed evaluation results in GCS for later inspection.",
+    "Replace sample training and validation paths with production datasets.",
+    "Compare multiple tuning jobs with different configurations and metrics."
+  ],
+  "concepts": [
+    "Evaluation",
+    "Tuning & Customization"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Cloud Storage",
+    "Gen AI Evaluation Service",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "media",
+  "rel_path": "gemini/tuning/sft_gemini_custom_metric_evaluation.ipynb",
+  "title": "Integrate Custom Metrics into Gemini Supervised Fine-Tuning",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/tuning/sft_gemini_custom_metric_evaluation.ipynb",
+  "slug": "gemini-tuning-sft-gemini-custom-metric-evaluation",
+  "source_sha1": "a0b19866c3490dc43d91d84c43bc00485514cac0",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

@@ -41,5 +41,9 @@ Models, APIs, and SDKs — each links to every notebook that uses it. See [[enti
 ## 4. Best practices
 Distilled, source-cited guidance per theme. See [[Best Practices|the map]].
 
+## Plus
+- [[Repository Docs]] — the repo's markdown docs, readable in-vault
+- [[Sample Apps]] — deployable sample applications
+
 ---
 _[[index|Home]]_

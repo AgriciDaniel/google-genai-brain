@@ -1,0 +1,80 @@
+{
+  "one_liner": "Shows how to upscale generated, local, and Cloud Storage images with Imagen 4 using google-genai.",
+  "summary": "This notebook teaches Imagen 4 image upscaling through the Google Gen AI SDK for Python on Agent Platform. It sets up project, location, and client configuration, then demonstrates upscaling an Imagen-generated image, a downloaded local image, and an image referenced from Cloud Storage.",
+  "models": [
+    "imagen-4.0-generate-001",
+    "imagen-4.0-upscale-preview"
+  ],
+  "apis": [
+    "Agent Platform API",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create GenAI client",
+      "snippet": "from google import genai\n\nPROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nclient = genai.Client(enterprise=True, project=PROJECT_ID, location=LOCATION)",
+      "note": "Configures the Google Gen AI SDK client with enterprise mode, project, and region."
+    },
+    {
+      "label": "Generate then upscale",
+      "snippet": "image = client.models.generate_images(\n    model=\"imagen-4.0-generate-001\",\n    prompt=\"A cartoon logo of a cat in a chef hat\",\n    config=types.GenerateImagesConfig(\n        aspect_ratio=\"1:1\", number_of_images=1, image_size=\"2K\"\n    ),\n)\nupscale = client.models.upscale_image(\n    model=\"imagen-4.0-upscale-preview\",\n    image=image.generated_images[0].image,\n    upscale_factor=\"x2\",\n)",
+      "note": "Shows the end-to-end flow from Imagen generation output to upscaling."
+    },
+    {
+      "label": "Upscale local file",
+      "snippet": "image = \"boats.jpeg\"\nupscale = client.models.upscale_image(\n    model=\"imagen-4.0-upscale-preview\",\n    image=types.Image.from_file(location=image),\n    upscale_factor=\"x3\",\n)",
+      "note": "Uses types.Image.from_file to send a local image into the upscaling model."
+    },
+    {
+      "label": "Upscale Cloud Storage image",
+      "snippet": "image = \"gs://cloud-samples-data/generative-ai/image/daisy.jpg\"\nupscale = client.models.upscale_image(\n    model=\"imagen-4.0-upscale-preview\",\n    image=types.Image(gcs_uri=image),\n    upscale_factor=\"x4\",\n)",
+      "note": "Uses a Cloud Storage URI as the source image for upscaling."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need to increase resolution for Imagen outputs or existing images from local disk or Cloud Storage.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with the Agent Platform API enabled.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "PROJECT_ID must be set directly or via GOOGLE_CLOUD_PROJECT.",
+    "LOCATION defaults to us-central1 when GOOGLE_CLOUD_REGION is unset.",
+    "Generated-image settings shown are aspect ratios 1:1, 9:16, 16:9, 3:4, 4:3; number_of_images 1 to 4; image_size 1K or 2K.",
+    "Upscale factors shown are x2, x3, and x4.",
+    "Imagen 4 images get SynthID digital watermarking by default."
+  ],
+  "best_practices": [
+    "Install or upgrade google-genai before using the notebook.",
+    "Authenticate only in Colab by checking for google.colab in sys.modules.",
+    "Keep generation and upscaling model IDs in variables.",
+    "Use types.GenerateImagesConfig for aspect ratio, image count, and image size.",
+    "Use types.Image.from_file for local files and types.Image(gcs_uri=...) for Cloud Storage images."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Vision",
+    "Image & Video Generation"
+  ],
+  "entities": [
+    "Google GenAI SDK",
+    "Cloud Storage",
+    "Imagen"
+  ],
+  "difficulty": "intro",
+  "domain": "",
+  "rel_path": "vision/getting-started/imagen4_upscale.ipynb",
+  "title": "Imagen 4 Image Upscale",
+  "area": "vision",
+  "area_label": "Vision",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/vision/getting-started/imagen4_upscale.ipynb",
+  "slug": "vision-getting-started-imagen4-upscale",
+  "source_sha1": "84f7fe8cf582fb2079fee29e5131000f4f791c5d",
+  "signals": [
+    "agent",
+    "bigquery",
+    "google.genai",
+    "imagen",
+    "rag"
+  ]
+}

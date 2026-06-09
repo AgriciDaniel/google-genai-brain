@@ -1,0 +1,90 @@
+{
+  "one_liner": "Generates pharmaceutical brand name ideas with BigQuery DataFrames ML and Gemini.",
+  "summary": "This notebook demonstrates an enterprise generative AI workflow for prescription drug name generation. It uses BigQuery DataFrames to query and filter the public FDA drug label dataset, builds zero-shot and few-shot prompts, and calls Gemini through BigFrames ML. It also shows batch generation by creating per-row prompts for drugs whose generic and brand names match.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "BigQuery",
+    "BigQuery ML",
+    "Vertex AI"
+  ],
+  "sdks": [
+    "bigframes",
+    "google-cloud-bigquery-connection"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Configure BigFrames",
+      "snippet": "bpd.options.bigquery.project = PROJECT_ID\nbpd.options.bigquery.location = LOCATION\nsession = bpd.get_global_session()",
+      "note": "Sets the BigQuery project, location, and session used by BigFrames operations."
+    },
+    {
+      "label": "Create GeminiTextGenerator",
+      "snippet": "model = GeminiTextGenerator(\n    model_name=MODEL_ID,\n    session=session,\n    connection_name=connection_name,\n)",
+      "note": "Creates a BigFrames ML Gemini model bound to a BigQuery connection."
+    },
+    {
+      "label": "Single Prompt Prediction",
+      "snippet": "def predict(model: GeminiTextGenerator, prompt: str) -> str:\n    input = bpd.DataFrame({\"prompt\": [prompt]})\n    return model.predict(input).ml_generate_text_llm_result.iloc[0]",
+      "note": "Wraps one prompt in a BigFrames DataFrame and extracts the generated text."
+    },
+    {
+      "label": "FDA Dataset Query",
+      "snippet": "df = bpd.read_gbq(\n    \"bigquery-public-data.fda_drug.drug_label\",\n    col_order=[\"openfda_generic_name\", \"openfda_brand_name\", \"indications_and_usage\"],\n)\ndf = df.dropna().drop_duplicates()",
+      "note": "Loads the FDA drug label fields used to build few-shot examples."
+    },
+    {
+      "label": "Example Filtering",
+      "snippet": "df = df[df[\"openfda_brand_name\"].str.find(\" \") == -1]\ndf = df[df[\"openfda_brand_name\"].str.len() > 5]\ndf = df[df[\"openfda_generic_name\"].str.lower() != df[\"openfda_brand_name\"].str.lower()]",
+      "note": "Filters for cleaner brand-name examples before prompt construction."
+    },
+    {
+      "label": "Batch Prompt Column",
+      "snippet": "df_missing[\"prompt\"] = (\n    \"Provide a unique and modern brand name related to this pharmaceutical drug.\"\n    + \"Don't use English words directly; use variants or invented words. The generic name is: \"\n    + df_missing[\"openfda_generic_name\"]\n    + \". The indications and usage are: \"\n    + df_missing[\"indications_and_usage\"]\n    + \".\"\n)",
+      "note": "Uses dataframe string operations to generate many row-specific prompts."
+    }
+  ],
+  "when_to_use": "Use this pattern when generating LLM text over BigQuery-backed tabular data with prompt examples derived from the same dataset.",
+  "gotchas": [
+    "Requires a Google Cloud project with billing enabled.",
+    "Requires BigQuery API to be enabled.",
+    "Local JupyterLab requires gcloud auth login and Cloud SDK installation.",
+    "The BigQuery connection service account is granted roles/bigquery.connectionUser, roles/aiplatform.user, and roles/run.invoker.",
+    "BigQuery compute and BigQuery ML are billable components.",
+    "The notebook sets LOCATION to us and connection name to bigframes-ml.",
+    "The few-shot call shown as predict(few_shot_prompt) does not match the earlier predict(model, prompt) signature."
+  ],
+  "best_practices": [
+    "Use PROJECT_ID from user input or GOOGLE_CLOUD_PROJECT environment variable.",
+    "Create or reuse a BigQuery connection before invoking GeminiTextGenerator.",
+    "Filter out missing, duplicate, short, spaced, and generic-matching brand names before using examples.",
+    "Use random_state when sampling examples for reproducible few-shot prompts.",
+    "Limit batch rows for demonstration purposes.",
+    "Clean up by deleting the BigQuery connection or deleting the project."
+  ],
+  "concepts": [
+    "Prompt Engineering",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "BigQuery",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "healthcare",
+  "rel_path": "gemini/use-cases/applying-llms-to-data/bigquery_dataframes_ml_drug_name_generation.ipynb",
+  "title": "BigQuery DataFrames ML: Prescription Drug Name Generation",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/applying-llms-to-data/bigquery_dataframes_ml_drug_name_generation.ipynb",
+  "slug": "gemini-use-cases-applying-llms-to-data-bigquery-dataframes-ml-drug-name-generation",
+  "source_sha1": "f811b6c54620f1d90432b003ad0b9e39591978cd",
+  "signals": [
+    "bigquery",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

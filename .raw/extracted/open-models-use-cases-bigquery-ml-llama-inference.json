@@ -1,0 +1,89 @@
+{
+  "one_liner": "Deploys Llama 3.3 70B on Vertex AI and calls it from BigQuery ML for medical transcript analytics.",
+  "summary": "This notebook demonstrates an end-to-end workflow for serving Meta's Llama 3.3 70B model on Vertex AI and registering the endpoint as a BigQuery remote model. It loads medical transcripts into BigQuery, uses ML.GENERATE_TEXT to extract age, gender, and disease JSON, then queries the structured outputs for analytics. It also covers required setup, IAM, GPU quota considerations, and cleanup.",
+  "models": [
+    "Llama-3.3-70B-Instruct",
+    "meta-llama/Llama-3.3-70B-Instruct"
+  ],
+  "apis": [
+    "Vertex AI",
+    "BigQuery",
+    "Cloud Storage",
+    "Compute Engine API"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "google-cloud-bigquery"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI with staging bucket",
+      "snippet": "aiplatform.init(\n    project=PROJECT_ID,\n    location=REGION,\n    staging_bucket=STAGING_BUCKET,\n)",
+      "note": "Sets the project, region, and Cloud Storage staging path before model deployment."
+    },
+    {
+      "label": "Configure vLLM serving container",
+      "snippet": "vllm_args = [\n    \"python\", \"-m\", \"vllm.entrypoints.api_server\",\n    \"--host=0.0.0.0\", \"--port=8080\",\n    f\"--model={model_id}\",\n    f\"--tensor-parallel-size={accelerator_count}\",\n    f\"--gpu-memory-utilization={gpu_memory_utilization}\",\n    f\"--max-model-len={max_model_len}\",\n]",
+      "note": "Runs the open model behind a Vertex AI endpoint using vLLM with GPU parallelism and context limits."
+    },
+    {
+      "label": "Create BigQuery remote model",
+      "snippet": "query = f\"\"\"\nCREATE OR REPLACE MODEL demo_dataset.llama_3_3\nREMOTE WITH CONNECTION `{PROJECT_ID}.us.demo_conn`\nOPTIONS(endpoint='{ENDPOINT_ID}');\n\"\"\"\nquery_job = client.query(query)\nquery_job.result()",
+      "note": "Registers the Vertex AI endpoint so BigQuery ML can invoke it from SQL."
+    },
+    {
+      "label": "Generate structured JSON with BigQuery ML",
+      "snippet": "ML.GENERATE_TEXT(\n  MODEL `demo_dataset.llama_3_3`,\n  (SELECT CONCAT('Extract the Gender, Age...', input_text) AS prompt\n   FROM demo_dataset.medical_transcript),\n  STRUCT(0 AS temperature, 0.001 AS top_p, 1 AS top_k,\n         128 AS max_output_tokens, TRUE AS flatten_json_output))",
+      "note": "Uses a deterministic prompt and generation settings to extract structured fields from transcripts."
+    },
+    {
+      "label": "Analyze generated JSON",
+      "snippet": "SELECT disease, count(*) AS occurrence\nFROM parsed_data, UNNEST(diseases) AS disease\nWHERE LOWER(gender) = 'female' AND age >= 30\nGROUP BY disease\nORDER BY occurrence DESC\nLIMIT 3;",
+      "note": "Turns LLM-extracted fields into standard SQL analytics over age, gender, and disease."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need BigQuery SQL workflows to call a deployed open-source LLM for batch or micro-batch extraction over tabular data.",
+  "gotchas": [
+    "H100 custom model serving quota is 0 by default and must be requested for H100 deployment.",
+    "The Cloud Storage bucket must be in the same region as the notebook region; a multi-region bucket is not considered a match.",
+    "The Llama 3.3 Model Garden agreement must be accepted before using the shared model artifact URI.",
+    "BigQuery uses a cloud resource connection service account that needs roles/aiplatform.user on the project.",
+    "IAM propagation can cause remote model creation to fail temporarily; the notebook says to wait and retry.",
+    "Deploying the Llama 3.3 endpoint usually takes 15 to 30 minutes.",
+    "The BigQuery dataset and connection are created in location us, while Vertex AI deployment uses REGION."
+  ],
+  "best_practices": [
+    "Check accelerator quota before deploying the model endpoint.",
+    "Use a dedicated Cloud Storage bucket or create a temporary regional bucket for experiment artifacts.",
+    "Grant only the needed service accounts access to Cloud Storage and Vertex AI.",
+    "Use low temperature and constrained output tokens for structured extraction.",
+    "Persist generated outputs to a BigQuery table before downstream analytics.",
+    "Delete Vertex AI endpoints, models, buckets, BigQuery datasets, and connections to avoid ongoing charges."
+  ],
+  "concepts": [
+    "Open & Partner Models",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "BigQuery",
+    "Cloud Storage",
+    "Model Garden"
+  ],
+  "difficulty": "advanced",
+  "domain": "healthcare",
+  "rel_path": "open-models/use-cases/bigquery_ml_llama_inference.ipynb",
+  "title": "Use Any OSS Gen AI Model Against Your BigQuery Data",
+  "area": "open-models",
+  "area_label": "Open Models",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/open-models/use-cases/bigquery_ml_llama_inference.ipynb",
+  "slug": "open-models-use-cases-bigquery-ml-llama-inference",
+  "source_sha1": "f40ebdcb45fef088163224ed3957940c5af54919",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "rag",
+    "vertexai"
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "one_liner": "Evaluates Vertex AI RAG Engine responses with a custom Gen AI Evaluation Service metric.",
+  "summary": "The notebook builds a Vertex AI RAG corpus from Cloud Storage files, retrieves context, and generates grounded answers with Gemini. It creates an evaluation dataset containing prompts, retrieved context, and generated responses. It then defines a custom pointwise metric for accuracy, completeness, and groundedness, runs an EvalTask, visualizes results, and cleans up the experiment run and corpus.",
+  "models": [
+    "gemini-2.5-flash",
+    "publishers/google/models/text-embedding-005"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI RAG Engine",
+    "Gen AI Evaluation Service",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai",
+    "vertexai",
+    "google-cloud-aiplatform[evaluation]",
+    "pandas",
+    "tqdm"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize GenAI and Vertex AI",
+      "snippet": "PROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nclient = genai.Client(vertexai=True, project=PROJECT_ID, location=LOCATION)\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets project, region, GenAI client, and Vertex AI SDK state before creating RAG and evaluation resources."
+    },
+    {
+      "label": "Create RAG corpus",
+      "snippet": "rag_corpus = rag.create_corpus(\n    display_name=\"rag-eval-corpus\",\n    backend_config=rag.RagVectorDbConfig(\n        rag_embedding_model_config=rag.RagEmbeddingModelConfig(\n            vertex_prediction_endpoint=rag.VertexPredictionEndpoint(\n                publisher_model=EMBEDDING_MODEL))))",
+      "note": "Creates a Vertex AI RAG corpus backed by a first-party embedding model."
+    },
+    {
+      "label": "Import files with chunking",
+      "snippet": "transformation_config = rag.TransformationConfig(\n    chunking_config=rag.ChunkingConfig(chunk_size=512, chunk_overlap=100))\nrag.import_files(\n    corpus_name=rag_corpus.name,\n    paths=[CURRENT_BUCKET_PATH],\n    transformation_config=transformation_config)",
+      "note": "Loads Cloud Storage documents into the corpus with explicit chunk size and overlap."
+    },
+    {
+      "label": "Generate grounded response",
+      "snippet": "rag_retrieval_tool = Tool(retrieval=Retrieval(\n    vertex_rag_store=VertexRagStore(\n        rag_corpora=[rag_corpus.name], similarity_top_k=10,\n        vector_distance_threshold=0.5)))\nresponse = client.models.generate_content(\n    model=MODEL_ID,\n    contents=prompt,\n    config=GenerateContentConfig(tools=[rag_retrieval_tool]))",
+      "note": "Uses a Vertex RAG store as a retrieval tool for Gemini generation."
+    },
+    {
+      "label": "Run custom evaluation",
+      "snippet": "metric = PointwiseMetric(\n    metric=\"custom_question_answering_correctness\",\n    metric_prompt_template=PointwiseMetricPromptTemplate(\n        criteria={\"accuracy\": \"...\", \"completeness\": \"...\", \"groundedness\": \"...\"},\n        input_variables=[\"prompt\", \"retrieved_context\"]))\neval_result = EvalTask(dataset=eval_dataset, metrics=[metric], experiment=\"test\").evaluate()",
+      "note": "Defines and runs a custom pointwise metric over the RAG evaluation dataset."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need to evaluate grounded RAG responses from Vertex AI RAG Engine with a custom rubric.",
+  "gotchas": [
+    "Vertex AI API must be enabled for the selected Google Cloud project.",
+    "Colab requires user authentication before running Google Cloud calls.",
+    "The notebook requires a runtime restart after installing packages.",
+    "A Cloud Storage bucket is required before copying public data with gsutil rsync.",
+    "The Vertex RAG Data Service Agent needs Viewer access to the Cloud Storage bucket.",
+    "LOCATION defaults to us-central1 when GOOGLE_CLOUD_REGION is unset.",
+    "The RAG corpus example currently supports Google first-party embedding models.",
+    "The cleanup cell references aiplatform.ExperimentRun, but aiplatform is not imported in the shown notebook text."
+  ],
+  "best_practices": [
+    "Use environment variables for GOOGLE_CLOUD_PROJECT and GOOGLE_CLOUD_REGION when project values are not provided.",
+    "Configure chunk_size and chunk_overlap when importing files into the RAG corpus.",
+    "Separate retrieved context collection from grounded response generation before evaluation.",
+    "Evaluate prompts, retrieved_context, and response together in a pandas DataFrame.",
+    "Use a custom metric rubric that checks accuracy, completeness, and groundedness.",
+    "Delete the evaluation ExperimentRun and RAG corpus during cleanup."
+  ],
+  "concepts": [
+    "RAG & Grounding",
+    "Evaluation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vertex AI SDK",
+    "Cloud Storage",
+    "Gen AI Evaluation Service",
+    "Grounding",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/rag-engine/rag_engine_eval_service_sdk.ipynb",
+  "title": "Evaluating Vertex RAG Engine Generation with Vertex AI Python SDK for Gen AI Evaluation Service",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/rag-engine/rag_engine_eval_service_sdk.ipynb",
+  "slug": "gemini-rag-engine-rag-engine-eval-service-sdk",
+  "source_sha1": "7e4f632e044c2087bca2f0bca04dac655124599b",
+  "signals": [
+    "agent",
+    "bigquery",
+    "embedding",
+    "evaluation",
+    "gemini",
+    "google.genai",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

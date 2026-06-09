@@ -1,0 +1,93 @@
+{
+  "one_liner": "Shows how to connect Gemini on Vertex AI to custom and prebuilt MCP servers.",
+  "summary": "This notebook introduces Model Context Protocol integration with Vertex AI and Gemini. It installs google-genai, mcp, geopy, and uv, initializes a Vertex AI Gemini client, builds a custom weather MCP server, and runs an agent loop that lists tools, executes MCP tool calls, and returns tool responses to Gemini. It also demonstrates using a prebuilt BigQuery MCP server through uvx.",
+  "models": [
+    "gemini-2.0-flash-001"
+  ],
+  "apis": [
+    "Vertex AI",
+    "BigQuery"
+  ],
+  "sdks": [
+    "google-genai",
+    "mcp",
+    "geopy",
+    "uv"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI Gemini client",
+      "snippet": "from google import genai\n\nPROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nclient = genai.Client(vertexai=True, project=PROJECT_ID, location=LOCATION)",
+      "note": "Configures google-genai to call Gemini through Vertex AI with project and region settings."
+    },
+    {
+      "label": "Define MCP server tools",
+      "snippet": "from mcp.server.fastmcp import FastMCP\n\nmcp = FastMCP(\"weather\")\n\n@mcp.tool()\nasync def get_alerts(state: str) -> str:\n    endpoint = f\"/alerts/active/area/{state.upper()}\"\n    data = await get_weather_response(endpoint)\n    return format_alerts(data)",
+      "note": "Exposes external weather functions as MCP tools callable by the model."
+    },
+    {
+      "label": "Execute Gemini tool calls via MCP",
+      "snippet": "for func_call in function_calls:\n    tool_name = func_call.name\n    args = func_call.args if isinstance(func_call.args, dict) else {}\n    tool_result = await session.call_tool(tool_name, args)\n    tool_response_parts.append(\n        types.Part.from_function_response(name=tool_name, response={\"result\": result_text})\n    )",
+      "note": "Bridges Gemini function calls to MCP session tool execution and packages results back as function responses."
+    },
+    {
+      "label": "Connect to custom stdio MCP server",
+      "snippet": "weather_server_params = StdioServerParameters(\n    command=\"python\",\n    args=[\"./server/weather_server.py\"],\n)\n\nasync with stdio_client(weather_server_params) as (read, write):\n    async with ClientSession(read, write) as session:\n        res = await run_agent_loop(prompt, client, session)",
+      "note": "Starts a local MCP server over stdio and runs the Gemini agent loop against it."
+    },
+    {
+      "label": "Use prebuilt BigQuery MCP server",
+      "snippet": "bq_server_params = StdioServerParameters(\n    command=\"uvx\",\n    args=[\"mcp-server-bigquery\", \"--project\", PROJECT_ID, \"--location\", LOCATION],\n    env=None,\n)",
+      "note": "Shows how to launch a packaged MCP server that exposes BigQuery query, table listing, and schema tools."
+    }
+  ],
+  "when_to_use": "Use this pattern when Gemini on Vertex AI needs standardized tool access through custom or prebuilt MCP servers.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "PROJECT_ID must be set directly or through GOOGLE_CLOUD_PROJECT.",
+    "LOCATION defaults to us-central1 from GOOGLE_CLOUD_REGION when not provided.",
+    "The custom weather server path may need to be updated to the full absolute path.",
+    "The agent loop limits consecutive tool execution with DEFAULT_MAX_TOOL_TURNS = 5.",
+    "The BigQuery MCP server is launched with uvx and needs project and location arguments."
+  ],
+  "best_practices": [
+    "Use environment variables for project and region when explicit values are not provided.",
+    "Validate and normalize tool inputs such as two-letter US state codes.",
+    "Handle HTTP status errors, timeouts, request errors, JSON decode errors, and unexpected exceptions in external API calls.",
+    "Return structured tool responses with either result or error payloads.",
+    "Use a maximum tool-turn limit to avoid endless tool-calling loops.",
+    "Close the shared async HTTP client during server shutdown."
+  ],
+  "concepts": [
+    "Function Calling & Tools",
+    "Agents & ADK"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "BigQuery",
+    "Function Calling",
+    "Model Context Protocol",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/mcp/intro_to_mcp.ipynb",
+  "title": "Intro to Model Context Protocol (MCP) integration with Vertex AI",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/mcp/intro_to_mcp.ipynb",
+  "slug": "gemini-mcp-intro-to-mcp",
+  "source_sha1": "aaeb4068d12e85e5e5b3c01af9d57a74e1e2f46c",
+  "signals": [
+    "agent",
+    "bigquery",
+    "function_call",
+    "gemini",
+    "google.genai",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

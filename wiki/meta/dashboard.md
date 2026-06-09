@@ -13,84 +13,100 @@ updated: 2026-06-09
 
 | Concept | Notebooks |
 | --- | --- |
-| [[Getting Started]] | 11 |
-| [[Gemini Capabilities]] | 8 |
-| [[Prompt Engineering]] | 1 |
-| [[Function Calling & Tools]] | 19 |
-| [[Agents & ADK]] | 40 |
-| [[Agent Engine]] | 36 |
-| [[RAG & Grounding]] | 9 |
-| [[Embeddings & Vector Search]] | 17 |
-| [[Vision]] | 1 |
-| [[Audio & Speech]] | 9 |
-| [[Multimodal Live API]] | 2 |
-| [[Evaluation]] | 5 |
-| [[Tuning & Customization]] | 1 |
-| [[Open & Partner Models]] | 1 |
-| [[MLOps & Deployment]] | 5 |
-| [[Applied Use Cases]] | 17 |
+| [[Getting Started]] | 53 |
+| [[Gemini Capabilities]] | 81 |
+| [[Prompt Engineering]] | 41 |
+| [[Function Calling & Tools]] | 73 |
+| [[Agents & ADK]] | 72 |
+| [[Agent Engine]] | 49 |
+| [[RAG & Grounding]] | 67 |
+| [[Vertex AI Search]] | 21 |
+| [[Embeddings & Vector Search]] | 41 |
+| [[Vision]] | 45 |
+| [[Audio & Speech]] | 17 |
+| [[Multimodal Live API]] | 10 |
+| [[Image & Video Generation]] | 18 |
+| [[Evaluation]] | 77 |
+| [[Tuning & Customization]] | 21 |
+| [[Open & Partner Models]] | 34 |
+| [[Responsible AI]] | 4 |
+| [[Translation]] | 3 |
+| [[MLOps & Deployment]] | 29 |
+| [[Applied Use Cases]] | 88 |
 
 ## Notebooks by area
 
 | Area | Notebooks |
 | --- | --- |
+| [[Gemini Notebooks]] | 205 |
 | [[Agents & ADK Notebooks]] | 27 |
-| [[Gemini Notebooks]] | 16 |
+| [[Open Models Notebooks]] | 27 |
+| [[Vertex AI Search Notebooks]] | 20 |
 | [[Embeddings & Vector Search Notebooks]] | 15 |
 | [[Audio Notebooks]] | 9 |
+| [[Vision Notebooks]] | 7 |
+| [[SDK Notebooks]] | 2 |
+| [[Translation Notebooks]] | 2 |
+| [[Partner Models Notebooks]] | 1 |
+| [[Tools Notebooks]] | 1 |
+| [[Workshops Notebooks]] | 1 |
 
 ## Top models
 
 | Model | Notebooks |
 | --- | --- |
-| [[gemini-2.5-flash]] | 25 |
-| [[gemini-embedding-001]] | 8 |
-| [[text-embedding-005]] | 7 |
-| [[gemini-2.0-flash]] | 6 |
-| [[gemini-3.5-flash]] | 5 |
+| [[gemini-2.5-flash]] | 95 |
+| [[gemini-3.5-flash]] | 48 |
+| [[gemini-2.0-flash]] | 46 |
+| [[text-embedding-005]] | 26 |
+| [[gemini-embedding-001]] | 11 |
+| [[gemini-2.0-flash-001]] | 11 |
+| [[gemini-2.5-pro]] | 9 |
+| [[gemini-3.1-pro-preview]] | 7 |
+| [[gemini-live-2.5-flash-native-audio]] | 6 |
+| [[gemini-3.1-flash-lite]] | 4 |
+| `publishers/google/models/text-embedding-005` | 4 |
+| [[gemini-2.0-flash-live-preview-04-09]] | 3 |
+| [[text-embedding-004]] | 3 |
+| [[gemini-2.5-flash-image]] | 3 |
+| [[gemini-3.1-flash-image]] | 3 |
+| `multimodalembedding@001` | 3 |
+| `google-cloud-partnership/gemma-2-2b-it-lora-sql` | 3 |
 | `claude-sonnet-4@20250514` | 2 |
 | [[antigravity-preview-05-2026]] | 2 |
 | [[gemini-3.1-flash-tts-preview]] | 2 |
-| [[text-embedding-004]] | 2 |
-| [[gemini-live-2.5-flash-native-audio]] | 1 |
-| [[gemini-3.1-flash-lite]] | 1 |
-| [[gemini-2.0-flash-live-preview-04-09]] | 1 |
-| `vertex_ai/claude-sonnet-4-5@20250929` | 1 |
-| `vertex_ai/meta/llama-3.3-70b-instruct-maas` | 1 |
-| [[lyria-002]] | 1 |
-| [[lyria-3-clip-preview]] | 1 |
-| [[lyria-3-pro-preview]] | 1 |
-| `Chirp 3 Instant Custom Voice` | 1 |
-| [[en-US-Chirp3-HD-Aoede]] | 1 |
-| [[chirp_3]] | 1 |
-| [[gemini-2.5-flash-tts]] | 1 |
-| [[gemini-2.0-flash-001]] | 1 |
-| [[en-GB-Chirp3-HD-Zubenelgenubi]] | 1 |
-| [[en-GB-Chirp3-HD-Umbriel]] | 1 |
-| `publishers/intfloat/models/e5@multilingual-e5-small` | 1 |
+| [[en-US-Chirp3-HD-Aoede]] | 2 |
+| `deepseek-ai/deepseek-r1-0528-maas` | 2 |
+| [[gemini-1.5-flash-002]] | 2 |
+| [[gemini-2.5-flash-lite]] | 2 |
+| [[gemini-3-pro-image]] | 2 |
 
 ## Entities
 
 | Entity | Notebooks |
 | --- | --- |
-| [[Vertex AI]] | 57 |
-| [[Gemini]] | 53 |
-| [[Cloud Storage]] | 36 |
-| [[Vertex AI SDK]] | 28 |
-| [[Google GenAI SDK]] | 25 |
-| [[Agent Development Kit]] | 19 |
-| [[Function Calling]] | 13 |
-| [[BigQuery]] | 12 |
-| [[Vector Search]] | 9 |
-| [[LangChain]] | 9 |
-| [[Model Context Protocol]] | 6 |
-| [[LangGraph]] | 6 |
-| [[Chirp]] | 5 |
-| [[Grounding]] | 4 |
+| [[Vertex AI]] | 283 |
+| [[Gemini]] | 245 |
+| [[Cloud Storage]] | 175 |
+| [[Vertex AI SDK]] | 145 |
+| [[Google GenAI SDK]] | 137 |
+| [[Function Calling]] | 60 |
+| [[Grounding]] | 53 |
+| [[Gen AI Evaluation Service]] | 43 |
+| [[BigQuery]] | 41 |
+| [[LangChain]] | 34 |
+| [[Agent Development Kit]] | 31 |
+| [[Vector Search]] | 25 |
+| [[Model Garden]] | 18 |
+| [[LangGraph]] | 17 |
+| [[Cloud Run]] | 14 |
+| [[Model Context Protocol]] | 10 |
+| [[Chirp]] | 6 |
+| [[Imagen]] | 6 |
+| [[CrewAI]] | 4 |
+| [[LlamaIndex]] | 3 |
+| [[Veo]] | 3 |
 | [[Lyria]] | 2 |
-| [[CrewAI]] | 2 |
-| [[Gen AI Evaluation Service]] | 2 |
-| [[Cloud Run]] | 1 |
 
 ## Dataview (optional)
 

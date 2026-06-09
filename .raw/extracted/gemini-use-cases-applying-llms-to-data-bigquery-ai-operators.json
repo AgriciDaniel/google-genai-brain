@@ -1,0 +1,110 @@
+{
+  "one_liner": "Uses BigQuery AI functions with Gemini to rank, classify, filter, join, and enrich pet product data.",
+  "summary": "This notebook teaches semantic analysis directly in BigQuery using managed AI functions and general-purpose AI functions. It creates a Cymbal Pets dataset from Cloud Storage, builds an object table for images, then uses SQL AI functions for ranking, classification, multimodal filtering, semantic joins, and row-level enrichment. It demonstrates when to use managed functions like AI.IF versus prompt-controlled functions like AI.GENERATE_BOOL, AI.GENERATE_INT, and AI.GENERATE_DOUBLE.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "BigQuery",
+    "BigQuery ML",
+    "Vertex AI",
+    "BigQuery Connection",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "pandas",
+    "IPython.display",
+    "googleapis bigquery-magics"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create BigQuery connection",
+      "snippet": "!bq mk --connection --location=us \\\n    --connection_type=CLOUD_RESOURCE test_connection",
+      "note": "A Cloud resource connection lets BigQuery interact with Vertex AI services."
+    },
+    {
+      "label": "Grant connection permissions",
+      "snippet": "!gcloud projects add-iam-policy-binding --format=none $PROJECT_ID \\\n  --member=serviceAccount:$SERVICE_ACCT_EMAIL \\\n  --role='roles/aiplatform.user'\ntime.sleep(60)",
+      "note": "The connection service account needs Vertex AI access, and IAM propagation can delay execution."
+    },
+    {
+      "label": "Load product and image data",
+      "snippet": "CREATE SCHEMA IF NOT EXISTS cymbal_pets;\nLOAD DATA OVERWRITE cymbal_pets.products\nFROM FILES(format = 'avro', uris = ['gs://.../products_*.avro']);\nCREATE OR REPLACE EXTERNAL TABLE cymbal_pets.product_images\nWITH CONNECTION `us.test_connection`\nOPTIONS (object_metadata = 'SIMPLE', uris = ['gs://.../*.png']);",
+      "note": "The workflow combines structured product rows with an object table of product images."
+    },
+    {
+      "label": "Semantic ranking",
+      "snippet": "SELECT product_name, description,\n  AI.SCORE(('How \"giftable\" is this product for a pet owner? ',\n    description, 'Use a scale from 1-10.'),\n    connection_id => 'us.test_connection') AS giftability_score\nFROM `cymbal_pets.products`\nORDER BY giftability_score DESC",
+      "note": "AI.SCORE ranks rows by a natural-language criterion not present as a column."
+    },
+    {
+      "label": "Categorical classification",
+      "snippet": "AI.CLASSIFY(\n  ('What animal is this product for?', product_name, ' ', description),\n  categories => [\"Dog\", \"Cat\", \"Bird\", \"Fish\", \"Small Animal\", \"All Pets\"],\n  connection_id => 'us.test_connection') AS animal_type",
+      "note": "AI.CLASSIFY assigns rows to explicit categories using product text."
+    },
+    {
+      "label": "Multimodal filtering",
+      "snippet": "SELECT STRING(OBJ.GET_ACCESS_URL(ref, 'r').access_urls.read_url) AS signed_url,\n  uri, metadata\nFROM `cymbal_pets.product_images`\nWHERE AI.IF(('Does this product image contain a ball? ', ref),\n  connection_id => 'us.test_connection')",
+      "note": "AI.IF evaluates a natural-language condition over image object references."
+    },
+    {
+      "label": "Semantic join",
+      "snippet": "INNER JOIN `cymbal_pets.product_images` AS images\nON AI.IF(('You will be provided an image of a pet product. ',\n  'Determine if the image is of the following pet toy: ',\n  products.product_name, products.description, images.ref),\n  connection_id => 'us.test_connection')",
+      "note": "AI.IF can join text product descriptions to semantically matching product images."
+    },
+    {
+      "label": "Typed row enrichment",
+      "snippet": "AI.GENERATE_BOOL(\n  ('Does this product require electricity, batteries, or a power source to operate?',\n   product_name, ' ', description),\n  connection_id => 'us.test_connection',\n  endpoint => 'gemini-2.5-flash').* EXCEPT(full_response)",
+      "note": "General-purpose AI functions provide prompt control and typed outputs for SELECT enrichment."
+    }
+  ],
+  "when_to_use": "Use this pattern when analysts need semantic ranking, filtering, joining, extraction, or enrichment inside BigQuery SQL.",
+  "gotchas": [
+    "Billing must be enabled for the Google Cloud project.",
+    "BigQuery, BigQuery Connection, and Vertex AI APIs must be enabled.",
+    "A Cloud resource connection in location us is required for the shown queries.",
+    "The connection service account needs roles/bigquery.connectionUser and roles/aiplatform.user.",
+    "The notebook waits 60 seconds for IAM propagation before running dependent cells.",
+    "AI.GENERATE_BOOL, AI.GENERATE_INT, and AI.GENERATE_DOUBLE use endpoint gemini-2.5-flash in the examples.",
+    "If endpoint is omitted for AI.GENERATE_BOOL, BigQuery selects a recent stable Gemini version.",
+    "AI.IF returns NULL for rows with errors, while AI.GENERATE_BOOL records errors in output status."
+  ],
+  "best_practices": [
+    "Use managed AI functions for analysts who want prompt optimization handled by BigQuery.",
+    "Use AI.SCORE for semantic ranking by subjective criteria.",
+    "Use AI.CLASSIFY with explicit categories and a fallback category such as All Pets.",
+    "Use AI.IF for semantic filtering in WHERE clauses and semantic joins in JOIN ON clauses.",
+    "Use AI.GENERATE_BOOL for SELECT-clause enrichment when full prompt control is needed.",
+    "Use typed general-purpose functions to return BOOL, INT, or DOUBLE instead of free-form text.",
+    "Exclude full_response when only result and status fields are needed.",
+    "Use OBJ.GET_ACCESS_URL to display read-only URLs for object table images."
+  ],
+  "concepts": [
+    "Gemini Capabilities",
+    "Applied Use Cases",
+    "Vision"
+  ],
+  "entities": [
+    "Vertex AI",
+    "BigQuery",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "retail",
+  "rel_path": "gemini/use-cases/applying-llms-to-data/bigquery_ai_operators.ipynb",
+  "title": "Semantic Analysis in BigQuery with AI Functions",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/applying-llms-to-data/bigquery_ai_operators.ipynb",
+  "slug": "gemini-use-cases-applying-llms-to-data-bigquery-ai-operators",
+  "source_sha1": "e95827940e0a2b8b98dbd07c2215ac1abe6ea94a",
+  "signals": [
+    "bigquery",
+    "embedding",
+    "gemini",
+    "rag",
+    "vector_search",
+    "vertexai"
+  ]
+}

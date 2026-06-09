@@ -1,0 +1,105 @@
+{
+  "one_liner": "Builds an MCP HR leave tool on Cloud Run, connects it to an ADK Gemini agent, and registers it with Gemini Enterprise.",
+  "summary": "This notebook demonstrates an end-to-end Gemini Enterprise integration for an employee leave application. It creates a BigQuery table, deploys a FastMCP server to Cloud Run, connects an ADK agent to the MCP server over SSE, tests the agent locally, deploys it to Agent Engine, and registers it with Gemini Enterprise through Discovery Engine REST APIs.",
+  "models": [
+    "gemini-2.5-pro"
+  ],
+  "apis": [
+    "BigQuery",
+    "Cloud Run",
+    "Artifact Registry",
+    "Cloud Build",
+    "IAM API",
+    "Vertex AI",
+    "Agent Engine",
+    "Cloud Storage",
+    "Discovery Engine",
+    "Gemini Enterprise"
+  ],
+  "sdks": [
+    "google-adk",
+    "mcp",
+    "google-cloud-bigquery",
+    "google-genai",
+    "vertexai",
+    "google-cloud-aiplatform"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "BigQuery MCP tool",
+      "snippet": "@mcp.tool()\ndef apply_leave(employee_id: int, start_date: str, end_date: str):\n    data_to_insert = [{\n        \"employee_id\": employee_id,\n        \"leave_start_date\": start_date,\n        \"leave_end_date\": end_date,\n    }]\n    errors = client.insert_rows_json(table_id, data_to_insert)",
+      "note": "Exposes a business action as an MCP tool and persists tool calls to BigQuery."
+    },
+    {
+      "label": "SSE MCP server",
+      "snippet": "sse = SseServerTransport(\"/messages/\")\n\nasync def handle_sse(request: Request) -> None:\n    _server = mcp._mcp_server\n    async with sse.connect_sse(request.scope, request.receive, request._send) as (reader, writer):\n        await _server.run(reader, writer, _server.create_initialization_options())",
+      "note": "Provides the MCP transport endpoint that ADK uses to communicate with the deployed tool server."
+    },
+    {
+      "label": "Authenticated Cloud Run MCP connection",
+      "snippet": "auth_req = google.auth.transport.requests.Request()\nid_token = google.oauth2.id_token.fetch_id_token(auth_req, MCP_SERVER_URL)\nheaders = {\"Authorization\": f\"Bearer {id_token}\"}\n\ntools = MCPToolset(\n    connection_params=SseServerParams(url=MCP_SERVER_URL, headers=headers)\n)",
+      "note": "Shows how the ADK toolset reaches a private Cloud Run MCP server using an ID token."
+    },
+    {
+      "label": "ADK agent with MCP tools",
+      "snippet": "root_agent = Agent(\n    model=\"gemini-2.5-pro\",\n    name=\"hr_agent\",\n    instruction=agent_prompt,\n    tools=[tools],\n)",
+      "note": "Registers the MCP toolset with a Gemini-powered ADK agent for leave-request handling."
+    },
+    {
+      "label": "Agent Engine deployment",
+      "snippet": "remote_app = agent_engines.create(\n    display_name=\"HR Agent V3\",\n    agent_engine=app,\n    requirements=[\n        \"google-adk (==1.5.0)\",\n        \"google-genai (==1.24.0)\",\n        \"pydantic (==2.11.7)\",\n    ],\n)",
+      "note": "Packages and deploys the ADK app as a managed Agent Engine resource."
+    }
+  ],
+  "when_to_use": "Use this pattern when a Gemini Enterprise agent needs to call a secured business application tool and store structured results in BigQuery.",
+  "gotchas": [
+    "Project ID, project number, Cloud Run URL, GCS staging bucket, OAuth client ID, OAuth client secret, Gemini Enterprise engine ID, and reasoning engine ID must be replaced.",
+    "The Cloud Run service is deployed with --no-allow-unauthenticated, so requests need an Authorization bearer token.",
+    "The notebook states Cloud Run authorization headers expire after one hour.",
+    "Agent Engine deployment uses us-central1 and requires a staging bucket.",
+    "The notebook pins different google-adk versions in different steps: 0.3.0, 1.4.2, and 1.5.0."
+  ],
+  "best_practices": [
+    "Keep the MCP server private on Cloud Run with --no-allow-unauthenticated.",
+    "Use environment variables for project, dataset, table, host, port, and region configuration.",
+    "Test the ADK agent locally with reasoning_engines.AdkApp before deploying to Agent Engine.",
+    "Declare Agent Engine runtime requirements explicitly when creating the remote app.",
+    "Use a structured agent instruction that asks for employee ID, start date, and end date before applying leave."
+  ],
+  "concepts": [
+    "Function Calling & Tools",
+    "Agents & ADK",
+    "Agent Engine"
+  ],
+  "entities": [
+    "Vertex AI",
+    "BigQuery",
+    "Agent Development Kit",
+    "Agent Engine",
+    "Model Context Protocol",
+    "Cloud Run",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "human resources",
+  "rel_path": "search/gemini-enterprise/mcp_with_gemini_enterprise.ipynb",
+  "title": "MCP Server with Gemini Enterprise",
+  "area": "search",
+  "area_label": "Vertex AI Search",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/search/gemini-enterprise/mcp_with_gemini_enterprise.ipynb",
+  "slug": "search-gemini-enterprise-mcp-with-gemini-enterprise",
+  "source_sha1": "8b818df1fa5eaa09ccc2c9dc1f7a17cb384f3c3f",
+  "signals": [
+    "adk",
+    "agent",
+    "bigquery",
+    "discoveryengine",
+    "gemini",
+    "google.adk",
+    "google.genai",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

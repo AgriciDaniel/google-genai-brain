@@ -1,0 +1,79 @@
+{
+  "one_liner": "Classifies text with Gemini on Vertex AI using zero-shot, few-shot, and evaluation workflows.",
+  "summary": "This notebook teaches how to use prompts with Gemini on Vertex AI for text classification tasks. It initializes the Vertex AI SDK, configures Gemini generation settings, runs zero-shot and few-shot prompts, then demonstrates common classification tasks such as sentiment, topic, spam, intent, language, toxicity, and emotion detection. It ends by evaluating sentiment predictions against ground truth labels with scikit-learn.",
+  "models": [
+    "gemini-2.0-flash"
+  ],
+  "apis": [
+    "Vertex AI"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "pandas",
+    "scikit-learn"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI Gemini",
+      "snippet": "import vertexai\nfrom vertexai.generative_models import GenerationConfig, GenerativeModel\n\nvertexai.init(project=PROJECT_ID, location=LOCATION)\ngeneration_model = GenerativeModel(\"gemini-2.0-flash\")\ngeneration_config = GenerationConfig(temperature=0.1, max_output_tokens=256)",
+      "note": "Sets the Google Cloud project, region, Gemini model, and generation controls used by every classification call."
+    },
+    {
+      "label": "Zero-shot classification prompt",
+      "snippet": "prompt = \"\"\"\nClassify the following:\\n\ntext: \"I saw a furry animal in the park today with a long tail and big eyes.\"\nlabel: dogs, cats\n\"\"\"\nresponse = generation_model.generate_content(\n    contents=prompt, generation_config=generation_config\n).text",
+      "note": "Shows classification without labeled examples by naming candidate labels directly in the prompt."
+    },
+    {
+      "label": "Few-shot topic classification",
+      "snippet": "prompt = \"\"\"\nText: Pixel 7 Pro Expert Hands On Review.\nThe answer is: technology\n\nText: Quit smoking?\nThe answer is: health\n\nText: You won't guess who just arrived in Bari, Italy for the movie premiere.\nThe answer is:\n\"\"\"\nresponse = generation_model.generate_content(contents=prompt, generation_config=generation_config).text",
+      "note": "Provides labeled examples so Gemini can infer the target label format for a new headline."
+    },
+    {
+      "label": "Evaluate predictions",
+      "snippet": "def get_sentiment(row):\n    prompt = f\"\"\"Classify the sentiment of the following review as \"positive\", \"neutral\" and \"negative\".\\n\\nreview: {row}\\nsentiment:\"\"\"\n    return generation_model.generate_content(contents=prompt, generation_config=generation_config).text\n\nreview_data_df[\"sentiment_prediction\"] = review_data_df[\"review\"].apply(get_sentiment)\nreport = classification_report(review_data_df[\"sentiment_groundtruth\"], review_data_df[\"sentiment_prediction\"])",
+      "note": "Applies Gemini to each review row and compares predictions with ground truth labels using classification metrics."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need fast text classification with Gemini prompts before building a labeled-data or tuned model workflow.",
+  "gotchas": [
+    "A Google Cloud project is required before initializing Vertex AI.",
+    "The Vertex AI API must be enabled.",
+    "The notebook authenticates only when running in Google Colab.",
+    "The configured location is us-central1.",
+    "Generation parameter values can change outputs, so the notebook recommends experimenting with them.",
+    "Evaluation requires ground truth classes."
+  ],
+  "best_practices": [
+    "Use explicit candidate labels or task instructions in classification prompts.",
+    "Use few-shot examples when the model should follow a specific class mapping or answer format.",
+    "Use low temperature and limited max output tokens for concise classification responses.",
+    "Evaluate classification outputs against ground truth labels when they are available.",
+    "Keep custom model training separate when prompt-based classification is sufficient for the notebook scope."
+  ],
+  "concepts": [
+    "Gemini Capabilities",
+    "Prompt Engineering",
+    "Evaluation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Gemini"
+  ],
+  "difficulty": "intro",
+  "domain": "",
+  "rel_path": "gemini/prompts/examples/text_classification.ipynb",
+  "title": "Text Classification with Generative Models on Vertex AI",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/prompts/examples/text_classification.ipynb",
+  "slug": "gemini-prompts-examples-text-classification",
+  "source_sha1": "14014e8059639f08a530f648691d6199810b58d0",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "vertexai"
+  ]
+}

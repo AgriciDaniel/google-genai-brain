@@ -1,0 +1,86 @@
+{
+  "one_liner": "Builds a Vertex AI and LangChain RAG Q&A app over an IRS PDF using Chroma embeddings.",
+  "summary": "This notebook demonstrates retrieval-augmented question answering over intra-document knowledge. It downloads an IRS PDF, loads and chunks the document, embeds the chunks with Vertex AI text embeddings, persists them in Chroma, and uses Gemini through LangChain retrieval chains to answer questions with source references. It also adds an ipywidgets UI for asking concise or more detailed questions.",
+  "models": [
+    "gemini-2.0-flash",
+    "text-embedding-005"
+  ],
+  "apis": [
+    "Vertex AI"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "langchain",
+    "langchain_google_vertexai",
+    "chromadb",
+    "unstructured",
+    "ipywidgets"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = \"your-project-id\"\nLOCATION = \"us-central1\"\n\nimport vertexai\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the Google Cloud project and region before using Vertex AI models."
+    },
+    {
+      "label": "Chunk PDFs and text files",
+      "snippet": "def get_split_documents(index_path):\n    split_docs = []\n    for file_name in os.listdir(index_path):\n        loader = UnstructuredPDFLoader(index_path + file_name) if file_name.endswith(\".pdf\") else TextLoader(index_path + file_name)\n        splitter = CharacterTextSplitter(chunk_size=8192, chunk_overlap=128)\n        split_docs.extend(splitter.split_documents(loader.load()))\n    return split_docs",
+      "note": "Loads local documents and creates overlapping chunks for retrieval."
+    },
+    {
+      "label": "Persist Chroma vector store",
+      "snippet": "embeddings = VertexAIEmbeddings(\n    model_name=EMBEDDING_MODEL,\n    batch_size=5,\n)\nsplit_docs = get_split_documents(INDEX_PATH)\ndb = Chroma.from_documents(split_docs, embeddings, persist_directory=PERSIST_PATH)\ndb.persist()",
+      "note": "Generates Vertex AI embeddings and stores them in a reusable Chroma database."
+    },
+    {
+      "label": "Create retrieval chain",
+      "snippet": "llm = VertexAI(model=MULTIMODAL_MODEL, max_output_tokens=2048, temperature=0.2, top_p=0.8, top_k=40)\nretriever = db.as_retriever(search_type=\"similarity\", search_kwargs={\"k\": 3})\nprompt = PromptTemplate.from_template(template)\ncombine_docs_chain = create_stuff_documents_chain(llm, prompt)\nretrieval_chain = create_retrieval_chain(retriever, combine_docs_chain)",
+      "note": "Connects Gemini, retrieved context, and a prompt that restricts answers to provided context."
+    }
+  ],
+  "when_to_use": "Use this pattern to answer questions over a folder of PDFs or text files with persisted local vector search and Gemini-generated responses.",
+  "gotchas": [
+    "Vertex AI API must be enabled for the selected Google Cloud project.",
+    "Colab authentication and runtime restart are required after package installation in Colab.",
+    "The notebook pins specific package versions including google-cloud-aiplatform==1.46.0 and langchain==0.1.14.",
+    "PDF parsing depends on system packages poppler-utils and tesseract-ocr.",
+    "The prompt instructs the model to ask for rephrasing when the answer is not found in retrieved context."
+  ],
+  "best_practices": [
+    "Initialize Vertex AI with an explicit project and location.",
+    "Use chunk overlap to preserve context across document splits.",
+    "Persist the vector database to disk for reuse.",
+    "Limit retrieval to the top 3 similar documents for answer generation.",
+    "Print unique source document paths from retrieved context.",
+    "Clean up downloaded files and the persisted database after the notebook run."
+  ],
+  "concepts": [
+    "RAG & Grounding",
+    "Embeddings & Vector Search",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "LangChain",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "finance",
+  "rel_path": "gemini/use-cases/retrieval-augmented-generation/intra_knowledge_qna.ipynb",
+  "title": "Intra Knowledge QnA",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/retrieval-augmented-generation/intra_knowledge_qna.ipynb",
+  "slug": "gemini-use-cases-retrieval-augmented-generation-intra-knowledge-qna",
+  "source_sha1": "02de1e664f5f9337431e84fba57f0c606f3d7300",
+  "signals": [
+    "bigquery",
+    "embedding",
+    "gemini",
+    "langchain",
+    "rag",
+    "vertexai"
+  ]
+}

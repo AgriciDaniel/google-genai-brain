@@ -1,0 +1,104 @@
+{
+  "one_liner": "Builds a LangGraph podcast agent using Gemini research loops and Chirp 3 text-to-speech audio.",
+  "summary": "This notebook teaches how to orchestrate an AI podcast creation workflow with LangGraph, LangChain, Gemini in Vertex AI, and Google Cloud Text-to-Speech. The workflow defines agent state and memory, generates an outline, plans and runs searches across arXiv, PubMed, and Wikipedia, writes and critiques a script, revises it, then synthesizes alternating host audio with Chirp 3 voices and combines MP3 parts into one podcast file.",
+  "models": [
+    "gemini-3.5-flash",
+    "en-US-Chirp3-HD-Aoede",
+    "en-US-Chirp3-HD-Puck"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Google Cloud Text-to-Speech API"
+  ],
+  "sdks": [
+    "google-cloud-texttospeech",
+    "langgraph",
+    "langchain-google-genai",
+    "langchain-community",
+    "pydub",
+    "arxiv",
+    "pymupdf",
+    "wikipedia",
+    "xmltodict"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Gemini chat model on Vertex AI",
+      "snippet": "model = ChatGoogleGenerativeAI(\n    model=\"gemini-3.5-flash\",\n    project=PROJECT_ID,\n    location=LOCATION,\n    vertexai=True,\n    temperature=0,\n    thinking_level=\"low\",\n)",
+      "note": "Configures Gemini as the core model for outline, research planning, writing, and critique nodes."
+    },
+    {
+      "label": "LangChain search tools",
+      "snippet": "@tool\ndef search_arxiv(query: str) -> list[Document]:\n    retriever = ArxivRetriever(load_max_docs=2, get_full_documents=False)\n    docs = retriever.invoke(query)\n    if docs:\n        return docs\n    return [\"No results found on arXiv\"]",
+      "note": "Wraps external retrievers as tools that the LangGraph research node can call."
+    },
+    {
+      "label": "Tool-calling research node",
+      "snippet": "tools = [search_arxiv, search_pubmed, search_wikipedia]\nmodel_with_tools = model.bind_tools(tools)\nresponse_tool_calls = model_with_tools.invoke(messages)\ntool_node = ToolNode(tools)\nresponse = tool_node.invoke({\"messages\": [response_tool_calls]})",
+      "note": "Lets Gemini select a search tool, then executes the selected tool through a LangGraph ToolNode."
+    },
+    {
+      "label": "StateGraph workflow loops",
+      "snippet": "workflow = StateGraph(AgentState)\nworkflow.add_node(\"research_agent\", research_agent_node)\nworkflow.add_conditional_edges(\n    \"research_agent\",\n    should_continue_tools,\n    {\"generate_script\": \"generate_script\", \"research_plan\": \"research_plan\"},\n)\ngraph = workflow.compile(checkpointer=memory)",
+      "note": "Encodes iterative research and revision as conditional graph transitions with memory checkpointing."
+    },
+    {
+      "label": "Alternating Chirp 3 voices",
+      "snippet": "for count, line in enumerate(parsed_script):\n    synthesis_input = texttospeech.SynthesisInput(text=line)\n    voice_name = \"en-US-Chirp3-HD-Aoede\" if count % 2 == 0 else \"en-US-Chirp3-HD-Puck\"\n    voice = texttospeech.VoiceSelectionParams(language_code=\"en-US\", name=voice_name)\n    response = client.synthesize_speech(input=synthesis_input, voice=voice, audio_config=audio_config)",
+      "note": "Turns alternating script lines into two-host podcast audio using Text-to-Speech voices."
+    }
+  ],
+  "when_to_use": "Use this pattern to build a customizable research, script-writing, critique, revision, and audio-generation podcast agent.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with Vertex AI API enabled.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "LOCATION defaults to global from GOOGLE_CLOUD_REGION when not set.",
+    "FFmpeg must be installed for pydub AudioSegment MP3 handling.",
+    "Text-to-Speech client sets quota_project_id to PROJECT_ID.",
+    "The notebook installs required packages before running the workflow.",
+    "Temporary part-N.mp3 files are removed after combining audio."
+  ],
+  "best_practices": [
+    "Defines AgentState with typed workflow fields for task, outline, queries, content, draft, critique, and tool calls.",
+    "Uses MemorySaver and thread_id to preserve unique workflow execution history.",
+    "Uses temperature=0 for deterministic agent node outputs.",
+    "Limits arXiv retrieval with load_max_docs=2 and get_full_documents=False.",
+    "Prompts the research agent to vary tools and avoid repeating prior sources and queries.",
+    "Separates workflow stages into outline, research planning, research execution, script generation, critique, and critique-driven research.",
+    "Visualizes the compiled LangGraph workflow with a Mermaid diagram.",
+    "Combines short generated audio segments with silence between lines for listenability."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Function Calling & Tools",
+    "Audio & Speech"
+  ],
+  "entities": [
+    "Vertex AI",
+    "LangChain",
+    "LangGraph",
+    "Chirp",
+    "Function Calling",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "media",
+  "rel_path": "gemini/orchestration/langgraph_gemini_podcast.ipynb",
+  "title": "Build Your Own AI Podcasting Agent with LangGraph, Gemini, and Chirp 3",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/orchestration/langgraph_gemini_podcast.ipynb",
+  "slug": "gemini-orchestration-langgraph-gemini-podcast",
+  "source_sha1": "b04f488bd9e069ac5c343f6224d056c07ab9ff40",
+  "signals": [
+    "agent",
+    "bigquery",
+    "chirp",
+    "gemini",
+    "langchain",
+    "langgraph",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

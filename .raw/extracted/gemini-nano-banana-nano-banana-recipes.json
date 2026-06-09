@@ -1,0 +1,85 @@
+{
+  "one_liner": "Demonstrates Gemini 2.5 Flash image generation and editing recipes on Vertex AI with google-genai.",
+  "summary": "This notebook teaches practical Gemini image generation and editing workflows using the Google GenAI SDK on Vertex AI. It sets up a Vertex AI client, defines reusable image generation helpers, then walks through recipes for text-to-image, aspect ratio control, outpainting, editing, style transfer, restoration, references, try-on, product scenes, text rendering, character consistency, and perspective shifts.",
+  "models": [
+    "gemini-2.5-flash-image-preview"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai",
+    "pillow"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Vertex AI GenAI client",
+      "snippet": "from google import genai\n\nclient = genai.Client(\n    vertexai=True,\n    project=PROJECT_ID,\n    location=\"global\",\n)",
+      "note": "Initializes google-genai for Vertex AI using a Google Cloud project and global location."
+    },
+    {
+      "label": "Image generation config",
+      "snippet": "from google.genai import types\n\nGENERATION_CONFIG = types.GenerateContentConfig(\n    temperature=1,\n    top_p=0.95,\n    max_output_tokens=32768,\n    response_modalities=[\"TEXT\", \"IMAGE\"],\n)",
+      "note": "Requests both text and image modalities with explicit sampling and token settings."
+    },
+    {
+      "label": "Blank canvas aspect ratio",
+      "snippet": "image = Image.new(\"RGB\", (1280, 720), \"white\")\nbuffer = io.BytesIO()\nimage.save(buffer, format=\"PNG\")\ncanvas = types.Part.from_bytes(\n    data=buffer.getvalue(),\n    mime_type=\"image/png\",\n)",
+      "note": "Uses a provided canvas to guide generated output toward a target aspect ratio."
+    },
+    {
+      "label": "Generate and display image",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_NAME,\n    contents=contents,\n    config=GENERATION_CONFIG,\n)\nfor part in response.candidates[0].content.parts:\n    if part.inline_data and part.inline_data.data:\n        display(Image.open(io.BytesIO(part.inline_data.data)))",
+      "note": "Extracts returned inline image bytes from the model response and displays them."
+    },
+    {
+      "label": "Reference image input",
+      "snippet": "source_image = types.Part.from_uri(file_uri=image_url)\ncontents = [\n    types.Content(\n        role=\"user\",\n        parts=[source_image, types.Part.from_text(text=prompt)],\n    )\n]",
+      "note": "Combines image URI parts with text prompts for editing, restoration, and perspective tasks."
+    }
+  ],
+  "when_to_use": "Use this pattern when building Vertex AI workflows for prompt-driven image generation, image editing, and reference-based visual transformations with Gemini.",
+  "gotchas": [
+    "Requires a Google Cloud project with the Vertex AI API enabled.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "PROJECT_ID must be supplied or available as GOOGLE_CLOUD_PROJECT.",
+    "The notebook uses LOCATION = \"global\".",
+    "Custom canvas aspect ratio requires both width and height."
+  ],
+  "best_practices": [
+    "Defines shared model and generation configuration before running recipes.",
+    "Uses helper functions to create canvases and display generated images consistently.",
+    "Checks response candidates and inline image data before displaying output.",
+    "Uses blank canvases to guide aspect ratio-sensitive outputs.",
+    "Uses source and reference images with text prompts for grounded image edits."
+  ],
+  "concepts": [
+    "Image & Video Generation",
+    "Vision",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "retail",
+  "rel_path": "gemini/nano-banana/nano_banana_recipes.ipynb",
+  "title": "Nano Banana \ud83c\udf4c: Gemini 2.5 Flash Image Recipes",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/nano-banana/nano_banana_recipes.ipynb",
+  "slug": "gemini-nano-banana-nano-banana-recipes",
+  "source_sha1": "ca08cdd8525f03453042b8ea716a377eb8148f33",
+  "signals": [
+    "bigquery",
+    "gemini",
+    "google.genai",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

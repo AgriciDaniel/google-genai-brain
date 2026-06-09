@@ -17,6 +17,26 @@ updated: 2026-06-09
 ## Stack
 - Manifests: requirements.txt
 
+## Screenshots & assets
+
+![[search-web-app-img-configid.png]]
+*configId.png*
+
+![[search-web-app-static-blue-pack.jpeg]]
+*blue_pack.jpeg*
+
+![[search-web-app-static-ekg-logo.svg]]
+*ekg-logo.svg*
+
+![[search-web-app-static-lego-cloud.png]]
+*lego_cloud.png*
+
+![[search-web-app-static-socks.jpg]]
+*socks.jpg*
+
+![[search-web-app-static-vertexai-32dp.svg]]
+*vertexai_32dp.svg*
+
 ## Area
 - [[Vertex AI Search Notebooks]]
 

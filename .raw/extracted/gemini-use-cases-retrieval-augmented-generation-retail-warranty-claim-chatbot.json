@@ -1,0 +1,111 @@
+{
+  "one_liner": "Builds a multimodal warranty-claims chatbot with Gemini, RAG, Vector Search, and function calling.",
+  "summary": "The notebook teaches how to build a warranty claims chatbot for a fictitious shoe company, AquaStride. It converts PDFs to images, extracts text and tables with Gemini, embeds chunks, loads them into Vertex AI Vector Search, and answers questions from retrieved context. It then configures Gemini prompts and function declarations to analyze shoe-tag and damage images for warranty workflows.",
+  "models": [
+    "gemini-2.0-flash",
+    "text-embedding-005"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vector Search",
+    "Cloud Storage",
+    "Gemini API"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "langchain",
+    "langchain_google_vertexai",
+    "gradio",
+    "pymupdf",
+    "pillow"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI models",
+      "snippet": "vertexai.init(project=PROJECT_ID, location=LOCATION)\nmultimodal_model = GenerativeModel(\n    \"gemini-2.0-flash\",\n    generation_config=generation_config,\n)\ntext_embedding_model = TextEmbeddingModel.from_pretrained(\n    \"text-embedding-005\"\n)",
+      "note": "Sets project, region, Gemini, and embedding model before RAG and image analysis."
+    },
+    {
+      "label": "Extract PDF page content with Gemini",
+      "snippet": "image = Image.load_from_file(image_path)\nresponse = multimodal_model.generate_content([image, prompt_text])\ntext_content = response.text\nresponse = multimodal_model.generate_content([image, prompt_table])\ntable_content = response.text\npage_content.append(text_content + \"\\n\" + table_content)",
+      "note": "Uses multimodal Gemini calls to turn rendered PDF pages into searchable text."
+    },
+    {
+      "label": "Chunk and embed documents",
+      "snippet": "loader = DataFrameLoader(df, page_content_column=\"page_content\")\ndocuments = loader.load()\ntext_splitter = CharacterTextSplitter(\n    chunk_size=10000,\n    chunk_overlap=200,\n)\ndoc_splits = text_splitter.split_documents(documents)\nvector = text_embedding_model.get_embeddings([text])[0].values",
+      "note": "Prepares extracted page text for Vector Search by splitting and embedding chunks."
+    },
+    {
+      "label": "Create Vector Search index",
+      "snippet": "aiplatform.MatchingEngineIndex.create_tree_ah_index(\n    display_name=vec_search_index_name,\n    contents_delta_uri=bucket_location,\n    dimensions=768,\n    approximate_neighbors_count=20,\n    distance_measure_type=\"DOT_PRODUCT_DISTANCE\",\n)",
+      "note": "Loads JSONL embeddings from Cloud Storage into a Vertex AI Vector Search index."
+    },
+    {
+      "label": "Retrieve context and answer",
+      "snippet": "query_embeddings = generate_text_embedding(query)\nresponse = my_index_endpoint.find_neighbors(\n    deployed_index_id=DEPLOYED_INDEX_ID,\n    queries=[query_embeddings],\n    num_neighbors=5,\n)\nprompt = get_prompt_text(query, context)\nresult = multimodal_model.generate_content(prompt).text",
+      "note": "Combines nearest-neighbor retrieval with Gemini generation constrained to retrieved context."
+    },
+    {
+      "label": "Declare Gemini functions",
+      "snippet": "fn_json_from_tag = FunctionDeclaration(\n    name=\"extract_json_from_tag\",\n    description=\"This function is used to clean JSON packages from text\",\n    parameters={\"type\": \"object\", \"properties\": {\"records\": {\"type\": \"array\"}}},\n)",
+      "note": "Defines structured outputs for shoe-tag extraction, shoe damage extraction, and unrelated images."
+    }
+  ],
+  "when_to_use": "Use this pattern when building a multimodal customer-support assistant that must search product documents and inspect user-uploaded images.",
+  "gotchas": [
+    "Colab requires explicit Google Cloud authentication; Vertex AI Workbench does not.",
+    "The Vertex AI API must be enabled for the selected Google Cloud project.",
+    "The notebook uses LOCATION set to us-central1.",
+    "Runtime restart is required after package installation.",
+    "Embedding and image processing cells include 12-second sleeps to avoid default Vertex AI quota issues.",
+    "Vector Search index creation can take minutes, and first index endpoint deployment can take around 25 minutes.",
+    "Deployment IDs cannot contain hyphens, so the notebook replaces '-' with '_'.",
+    "The demo uses a public Vector Search endpoint and states access still requires IAM permissions."
+  ],
+  "best_practices": [
+    "Use a unique lowercase RAG identifier without spaces for generated resources.",
+    "Keep chunk overlap when splitting retrieved text to preserve context across chunks.",
+    "Store Vector Search input as JSONL with id and embedding fields.",
+    "Use retrieved context in the prompt and instruct Gemini to answer only from provided text.",
+    "Return a fallback response when no matching page source is found.",
+    "Use a managed database for production workloads to improve performance and efficiency.",
+    "Use FunctionDeclaration objects to route image-derived intents into structured warranty workflows.",
+    "Configure safety settings for dangerous content and harassment on the text model."
+  ],
+  "concepts": [
+    "RAG & Grounding",
+    "Function Calling & Tools",
+    "Vision"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Vector Search",
+    "Cloud Storage",
+    "Function Calling",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "retail",
+  "rel_path": "gemini/use-cases/retrieval-augmented-generation/retail_warranty_claim_chatbot.ipynb",
+  "title": "Building a Multimodal Chatbot for Warranty Claims using Gemini and Vector Search in Vertex AI",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/retrieval-augmented-generation/retail_warranty_claim_chatbot.ipynb",
+  "slug": "gemini-use-cases-retrieval-augmented-generation-retail-warranty-claim-chatbot",
+  "source_sha1": "efdd40c0ae1e28a8e5736317836316fd813e7d9b",
+  "signals": [
+    "agent",
+    "bigquery",
+    "embedding",
+    "evaluation",
+    "function_call",
+    "gemini",
+    "google.cloud.aiplatform",
+    "langchain",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

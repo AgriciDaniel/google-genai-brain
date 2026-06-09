@@ -1,0 +1,111 @@
+{
+  "one_liner": "Builds a LangChain RAG Q&A app using BigQuery Vector Search and Vertex AI Feature Store.",
+  "summary": "This notebook teaches a RAG workflow that loads a car manual PDF from Cloud Storage, chunks it, creates text embeddings, and stores them in BigQuery Vector Search. It then builds a LangChain RetrievalQA chain with Gemini and shows how to move the same BigQuery-backed data into Vertex AI Feature Store for low-latency online retrieval. It also compares BigQuery batch search with Feature Store single-request serving and covers metadata filtering, document lookup, deletion, MMR, and cleanup.",
+  "models": [
+    "text-embedding-005",
+    "gemini-2.0-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI API",
+    "BigQuery",
+    "BigQuery Vector Search",
+    "Vertex AI Feature Store",
+    "Feature Online Store",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "langchain",
+    "langchain-google-vertexai",
+    "langchain-google-community",
+    "pypdf"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI and embeddings",
+      "snippet": "PROJECT_ID = \"[your-project-id]\"\nLOCATION = \"us-central1\"\nvertexai.init(project=PROJECT_ID, location=LOCATION)\nembedding_model = VertexAIEmbeddings(\n    model_name=\"text-embedding-005\", project=PROJECT_ID\n)",
+      "note": "Sets the project, region, and embedding model used by both vector stores."
+    },
+    {
+      "label": "Load and chunk PDF corpus",
+      "snippet": "loader = PyPDFLoader(\"cymbal-starlight-2024.pdf\")\ndocuments = loader.load()\ntext_splitter = RecursiveCharacterTextSplitter(\n    chunk_size=1000, chunk_overlap=50,\n    separators=[\"\\n\\n\", \"\\n\", \".\", \"!\", \"?\", \",\", \" \", \"\"]\n)\ndoc_splits = text_splitter.split_documents(documents)\nfor idx, split in enumerate(doc_splits):\n    split.metadata[\"chunk\"] = idx",
+      "note": "Creates context-sized chunks and stores chunk IDs in metadata."
+    },
+    {
+      "label": "Ingest into BigQuery vector store",
+      "snippet": "bq_store = BigQueryVectorStore(\n    project_id=PROJECT_ID,\n    location=LOCATION,\n    dataset_name=DATASET,\n    table_name=TABLE,\n    embedding=embedding_model,\n)\ndoc_ids = bq_store.add_documents(doc_splits)\nbq_store.similarity_search(search_query)",
+      "note": "Uses BigQuery Vector Search to store embeddings and retrieve similar chunks."
+    },
+    {
+      "label": "Build RetrievalQA with Gemini",
+      "snippet": "set_debug(True)\nllm = VertexAI(model_name=\"gemini-2.0-flash\")\nlangchain_retriever = bq_store.as_retriever()\nretrieval_qa = RetrievalQA.from_chain_type(\n    llm=llm, chain_type=\"stuff\", retriever=langchain_retriever\n)\nresponse = retrieval_qa.invoke(search_query)\nprint(response[\"result\"])",
+      "note": "Connects retrieved chunks to Gemini through a LangChain RetrievalQA chain."
+    },
+    {
+      "label": "Move to Feature Store serving",
+      "snippet": "vertex_fs = bq_store.to_vertex_fs_vector_store()\nvertex_fs = VertexFSVectorStore(\n    project_id=PROJECT_ID, location=LOCATION,\n    dataset_name=DATASET, table_name=TABLE,\n    embedding=embedding_model,\n)\nvertex_fs.sync_data()\nlangchain_retriever = vertex_fs.as_retriever()",
+      "note": "Synchronizes BigQuery data to Feature Online Store for low-latency retrieval."
+    },
+    {
+      "label": "Batch and vector latency tests",
+      "snippet": "my_embedding = embedding_model.embed(search_query)[0]\nresults = bq_store.batch_search(\n    embeddings=None,\n    queries=[\"search_query\", \"search_query\"],\n)\nfake_embeddings = [my_embedding] * 10000\nresults = bq_store.batch_search(embeddings=fake_embeddings)\nvertex_fs.similarity_search_by_vector(my_embedding)",
+      "note": "Separates embedding latency from retrieval latency and shows BigQuery batch search."
+    }
+  ],
+  "when_to_use": "Use this pattern when building a RAG app that starts with BigQuery-based vector search and later needs low-latency online retrieval through Vertex AI Feature Store.",
+  "gotchas": [
+    "After package installation, the notebook restarts the Jupyter runtime before continuing.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "A Google Cloud project is required and the Vertex AI API must be enabled.",
+    "The notebook uses LOCATION = \"us-central1\".",
+    "The first Feature Store synchronization can take around 20 minutes because the Feature Online Store is created.",
+    "Feature Store metadata filtering during search requires filter_columns when the feature view is first created.",
+    "Only string fields are supported for Feature Store string_filters at the time referenced by the notebook.",
+    "Server-side latency should be checked in the Feature Store Serving Latency dashboard."
+  ],
+  "best_practices": [
+    "Use BigQueryVectorStore for prototyping because it requires no infrastructure startup time.",
+    "Split documents so a few chunks can fit within the LLM context length.",
+    "Store document source, document name, and chunk number in metadata.",
+    "Use add_texts_with_embeddings when embeddings are already precomputed.",
+    "Use VertexFSVectorStore for production-ready user-facing Gen AI applications that need low-latency retrieval.",
+    "Use BigQueryVectorStore batch_search for batch searches such as retrieval evaluation.",
+    "Precompute embeddings when comparing retrieval latency.",
+    "Delete the feature view and online store during cleanup."
+  ],
+  "concepts": [
+    "RAG & Grounding",
+    "Embeddings & Vector Search",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "BigQuery",
+    "LangChain",
+    "Vector Search",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "automotive",
+  "rel_path": "gemini/use-cases/retrieval-augmented-generation/rag_qna_with_bq_and_featurestore.ipynb",
+  "title": "Building a Gen AI RAG application with Vertex AI Feature Store and BigQuery",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/retrieval-augmented-generation/rag_qna_with_bq_and_featurestore.ipynb",
+  "slug": "gemini-use-cases-retrieval-augmented-generation-rag-qna-with-bq-and-featurestore",
+  "source_sha1": "063b3e4af9381f591472ef26acca226edb19bca7",
+  "signals": [
+    "bigquery",
+    "embedding",
+    "evaluation",
+    "gemini",
+    "langchain",
+    "rag",
+    "vector_search",
+    "vertexai"
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "one_liner": "Creates a Vertex AI Search datastore, imports GCS PDFs, creates an enterprise search engine, and queries it.",
+  "summary": "This notebook teaches how to create and populate a Vertex AI Search datastore, connect it to a search engine, and submit queries. The workflow imports Alphabet investor PDFs from Cloud Storage, creates an enterprise search engine with the LLM add-on, and runs a query with snippets, summaries, citations, query expansion, and spell correction.",
+  "models": [],
+  "apis": [
+    "Vertex AI Search",
+    "Cloud Storage",
+    "Discovery Engine"
+  ],
+  "sdks": [
+    "google-cloud-discoveryengine",
+    "google.api_core.client_options",
+    "google.cloud.discoveryengine"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Regional Discovery Engine client",
+      "snippet": "client_options = (\n    ClientOptions(api_endpoint=f\"{location}-discoveryengine.googleapis.com\")\n    if location != \"global\"\n    else None\n)\nclient = discoveryengine.DataStoreServiceClient(client_options=client_options)",
+      "note": "Uses the location-specific Discovery Engine endpoint when the datastore is not global."
+    },
+    {
+      "label": "Create content datastore",
+      "snippet": "data_store = discoveryengine.DataStore(\n    display_name=data_store_name,\n    industry_vertical=discoveryengine.IndustryVertical.GENERIC,\n    content_config=discoveryengine.DataStore.ContentConfig.CONTENT_REQUIRED,\n)\noperation = client.create_data_store(\n    request=discoveryengine.CreateDataStoreRequest(\n        parent=client.collection_path(project_id, location, \"default_collection\"),\n        data_store=data_store,\n        data_store_id=data_store_id,\n    )\n)",
+      "note": "Creates a generic datastore configured for document content."
+    },
+    {
+      "label": "Import GCS documents",
+      "snippet": "parent = client.branch_path(project_id, location, data_store_id, \"default_branch\")\nrequest = discoveryengine.ImportDocumentsRequest(\n    parent=parent,\n    gcs_source=discoveryengine.GcsSource(\n        input_uris=[f\"{gcs_uri}/*\"], data_schema=\"content\"\n    ),\n    reconciliation_mode=discoveryengine.ImportDocumentsRequest.ReconciliationMode.INCREMENTAL,\n)\noperation = client.import_documents(request=request)",
+      "note": "Loads documents from a Cloud Storage folder into the datastore incrementally."
+    },
+    {
+      "label": "Create enterprise search engine",
+      "snippet": "engine = discoveryengine.Engine(\n    display_name=engine_name,\n    solution_type=discoveryengine.SolutionType.SOLUTION_TYPE_SEARCH,\n    industry_vertical=discoveryengine.IndustryVertical.GENERIC,\n    data_store_ids=[data_store_id],\n    search_engine_config=discoveryengine.Engine.SearchEngineConfig(\n        search_tier=discoveryengine.SearchTier.SEARCH_TIER_ENTERPRISE,\n        search_add_ons=[discoveryengine.SearchAddOn.SEARCH_ADD_ON_LLM],\n    ),\n)",
+      "note": "Enables enterprise search tier and LLM add-on for summaries and advanced search features."
+    },
+    {
+      "label": "Search with summaries",
+      "snippet": "content_search_spec = discoveryengine.SearchRequest.ContentSearchSpec(\n    snippet_spec=discoveryengine.SearchRequest.ContentSearchSpec.SnippetSpec(return_snippet=True),\n    summary_spec=discoveryengine.SearchRequest.ContentSearchSpec.SummarySpec(\n        summary_result_count=5,\n        include_citations=True,\n        ignore_adversarial_query=True,\n        ignore_non_summary_seeking_query=True,\n    ),\n)",
+      "note": "Requests snippets and citation-backed summaries while filtering adversarial and non-summary queries."
+    }
+  ],
+  "when_to_use": "Use this pattern to build a Vertex AI Search app over documents stored in Cloud Storage and query it with summaries and snippets.",
+  "gotchas": [
+    "Install google-cloud-discoveryengine and restart the notebook runtime before importing the package.",
+    "Colab requires google.colab authentication; Vertex AI Workbench assumes existing authentication.",
+    "Application Default Credentials are set with gcloud auth application-default login for the selected project.",
+    "The datastore name can only contain lowercase letters, numbers, and hyphens.",
+    "The notebook uses LOCATION = \"global\"; non-global locations require a regional discoveryengine API endpoint.",
+    "Datastore and engine creation are long-running operations; datastore creation may exceed the 90 second timeout.",
+    "New engines may return 404 until they are ready, so wait a few minutes and retry.",
+    "Enterprise tier is required for extractive answers, and the LLM add-on is required to summarize search results."
+  ],
+  "best_practices": [
+    "Use ClientOptions with a regional discoveryengine endpoint when location is not global.",
+    "Use the default_collection parent path for datastore and engine creation.",
+    "Import documents into the default_branch from Cloud Storage using data_schema=\"content\".",
+    "Use INCREMENTAL reconciliation mode for document import.",
+    "Enable SEARCH_TIER_ENTERPRISE and SEARCH_ADD_ON_LLM when summaries or advanced LLM features are needed.",
+    "Include citations in search summaries and ignore adversarial or non-summary-seeking queries.",
+    "Enable automatic query expansion and spell correction for search requests."
+  ],
+  "concepts": [
+    "Vertex AI Search",
+    "RAG & Grounding",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI Search",
+    "Cloud Storage",
+    "Grounding"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "search/create_datastore_and_search.ipynb",
+  "title": "Create a Vertex AI Datastore and Search Engine",
+  "area": "search",
+  "area_label": "Vertex AI Search",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/search/create_datastore_and_search.ipynb",
+  "slug": "search-create-datastore-and-search",
+  "source_sha1": "51b61369ff0d1894955183739f15ad2c655f82e1",
+  "signals": [
+    "discoveryengine"
+  ]
+}

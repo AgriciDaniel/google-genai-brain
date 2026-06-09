@@ -1,0 +1,107 @@
+{
+  "one_liner": "Deploys Gemma on Cloud Run, wraps it with ADK, deploys to Agent Engine, and registers it in Gemini Enterprise.",
+  "summary": "This notebook demonstrates an end-to-end path for making an open-source Gemma model available as an agent in Gemini Enterprise. It deploys Gemma to Cloud Run, builds a Google ADK agent that calls the deployed model through an Ollama client, tests the agent with AdkApp, deploys it to Vertex AI Agent Engine, and registers it through the Discovery Engine API. It also shows an optional LiteLLM path for using Gemma as the root agent.",
+  "models": [
+    "gemma3-1b",
+    "gemma3:1b",
+    "gemini-2.5-pro"
+  ],
+  "apis": [
+    "Cloud Run",
+    "IAM API",
+    "Vertex AI",
+    "Agent Engine",
+    "Cloud Storage",
+    "Discovery Engine API",
+    "Gemini Enterprise"
+  ],
+  "sdks": [
+    "google-adk",
+    "litellm",
+    "ollama",
+    "google-genai",
+    "vertexai",
+    "google-auth",
+    "pydantic"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Deploy Gemma on Cloud Run",
+      "snippet": "!gcloud run deploy {SERVICE_NAME} \\\n  --image us-docker.pkg.dev/cloudrun/container/gemma/{GEMMA_PARAMETER} \\\n  --gpu 1 --gpu-type nvidia-l4 \\\n  --memory 32Gi --no-allow-unauthenticated \\\n  --region {REGION}",
+      "note": "Hosts Gemma behind an authenticated Cloud Run endpoint for agent integration."
+    },
+    {
+      "label": "Call secured Gemma endpoint",
+      "snippet": "auth_req = google.auth.transport.requests.Request()\nid_token = google.oauth2.id_token.fetch_id_token(auth_req, api_base_url)\nauth_headers = {\"Authorization\": f\"Bearer {id_token}\"}\nclient = Client(host=api_base_url, headers=auth_headers)\nresponse = client.chat(model=\"gemma3:1b\", messages=[{\"role\":\"user\",\"content\":question}])",
+      "note": "Uses an ID token and Ollama client to call the private Cloud Run model service."
+    },
+    {
+      "label": "Wrap Gemma as an ADK tool",
+      "snippet": "gemma_agent = LlmAgent(\n  model=\"gemini-2.5-pro\",\n  name=\"gemma_agent\",\n  instruction=\"Only answer the question based on provided context from tool.\",\n  tools=[get_answer],\n)",
+      "note": "Uses Gemini as the orchestrating root agent while delegating answers to the Gemma tool."
+    },
+    {
+      "label": "Test with AdkApp",
+      "snippet": "app = reasoning_engines.AdkApp(agent=gemma_agent, enable_tracing=True)\nsession = app.create_session(user_id=\"u_1232\")\ncontents = types.Content(role=\"user\", parts=[types.Part.from_text(text=query)])\nfor event in app.stream_query(user_id=\"u_1232\", session_id=session.id, message=contents.model_dump()):\n    print(event)",
+      "note": "Validates the agent locally before managed deployment."
+    },
+    {
+      "label": "Deploy and register agent",
+      "snippet": "remote_app = agent_engines.create(\n  display_name=\"Gemma Agent v7\",\n  agent_engine=app,\n  requirements=[\"litellm (==1.74.7)\", \"google-adk (==1.7.0)\"]\n)",
+      "note": "Packages the ADK app for Agent Engine, then the notebook registers it with Gemini Enterprise via Discovery Engine."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need to expose a self-hosted Gemma model as a governed conversational agent in Gemini Enterprise.",
+  "gotchas": [
+    "Project ID, project number, region, Cloud Run URL, GCS bucket, OAuth client ID, OAuth client secret, Gemini Enterprise engine ID, and reasoning engine ID are placeholders that must be updated.",
+    "The Cloud Run service is deployed with --no-allow-unauthenticated, so callers need a valid Google-signed ID token.",
+    "The deployment requests one nvidia-l4 GPU, 8 CPUs, 32Gi memory, max-instances 1, and us-central1 region.",
+    "The notebook pins google-adk==1.7.0, litellm==1.74.7, ollama==0.5.1, google-genai==1.24.0, and pydantic==2.11.7.",
+    "The LiteLLM Gemma-root-agent path is shown as commented code, while the active code uses gemini-2.5-pro as the LlmAgent model.",
+    "The final authorization IDs differ between create authorization and agent registration examples: customhr9893 versus customhr9885."
+  ],
+  "best_practices": [
+    "Deploy the open-source model first, then integrate it through a tool function before agent deployment.",
+    "Keep the Cloud Run model endpoint private and authenticate with an ID token.",
+    "Test the ADK app locally with a session and stream_query before creating the remote Agent Engine app.",
+    "Pin runtime requirements when deploying the agent to Agent Engine.",
+    "Use a staging bucket when initializing Vertex AI for Agent Engine deployment.",
+    "Register the provisioned reasoning engine in Gemini Enterprise so authorized users can discover and use the agent."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Open & Partner Models"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vertex AI SDK",
+    "Agent Development Kit",
+    "Agent Engine",
+    "Gemini",
+    "Cloud Run",
+    "Cloud Storage"
+  ],
+  "difficulty": "advanced",
+  "domain": "enterprise search",
+  "rel_path": "search/gemini-enterprise/oss_model_with_gemini_enterprise.ipynb",
+  "title": "Open Source Models (Gemma) as a agent with Gemini Enterprise",
+  "area": "search",
+  "area_label": "Vertex AI Search",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/search/gemini-enterprise/oss_model_with_gemini_enterprise.ipynb",
+  "slug": "search-gemini-enterprise-oss-model-with-gemini-enterprise",
+  "source_sha1": "da06e9fb2e6acfd1c7a654593aec75357008bb48",
+  "signals": [
+    "adk",
+    "agent",
+    "bigquery",
+    "discoveryengine",
+    "gemini",
+    "google.adk",
+    "google.genai",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

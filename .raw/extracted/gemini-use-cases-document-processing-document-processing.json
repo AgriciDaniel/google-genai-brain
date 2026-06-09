@@ -1,0 +1,91 @@
+{
+  "one_liner": "Processes PDFs with Gemini on Vertex AI for extraction, classification, QA, summarization, translation, and page selection.",
+  "summary": "This notebook teaches how to use the Gemini API in Vertex AI through the Google Gen AI SDK for Python to process PDF documents. It demonstrates an end-to-end workflow that installs dependencies, authenticates, creates a GenAI client, sends PDFs from bytes, GCS URIs, and HTTPS URLs, and applies Gemini to structured extraction, classification, QA, summaries, table parsing, translation, comparison, and page extraction.",
+  "models": [
+    "gemini-3.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai",
+    "pypdf",
+    "pydantic"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create Vertex AI GenAI client",
+      "snippet": "from google import genai\nPROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nclient = genai.Client(enterprise=True, project=PROJECT_ID, location=LOCATION)",
+      "note": "Initializes the Google Gen AI SDK client for Gemini on Vertex AI."
+    },
+    {
+      "label": "Send local PDF bytes",
+      "snippet": "with open(\"invoice.pdf\", \"rb\") as f:\n    file_bytes = f.read()\nresponse = client.models.generate_content(\n    model=MODEL_ID,\n    contents=[\"The following document is an invoice.\", Part.from_bytes(data=file_bytes, mime_type=PDF_MIME_TYPE)],\n)",
+      "note": "Shows how to pass a local PDF directly to Gemini as bytes."
+    },
+    {
+      "label": "Structured extraction with Pydantic",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=[prompt, Part.from_uri(file_uri=gcs_uri, mime_type=PDF_MIME_TYPE)],\n    config=GenerateContentConfig(response_schema=Invoice, response_mime_type=\"application/json\"),\n)\ninvoice_data = response.parsed",
+      "note": "Constrains Gemini output to a typed schema and reads parsed results."
+    },
+    {
+      "label": "Enum document classification",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=[\"Classify the following document.\", Part.from_uri(file_uri=url, mime_type=PDF_MIME_TYPE)],\n    config=GenerateContentConfig(response_schema=DocumentCategory, response_mime_type=\"text/x.enum\"),\n)",
+      "note": "Limits classification output to predefined document categories."
+    },
+    {
+      "label": "Classify then extract",
+      "snippet": "classification_response = client.models.generate_content(...)\nextraction_schema = classification_to_schema.get(classification_response.parsed)\nif extraction_schema:\n    extraction_response = client.models.generate_content(\n        model=MODEL_ID,\n        config=GenerateContentConfig(response_schema=extraction_schema, response_mime_type=JSON_MIME_TYPE),\n    )",
+      "note": "Routes each document to the appropriate extraction schema based on classification."
+    },
+    {
+      "label": "Extract relevant PDF pages",
+      "snippet": "response = client.models.generate_content(\n    model=MODEL_ID,\n    contents=[\"<Document>\", Part.from_uri(file_uri=pdf_path, mime_type=PDF_MIME_TYPE), \"</Document>\", PROMPT_PAGES.format(question=question)],\n    config=GenerateContentConfig(response_mime_type=JSON_MIME_TYPE, response_schema=list[int]),\n)\npages = response.parsed",
+      "note": "Uses Gemini to identify pages relevant to a question before slicing the PDF."
+    }
+  ],
+  "when_to_use": "Use this pattern when building PDF document-processing workflows that need Gemini-based extraction, classification, QA, summarization, translation, comparison, or page filtering.",
+  "gotchas": [
+    "Colab requires google.colab auth.authenticate_user, while Vertex AI Workbench does not.",
+    "A Google Cloud project is required and the Vertex AI API must be enabled.",
+    "The notebook uses billable Vertex AI components.",
+    "LOCATION defaults to us-central1 from GOOGLE_CLOUD_REGION when unset.",
+    "When comparing multiple documents, the notebook notes that document order can matter and should be specified in the prompt.",
+    "For page extraction, the notebook expands selected pages to include each successor page before slicing."
+  ],
+  "best_practices": [
+    "Use explicit system instructions for extraction, classification, QA, and summarization tasks.",
+    "Use response_schema and response_mime_type to enforce structured JSON or enum outputs.",
+    "Use Pydantic models to define extraction schemas with field descriptions.",
+    "Use Part.from_uri for GCS or HTTPS PDFs and Part.from_bytes for local PDF bytes.",
+    "Use response.parsed when consuming structured model outputs.",
+    "Tell the model to use only the provided document as context for page-selection tasks."
+  ],
+  "concepts": [
+    "Gemini Capabilities",
+    "Vision",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "document processing",
+  "rel_path": "gemini/use-cases/document-processing/document_processing.ipynb",
+  "title": "Document Processing with Gemini",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/document-processing/document_processing.ipynb",
+  "slug": "gemini-use-cases-document-processing-document-processing",
+  "source_sha1": "c3f7c977dd53d4aec53765cb2258a4b9f877d91a",
+  "signals": [
+    "bigquery",
+    "gemini",
+    "google.genai",
+    "rag"
+  ]
+}

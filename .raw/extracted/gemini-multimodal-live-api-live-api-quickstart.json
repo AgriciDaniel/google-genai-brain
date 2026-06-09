@@ -1,0 +1,92 @@
+{
+  "one_liner": "Connects to Gemini Live API for bidirectional audio streaming with Gen AI SDK and raw WebSockets.",
+  "summary": "This notebook teaches how to establish a Gemini Live API session on Vertex AI and stream audio to a Gemini model. It demonstrates two end-to-end paths: a higher-level Google Gen AI SDK session and a lower-level WebSocket flow using bearer-token authentication, JSON setup payloads, base64 audio chunks, and playback of 24 kHz PCM responses.",
+  "models": [
+    "gemini-live-2.5-flash-native-audio"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Gemini Live API",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai",
+    "websockets",
+    "numpy",
+    "IPython"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Vertex AI Gen AI client",
+      "snippet": "PROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = \"us-central1\"\nclient = genai.Client(\n    enterprise=True,\n    project=PROJECT_ID,\n    location=LOCATION,\n)",
+      "note": "Configures the Google Gen AI SDK client to use a Google Cloud project and Vertex AI location."
+    },
+    {
+      "label": "SDK live audio session",
+      "snippet": "async with client.aio.live.connect(model=MODEL_ID, config=config) as session:\n    with open(\"input.wav\", \"rb\") as f:\n        while chunk := f.read(1024):\n            await session.send_realtime_input(\n                audio=types.Blob(data=chunk, mime_type=\"audio/pcm;rate=16000\")\n            )\n            await asyncio.sleep(0.01)",
+      "note": "Shows the simplified SDK pattern for opening a Live API session and streaming PCM audio chunks."
+    },
+    {
+      "label": "Handle SDK audio responses",
+      "snippet": "async for message in session.receive():\n    if message.server_content.interrupted:\n        print(\"[Interrupted] Clear client audio buffer immediately.\")\n        continue\n    for part in message.server_content.model_turn.parts:\n        if part.inline_data:\n            audio_data.append(np.frombuffer(part.inline_data.data, dtype=np.int16))\n    if message.server_content.turn_complete:\n        display(Audio(np.concatenate(audio_data), rate=24000, autoplay=True))",
+      "note": "Processes streamed model audio, handles interruption signals, and plays the completed response."
+    },
+    {
+      "label": "Raw WebSocket setup",
+      "snippet": "headers = {\"Authorization\": f\"Bearer {token_list[0]}\"}\nMODEL = f\"projects/{PROJECT_ID}/locations/{LOCATION}/publishers/google/models/{MODEL_ID}\"\nURI = f\"wss://{LOCATION}-aiplatform.googleapis.com/ws/google.cloud.aiplatform.v1.LlmBidiService/BidiGenerateContent\"\nasync with websockets.connect(URI, additional_headers=headers) as ws:\n    await ws.send(json.dumps({\"setup\": {\"model\": MODEL, \"generation_config\": config}}))",
+      "note": "Demonstrates the low-level handshake required when using standard WebSockets directly."
+    },
+    {
+      "label": "Base64 WebSocket audio chunks",
+      "snippet": "msg = {\n    \"realtime_input\": {\n        \"media_chunks\": [{\n            \"mime_type\": \"audio/pcm;rate=16000\",\n            \"data\": base64.b64encode(chunk).decode(\"utf-8\"),\n        }]\n    }\n}\nawait ws.send(json.dumps(msg))",
+      "note": "Shows how raw PCM audio must be base64 encoded inside WebSocket JSON payloads."
+    }
+  ],
+  "when_to_use": "Use this pattern when building a real-time audio application that streams microphone-like input to Gemini and plays streamed audio responses.",
+  "gotchas": [
+    "Enable the Vertex AI API before running the notebook.",
+    "The notebook uses a Google Cloud project for authentication, not an API key.",
+    "PROJECT_ID must be set explicitly or available as GOOGLE_CLOUD_PROJECT.",
+    "The configured location is us-central1.",
+    "Input audio must be raw 16-bit PCM at 16 kHz, little-endian.",
+    "Output audio is raw 16-bit PCM at 24 kHz, little-endian.",
+    "The WebSocket path requires an application-default access token from gcloud.",
+    "Clients must decode, buffer, and play streamed audio chunks, and clear playback buffers on interruption."
+  ],
+  "best_practices": [
+    "Use the Google Gen AI SDK for a simplified Live API session and interruption handling.",
+    "Use WebSockets when you need direct control over the handshake and raw JSON payloads.",
+    "Stream audio in small chunks and delay briefly to simulate real-time input from a microphone.",
+    "Set the input MIME type to audio/pcm;rate=16000 when sending audio.",
+    "Decode inline audio data and concatenate int16 PCM chunks before playback.",
+    "Check turn_complete before playing the full collected response."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Multimodal Live API",
+    "Audio & Speech"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/multimodal-live-api/live_api_quickstart.ipynb",
+  "title": "Gemini Live API Quickstart",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/multimodal-live-api/live_api_quickstart.ipynb",
+  "slug": "gemini-multimodal-live-api-live-api-quickstart",
+  "source_sha1": "96ddd11978cdcf621a177653424a5e96941fb12b",
+  "signals": [
+    "bigquery",
+    "gemini",
+    "google.cloud.aiplatform",
+    "google.genai",
+    "rag",
+    "vertexai"
+  ]
+}

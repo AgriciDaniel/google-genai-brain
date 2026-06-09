@@ -1,0 +1,87 @@
+{
+  "one_liner": "Builds a Gemini vision assistant that detects objects, assesses hazards, and speaks navigation guidance.",
+  "summary": "This notebook teaches how to combine Google Cloud Vision API, Gemini through the Google Gen AI SDK, and Cloud Text-to-Speech into an accessibility-oriented navigation assistant. The workflow initializes cloud clients, captures camera frames with OpenCV, detects localized objects, estimates depth and hazard priority, tracks navigation context, asks Gemini for scene guidance, and plays prioritized audio feedback.",
+  "models": [],
+  "apis": [
+    "Vertex AI",
+    "Cloud Vision API",
+    "Cloud Text-to-Speech API"
+  ],
+  "sdks": [
+    "google-genai",
+    "opencv-python",
+    "pygame",
+    "numpy",
+    "scipy",
+    "google-cloud-vision",
+    "google-cloud-texttospeech"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Vertex AI Gen AI client",
+      "snippet": "from google import genai\n\nPROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\ngenai_client = genai.Client(\n    project=PROJECT_ID,\n    location=LOCATION,\n    vertexai=True,\n)",
+      "note": "Configures Gemini access through Vertex AI using project and region settings."
+    },
+    {
+      "label": "Vision object localization",
+      "snippet": "image = vision_v1.Image(content=content)\nfeatures = [\n    vision_v1.Feature(type=vision_v1.Feature.Type.OBJECT_LOCALIZATION),\n    vision_v1.Feature(type=vision_v1.Feature.Type.LABEL_DETECTION),\n]\nrequest = vision_v1.AnnotateImageRequest(image=image, features=features)\nresponse = self.vision_client.annotate_image(request=request)",
+      "note": "Uses Cloud Vision API to detect objects and labels from encoded camera frames."
+    },
+    {
+      "label": "Depth and priority heuristic",
+      "snippet": "height = bbox[2].y - bbox[0].y\nwidth = bbox[2].x - bbox[0].x\nif height * width > self.MIN_OBJECT_SIZE:\n    depth_estimate = 1 / (height * width)\n    priority = self.calculate_priority(obj, bbox, depth_estimate)",
+      "note": "Turns bounding-box size into a practical depth estimate and navigation priority."
+    },
+    {
+      "label": "Safe path sectors",
+      "snippet": "sectors = {\n    \"left\": {\"clear\": True, \"score\": 0},\n    \"center\": {\"clear\": True, \"score\": 0},\n    \"right\": {\"clear\": True, \"score\": 0},\n}\nfor obj in objects:\n    center_x = (obj.bbox[0].x + obj.bbox[2].x) / 2",
+      "note": "Divides the scene into left, center, and right sectors to recommend navigation direction."
+    },
+    {
+      "label": "Audio guidance queue",
+      "snippet": "pygame.mixer.init(buffer=512)\nself.audio_queue = queue.PriorityQueue()\nself.speech_client = texttospeech.TextToSpeechClient()",
+      "note": "Combines Text-to-Speech with a priority queue and pygame playback for urgent audio instructions."
+    }
+  ],
+  "when_to_use": "Use this pattern when building a camera-based accessibility assistant that converts detected visual hazards into spoken guidance.",
+  "gotchas": [
+    "Requires a Google Cloud project with Vertex AI API, Cloud Vision API, and Cloud Text-to-Speech API enabled.",
+    "Colab authentication is handled only when running in google.colab; other environments need application default credentials or GOOGLE_APPLICATION_CREDENTIALS.",
+    "A camera and permission to access it are required to run the assistant.",
+    "Default location is us-central1 unless GOOGLE_CLOUD_REGION is set.",
+    "Temporary audio MP3 files are created and cleaned up when the assistant stops."
+  ],
+  "best_practices": [
+    "Use environment variables for GOOGLE_CLOUD_PROJECT and GOOGLE_CLOUD_REGION when possible.",
+    "Allow an explicit credentials path but also support application default credentials.",
+    "Filter small detections with MIN_OBJECT_SIZE before generating guidance.",
+    "Prioritize navigation guidance by urgency using NavigationPriority.",
+    "Clean up camera/audio resources and temporary audio files in stop()."
+  ],
+  "concepts": [
+    "Gemini Capabilities",
+    "Vision",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "accessibility",
+  "rel_path": "gemini/use-cases/vision-assistant/enhanced_vision_assistant.ipynb",
+  "title": "Enhanced Vision Assistant with Gemini",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/vision-assistant/enhanced_vision_assistant.ipynb",
+  "slug": "gemini-use-cases-vision-assistant-enhanced-vision-assistant",
+  "source_sha1": "bdda8f3ec16190e913bcd766a28a15887229ba2c",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

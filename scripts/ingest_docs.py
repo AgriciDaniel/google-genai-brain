@@ -18,8 +18,8 @@ from pathlib import Path
 LIB = Path(__file__).resolve().parent / "lib"
 sys.path.insert(0, str(LIB))
 from brain_lib import (  # noqa: E402
-    RAW_ROOT, REPO_ROOT, WIKI_ROOT, area_label, frontmatter, load_inventory,
-    repo_url, wikilink, write_text,
+    RAW_ROOT, REPO_ROOT, WIKI_ROOT, area_label, build_maps, frontmatter,
+    load_inventory, load_records, repo_url, wikilink, write_text,
 )
 
 DOCS_ROOT = WIKI_ROOT / "docs"
@@ -71,6 +71,8 @@ def rewrite(body: str, doc_dir: str) -> str:
 
 def main() -> int:
     inv = load_inventory()
+    # Areas that actually have notebook pages (so the area index exists to link).
+    notebook_areas = set(build_maps(load_records())["areas"])
     DOCS_ROOT.mkdir(parents=True, exist_ok=True)
     n = 0
     for doc in inv["docs"]:
@@ -82,7 +84,7 @@ def main() -> int:
         body = rewrite(raw, doc_dir)
         area = doc["area"]
         area_link = (wikilink(area_label(area) + " Notebooks")
-                     if area not in ("(root)", "") else wikilink("index", "Home"))
+                     if area in notebook_areas else wikilink("Repository Docs"))
         meta = {"type": "doc", "area": area, "repo_path": doc["rel_path"],
                 "url": doc["url"], "tags": ["doc", area if area != "(root)" else "root"]}
         head = [frontmatter(meta), "",

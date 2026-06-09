@@ -1,0 +1,97 @@
+{
+  "one_liner": "Builds a LlamaIndex RAG workflow with Gemini, Vertex embeddings, and Firestore storage.",
+  "summary": "This notebook teaches how to orchestrate an event-driven LlamaIndex workflow for Retrieval Augmented Generation. It demonstrates one branch that ingests local text files into a Firestore-backed docstore and builds a VectorStoreIndex, and another branch that decomposes a complex query into sub-questions, answers them, reranks results, adds citations, and synthesizes a final answer.",
+  "models": [
+    "text-embedding-005",
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Firestore"
+  ],
+  "sdks": [
+    "vertexai",
+    "llama-index",
+    "llama-index-embeddings-vertex",
+    "llama-index-llms-vertex",
+    "llama-index-storage-docstore-firestore",
+    "llama-index-utils-workflow",
+    "google.auth"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the Google Cloud project and region before using Vertex-hosted models."
+    },
+    {
+      "label": "Configure Gemini and embeddings",
+      "snippet": "embedding_model = VertexTextEmbedding(\n    model_name=\"text-embedding-005\",\n    credentials=credentials,\n)\nllm = Vertex(\n    model=\"gemini-2.5-flash\",\n    temperature=0.2,\n    max_tokens=3000,\n    safety_settings=safety_config,\n    credentials=credentials,\n)\nSettings.embed_model = embedding_model\nSettings.llm = llm",
+      "note": "Connects LlamaIndex global settings to Vertex AI embeddings and Gemini generation."
+    },
+    {
+      "label": "Persist documents in Firestore",
+      "snippet": "documents = SimpleDirectoryReader(dirname).load_data()\ndocstore = FirestoreDocumentStore.from_database(\n    project=PROJECT_ID,\n    database=FIRESTORE_DATABASE_ID,\n)\ndocstore.add_documents(documents)\nstorage_context = StorageContext.from_defaults(docstore=docstore)\nindex = VectorStoreIndex.from_documents(\n    documents=documents,\n    storage_context=storage_context,\n)",
+      "note": "Loads local files, stores document nodes in Firestore, and builds the retrieval index."
+    },
+    {
+      "label": "Define workflow steps",
+      "snippet": "class RAGWorkflow(Workflow):\n    @step\n    async def ingest_data(self, ctx: Context, ev: StartEvent):\n        dirname = ev.get(\"dirname\")\n        if not dirname:\n            return None\n        documents = SimpleDirectoryReader(dirname).load_data()\n        await ctx.set(\"documents\", documents)\n        return FirestoreIndexData(status=\"First step complete.\")",
+      "note": "Uses LlamaIndex events and @step methods to route ingestion and query actions."
+    },
+    {
+      "label": "Run multi-step query",
+      "snippet": "result = await w.run(\n    query=\"What is the significance of the green light?\",\n    index=index,\n    num_steps=NUM_STEPS,\n)\ndisplay(Markdown(f\"{result}\"))",
+      "note": "Executes the RAG branch with a query, index, and bounded number of generated sub-questions."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need a structured RAG workflow with ingestion, multi-step querying, reranking, citations, and Firestore-backed storage.",
+  "gotchas": [
+    "The notebook requires an initialized Google Cloud project, Vertex AI API enabled, an existing VPC/Subnet, and an existing Firestore database.",
+    "The runtime must be restarted after installing the pinned LlamaIndex packages.",
+    "Colab authentication is handled separately with google.colab.auth.authenticate_user().",
+    "PROJECT_ID defaults to GOOGLE_CLOUD_PROJECT only if the placeholder is unchanged.",
+    "LOCATION defaults to us-central1 when GOOGLE_CLOUD_REGION is unset.",
+    "The query branch prints a warning and returns None if the index is empty.",
+    "The Firestore database ID must be supplied in FIRESTORE_DATABASE_ID."
+  ],
+  "best_practices": [
+    "Pin LlamaIndex package versions used by the workflow.",
+    "Use google.auth.default with quota_project_id and refresh credentials before model setup.",
+    "Configure safety settings for dangerous content, harassment, and sexually explicit content.",
+    "Set Settings.embed_model and Settings.llm so LlamaIndex components share the same Vertex models.",
+    "Use custom Event classes to make workflow transitions explicit.",
+    "Limit multi-step query expansion with num_steps.",
+    "Use citation prompt templates that require source citations and restrict answers to provided sources.",
+    "Provide a cleanup section for deleting project resources or individual resources."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "RAG & Grounding",
+    "Embeddings & Vector Search"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "LlamaIndex",
+    "Grounding",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "media",
+  "rel_path": "gemini/orchestration/llamaindex_workflows.ipynb",
+  "title": "LlamaIndex RAG Workflows using Gemini and Firestore",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/orchestration/llamaindex_workflows.ipynb",
+  "slug": "gemini-orchestration-llamaindex-workflows",
+  "source_sha1": "a04842e735b817b8508d6215a695e9aa8c399540",
+  "signals": [
+    "bigquery",
+    "embedding",
+    "gemini",
+    "llama_index",
+    "rag",
+    "vertexai"
+  ]
+}

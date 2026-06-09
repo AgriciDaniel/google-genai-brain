@@ -1,0 +1,90 @@
+{
+  "one_liner": "Filters video datasets by metadata, OCR/watermarks, aesthetics, and motion scores for curation.",
+  "summary": "This notebook teaches a video data curation workflow for removing low-quality clips before model training. It loads video blobs from Cloud Storage, extracts metadata with PyAV, detects visible text and watermarks with Gemini structured JSON output, scores aesthetics with CLIP plus an MLP, and estimates motion using sparse optical flow in OpenCV.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai",
+    "google-cloud-storage",
+    "pyav",
+    "opencv-python",
+    "numpy",
+    "torch",
+    "transformers",
+    "pillow"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize clients",
+      "snippet": "storage_client = storage.Client(project=PROJECT_ID)\ngemini_client = genai.Client(\n    vertexai=True,\n    project=PROJECT_ID,\n    location=REGION,\n)",
+      "note": "Connects the notebook to Cloud Storage and Vertex AI through the Google GenAI SDK."
+    },
+    {
+      "label": "List video blobs",
+      "snippet": "def load_video_paths(bucket: str, num_videos: int) -> list[str]:\n    video_blobs = []\n    for i, blob in enumerate(storage_client.list_blobs(bucket)):\n        if i >= num_videos:\n            break\n        video_blobs.append(blob.name)\n    return video_blobs",
+      "note": "Reads a small sample of video object names from a Cloud Storage bucket for inspection."
+    },
+    {
+      "label": "Extract metadata with PyAV",
+      "snippet": "container = av.open(video_file_object)\nvideo_stream = container.streams.video[0]\nheight = video_stream.height\nwidth = video_stream.width\navg_fps = float(video_stream.average_rate)\ncommon_divisor = math.gcd(width, height)\naspect_ratio = f\"{width // common_divisor}:{height // common_divisor}\"",
+      "note": "Derives core video quality fields such as resolution, FPS, and aspect ratio from the video stream."
+    },
+    {
+      "label": "Gemini structured video OCR",
+      "snippet": "response = gemini_client.models.generate_content(\n    model=\"gemini-2.5-flash\",\n    contents=[\n        types.Part.from_text(text=\"Watch this video:\"),\n        types.Part.from_uri(file_uri=video_uri, mime_type=\"video/mp4\"),\n    ],\n    config=types.GenerateContentConfig(\n        temperature=0.0,\n        response_mime_type=\"application/json\",\n    ),\n)",
+      "note": "Uses Gemini on a Cloud Storage video URI and asks for machine-readable text and watermark fields."
+    },
+    {
+      "label": "Estimate sparse motion",
+      "snippet": "p0 = cv.goodFeaturesToTrack(old_gray, mask=None, **feature_params)\np1, st, err = cv.calcOpticalFlowPyrLK(\n    old_gray, frame_gray, p0, None, **lk_params\n)\ngood_new = p1[st == 1]\ngood_old = p0[st == 1]\ndistances = np.linalg.norm(good_new - good_old, axis=1)",
+      "note": "Computes average frame-to-frame feature displacement as a coarse motion score."
+    }
+  ],
+  "when_to_use": "Use this pattern when curating video datasets and you need practical filters before spending compute on training or downstream modeling.",
+  "gotchas": [
+    "Requires a Google Cloud project ID, Vertex AI region, and Cloud Storage bucket name.",
+    "Colab users must authenticate and restart the runtime after package installation.",
+    "The notebook assumes videos are already stored in a Cloud Storage bucket.",
+    "The aesthetic scoring section requires downloading sac+logos+ava1-l14-linearMSE.pth before running.",
+    "Quality thresholds are not universal and should be chosen by manually inspecting low-scoring samples."
+  ],
+  "best_practices": [
+    "Discard low-quality clips to use limited modeling compute efficiently.",
+    "Use metadata filters such as FPS, duration, resolution, brightness, and aspect ratio for downstream modeling requirements.",
+    "Use structured JSON output for separating detected text from watermark descriptions.",
+    "Set Gemini temperature to 0.0 for deterministic extraction-style calls.",
+    "Manually inspect low-scoring videos to choose an aesthetic score threshold."
+  ],
+  "concepts": [
+    "Gemini Capabilities",
+    "Vision",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "media",
+  "rel_path": "gemini/use-cases/multimodal-data-curation/quality-filtering.ipynb",
+  "title": "Video Data Curation - Video Quality Filtering",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/multimodal-data-curation/quality-filtering.ipynb",
+  "slug": "gemini-use-cases-multimodal-data-curation-quality-filtering",
+  "source_sha1": "39712ae5ba862e189c697db2914d64f87de6fe9c",
+  "signals": [
+    "bigquery",
+    "gemini",
+    "google.genai",
+    "rag",
+    "vertexai"
+  ]
+}

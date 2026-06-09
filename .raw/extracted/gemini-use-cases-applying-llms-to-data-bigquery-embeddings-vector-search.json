@@ -1,0 +1,89 @@
+{
+  "one_liner": "Builds text and image embeddings in BigQuery for semantic product search.",
+  "summary": "This notebook teaches how to create a semantic search utility for a fictional e-commerce pet store using BigQuery and Vertex AI remote models. It loads product data from Cloud Storage, generates text embeddings from product names and descriptions, and runs BigQuery VECTOR_SEARCH for text-to-text matching. It then generates multimodal embeddings from product images using signed object access URLs and performs text-to-image vector search.",
+  "models": [
+    "gemini-embedding-001",
+    "multimodalembedding@001"
+  ],
+  "apis": [
+    "BigQuery",
+    "BigQuery ML",
+    "Vertex AI",
+    "BigQuery Connection",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-storage",
+    "matplotlib",
+    "Pillow",
+    "pandas"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create BigQuery remote embedding model",
+      "snippet": "CREATE OR REPLACE MODEL `cymbal_pets.text_embedding_model`\n  REMOTE WITH CONNECTION `us.cymbal_conn`\n  OPTIONS (ENDPOINT = 'gemini-embedding-001');",
+      "note": "Lets BigQuery SQL call a Vertex AI hosted embedding model through a Cloud resource connection."
+    },
+    {
+      "label": "Generate and store text embeddings",
+      "snippet": "UPDATE `cymbal_pets.products` AS t\nSET t.text_embedding = s.ml_generate_embedding_result\nFROM (\n  SELECT product_id, ml_generate_embedding_result\n  FROM ML.GENERATE_EMBEDDING(\n    MODEL `cymbal_pets.text_embedding_model`,\n    (SELECT product_id, CONCAT(product_name, ' ', description) AS content FROM `cymbal_pets.products`),\n    STRUCT(TRUE AS flatten_json_output)\n  )\n) AS s\nWHERE t.product_id = s.product_id;",
+      "note": "Persists generated embeddings in an ARRAY<FLOAT64> column for later vector search."
+    },
+    {
+      "label": "Text-to-text vector search",
+      "snippet": "SELECT base.product_id, base.product_name, distance\nFROM VECTOR_SEARCH(\n  TABLE `cymbal_pets.products`,\n  'text_embedding',\n  (SELECT ml_generate_embedding_result, content AS query\n   FROM ML.GENERATE_EMBEDDING(\n     MODEL `cymbal_pets.text_embedding_model`,\n     (SELECT \"kitten toy\" AS content))),\n  top_k => 3)\nORDER BY distance ASC;",
+      "note": "Embeds a query string and compares it against stored product text embeddings."
+    },
+    {
+      "label": "Generate image embeddings from GCS URIs",
+      "snippet": "SELECT\n  product_id,\n  OBJ.GET_ACCESS_URL(\n    OBJ.FETCH_METADATA(OBJ.MAKE_REF(uri, 'us.cymbal_conn')), 'r'\n  ) AS content\nFROM `cymbal_pets.products`;",
+      "note": "Creates temporary access URLs so BigQuery ML can embed product images stored in Cloud Storage."
+    }
+  ],
+  "when_to_use": "Use this pattern when product or media data already lives in BigQuery and you need SQL-native semantic search over text and images.",
+  "gotchas": [
+    "Billing must be enabled and BigQuery, BigQuery Connection, and Vertex AI APIs must be enabled.",
+    "A CLOUD_RESOURCE connection named cymbal_conn is created in the US location.",
+    "The connection service account needs roles/bigquery.connectionUser, roles/aiplatform.user, and roles/storage.objectViewer.",
+    "The notebook adds a 60 second pause for IAM permission propagation.",
+    "Image embedding requires Cloud Storage object access through OBJ.MAKE_REF, OBJ.FETCH_METADATA, and OBJ.GET_ACCESS_URL because ObjectRefs are not stored in the table.",
+    "Resources created by the notebook should be deleted or the project should be shut down to avoid ongoing costs."
+  ],
+  "best_practices": [
+    "Create a dedicated BigQuery dataset before loading tutorial tables.",
+    "Use BigQuery remote models instead of exporting data to call Vertex AI separately.",
+    "Store embeddings in ARRAY<FLOAT64> columns for reuse with VECTOR_SEARCH.",
+    "Combine product_name and description before generating text embeddings to improve semantic context.",
+    "Order vector search results by distance ascending.",
+    "Clean up BigQuery tables, remote models, connections, and datasets after the tutorial."
+  ],
+  "concepts": [
+    "Embeddings & Vector Search",
+    "Vision",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "BigQuery",
+    "Vector Search",
+    "Cloud Storage"
+  ],
+  "difficulty": "intermediate",
+  "domain": "retail",
+  "rel_path": "gemini/use-cases/applying-llms-to-data/bigquery_embeddings_vector_search.ipynb",
+  "title": "Text + multimodal embedding generation and vector search in BigQuery",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/applying-llms-to-data/bigquery_embeddings_vector_search.ipynb",
+  "slug": "gemini-use-cases-applying-llms-to-data-bigquery-embeddings-vector-search",
+  "source_sha1": "c6fb4a35fbb8a3d73be2151d3eb2f4bc927255de",
+  "signals": [
+    "bigquery",
+    "embedding",
+    "gemini",
+    "rag",
+    "tool",
+    "vector_search",
+    "vertexai"
+  ]
+}

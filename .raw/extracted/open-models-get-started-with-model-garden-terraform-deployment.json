@@ -1,0 +1,94 @@
+{
+  "one_liner": "Deploys Model Garden and Hugging Face open models to Vertex AI endpoints with Terraform.",
+  "summary": "This notebook teaches how to use Terraform as infrastructure as code for Vertex AI Model Garden deployments. It walks through project setup, Terraform configuration, model discovery, endpoint deployment, prediction calls, advanced compute settings, gated Hugging Face models, and cleanup.",
+  "models": [
+    "publishers/google/models/gemma3@gemma-3-1b-it",
+    "Qwen/Qwen2.5-0.5B",
+    "publishers/google/models/paligemma@paligemma-224-float32",
+    "meta-llama/Llama-3.2-1B"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Model Garden",
+    "Hugging Face Hub"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "openai",
+    "google-auth",
+    "requests",
+    "huggingface_hub"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets project and region context before deploying or calling Vertex AI resources."
+    },
+    {
+      "label": "Terraform Model Garden deployment",
+      "snippet": "resource \"google_vertex_ai_endpoint_with_model_garden_deployment\" \"gemma_deployment\" {\n  publisher_model_name = \"publishers/google/models/gemma3@gemma-3-1b-it\"\n  location             = var.region\n\n  model_config {\n    accept_eula = true\n  }\n}",
+      "note": "Defines a repeatable Vertex AI endpoint deployment for a curated Model Garden model."
+    },
+    {
+      "label": "Dedicated endpoint prediction",
+      "snippet": "endpoint = aiplatform.Endpoint(ENDPOINT_ID)\nresponse = endpoint.predict(\n    instances=[{\"prompt\": \"Tell me a joke about AI\", \"temperature\": 0.7, \"max_tokens\": 35}],\n    use_dedicated_endpoint=True,\n)",
+      "note": "Shows how to call the deployed endpoint with the Vertex AI SDK."
+    },
+    {
+      "label": "OpenAI-compatible endpoint call",
+      "snippet": "endpoint_url = f\"https://{endpoint.gca_resource.dedicated_endpoint_dns}/v1beta1/{endpoint.resource_name}\"\nclient = openai.OpenAI(base_url=endpoint_url, api_key=creds.token)\nresponse = client.chat.completions.create(model=\"\", messages=[{\"role\": \"user\", \"content\": \"Tell me a joke about AI\"}])",
+      "note": "Uses Google credentials with the OpenAI SDK for compatible deployed models."
+    },
+    {
+      "label": "Hugging Face gated model",
+      "snippet": "variable \"hugging_face_token\" {\n  type      = string\n  sensitive = true\n}\nmodel_config {\n  accept_eula = true\n  hugging_face_access_token = var.hugging_face_token\n}",
+      "note": "Passes a Hugging Face access token for gated model deployment."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need repeatable Terraform-managed Vertex AI deployments for Model Garden or Hugging Face open models.",
+  "gotchas": [
+    "Requires a Google Cloud project with billing enabled.",
+    "Vertex AI API must be enabled.",
+    "Requires sufficient IAM permissions such as Vertex AI Administrator or Editor.",
+    "Terraform must be installed separately in the notebook environment.",
+    "Deployments can take 10-15 minutes, or 20-30 minutes for multiple models.",
+    "Custom GPU deployments require sufficient quota for resources such as g2-standard-16 and NVIDIA_L4.",
+    "Gated Hugging Face models require a Hugging Face access token.",
+    "Cleanup is needed to avoid unnecessary charges."
+  ],
+  "best_practices": [
+    "Store Terraform configurations in Git.",
+    "Use remote state such as Google Cloud Storage for team environments.",
+    "Separate dev, staging, and prod environments.",
+    "Use variables for reusable configuration.",
+    "Add labels to resources for organization and cost tracking.",
+    "Run terraform plan before terraform apply.",
+    "Use environment variables or secret management tools for sensitive data."
+  ],
+  "concepts": [
+    "Open & Partner Models",
+    "MLOps & Deployment"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Model Garden"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "open-models/get_started_with_model_garden_terraform_deployment.ipynb",
+  "title": "Get started with Model Garden Terraform Deployment",
+  "area": "open-models",
+  "area_label": "Open Models",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/open-models/get_started_with_model_garden_terraform_deployment.ipynb",
+  "slug": "open-models-get-started-with-model-garden-terraform-deployment",
+  "source_sha1": "8eab5d4cb0f5fb8c9f29c473a0d308fda4a136f6",
+  "signals": [
+    "bigquery",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

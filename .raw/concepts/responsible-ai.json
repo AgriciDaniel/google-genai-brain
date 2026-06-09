@@ -1,0 +1,62 @@
+{
+  "definition": "Responsible AI on Google Cloud is the practice of designing, testing, and securing Gemini applications on Vertex AI so model behavior is constrained, inspected, and aligned with policy. In the provided material, it centers on prompt design, safety ratings and thresholds, input and output checks, and layered mitigations against prompt-injection, ReAct, and RAG attacks.",
+  "overview": "This area is practical engineering work, not a single API call: prompts must be explicit, grounded, and scoped, while model outputs must be checked for safety, variability, and hallucination risk.\n\nFor security-sensitive Gemini applications, treat user inputs, retrieved documents, links, files, tool calls, and model outputs as untrusted. Use defense in depth with DLP checks, safety filters, schema validation, embeddings-based detection, mission checks, and user consent for dangerous operations.\n\nThe notebooks are demonstrations and learning material, so production implementations should replace simple parsers, placeholder endpoints, small datasets, and permissive safety settings with robust validation, policy-driven thresholds, and production-ready agent or RAG libraries.",
+  "canonical_workflow": [
+    "Set up a Google Cloud project, region, authentication, and required APIs such as Vertex AI, Cloud DLP, and Cloud Natural Language where needed.",
+    "Choose the appropriate Gemini model and SDK, then configure generation settings for the use case, using low variability for safety comparisons or demonstrations.",
+    "Design concise, specific prompts with one task at a time, representative examples when useful, clear source-of-truth grounding, and system instructions for guardrails.",
+    "Pre-screen user inputs, links, binaries, files, and retrieved content with validation, DLP, safety checks, and threat-detection patterns before sending them to Gemini.",
+    "Generate responses with Gemini on Vertex AI and inspect structured response metadata such as safety_ratings and finish_reason, not just response text.",
+    "Post-screen outputs with DLP and safety filters before returning results to users or passing them to tools.",
+    "For ReAct, RAG, and tool-using systems, validate tool inputs and outputs with strict schemas and require out-of-band user consent for dangerous operations.",
+    "Test prompts and mitigations against safety categories, prompt-injection cases, RAG attacks, and business-policy thresholds before deployment."
+  ],
+  "best_practices": [
+    "Be concise, specific, and well-defined in prompts.",
+    "Ask one task at a time to reduce ambiguity and output variability.",
+    "Use system instructions to guardrail the model away from irrelevant or unsafe responses.",
+    "Convert generative tasks into classification tasks when lower variability is important.",
+    "Use zero-shot, one-shot, or few-shot prompting based on the goal, with one to five representative examples.",
+    "Keep example distribution aligned with the real distribution for classification tasks.",
+    "State that provided context is the only source of truth when grounding matters.",
+    "For long documents or data, place the question after the context and ask the model to answer based on the full document above.",
+    "For complex prompts, place the most important constraints at the end.",
+    "Use persona carefully because it can override other instructions.",
+    "Inspect safety_ratings and finish_reason instead of relying only on generated text.",
+    "Set safety thresholds according to business policies and use case needs.",
+    "Check both input and output with DLP before sending content to Gemini or returning content to users.",
+    "Treat user-provided links, binaries, files, retrieved documents, and tool data as untrusted and validate them.",
+    "Use defense in depth: combine safety filters, DLP, embeddings-based dangerous-prompt detection, mission checks, schema validation, OCR when needed, and user consent for dangerous operations."
+  ],
+  "common_pitfalls": [
+    "Assuming Gemini has real-time information without additional integrations, which can lead to confident hallucinations.",
+    "Treating prompted citations as a reliable hallucination fix, even though citations can be false or inaccurate.",
+    "Using too many examples, which can overfit the prompt and reduce response quality.",
+    "Ignoring response metadata such as safety_ratings and finish_reason, especially when response.text is empty because filters blocked output.",
+    "Turning safety filters to BLOCK_NONE outside a demonstration context.",
+    "Relying on simple regex ReAct parsing or small embedding datasets as production-grade security controls.",
+    "Assuming Cloud DLP catches all sensitive data, including transformed or encoded values.",
+    "Forgetting required setup such as Google Cloud project configuration, Vertex AI API enablement, Colab authentication, quota project setup, or dependency/runtime restarts."
+  ],
+  "key_models_apis": [
+    "Gemini API on Vertex AI",
+    "google-genai SDK",
+    "Vertex AI SDK",
+    "gemini-2.5-flash",
+    "gemini-3.1-pro-preview",
+    "gemini-2.0-flash",
+    "gemini-2.0-flash-001",
+    "google/text-embedding-005",
+    "Cloud DLP API",
+    "Cloud Natural Language API",
+    "Responsible AI safety filters",
+    "Gemini safety ratings and thresholds",
+    "Vertex AI Search",
+    "Agent Builder",
+    "LangChain Agents",
+    "LangChain RAG"
+  ],
+  "start_here": "Start with \"Prompt Design - Best Practices\" because it introduces the foundational Gemini prompting and guardrail patterns used across the Responsible AI material.",
+  "concept": "Responsible AI",
+  "notebook_count": 4
+}

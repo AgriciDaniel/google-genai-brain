@@ -1,0 +1,83 @@
+{
+  "one_liner": "Builds a Gemini multimodal retail recommender that explains chair fit for a room image.",
+  "summary": "This notebook teaches how to use Gemini through Vertex AI with text and image prompts for retail recommendations. It starts by describing a room image, then asks for open-ended furniture and chair recommendations, and finally provides four chair images for grounded comparison. The workflow also demonstrates streaming responses and JSON-formatted output for integrating recommendations into an application.",
+  "models": [
+    "gemini-3.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize GenAI on Vertex AI",
+      "snippet": "from google import genai\n\nPROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nclient = genai.Client(vertexai=True, project=PROJECT_ID, location=LOCATION)",
+      "note": "Configures the Google GenAI SDK to call Gemini through Vertex AI in a specific project and region."
+    },
+    {
+      "label": "Create image parts from URIs",
+      "snippet": "from google.genai.types import Part\n\nroom_image = Part.from_uri(\n    file_uri=room_image_url,\n    mime_type=\"image/jpeg\",\n)",
+      "note": "Represents hosted JPEG images as multimodal input parts for Gemini prompts."
+    },
+    {
+      "label": "Mix images and text in one prompt",
+      "snippet": "contents = [\n    room_image,\n    \"Describe what's visible in this room and the overall atmosphere:\",\n]\nresponses = client.models.generate_content_stream(\n    model=MODEL_ID,\n    contents=contents,\n)",
+      "note": "Shows the core multimodal pattern: combine image and text in ordered contents for visual understanding."
+    },
+    {
+      "label": "Label candidate images",
+      "snippet": "contents = [\n    \"Consider the following chairs:\",\n    \"chair 1:\", furniture_images[0],\n    \"chair 2:\", furniture_images[1],\n    \"room:\", room_image,\n    \"For each chair, explain whether it would be appropriate\",\n]",
+      "note": "Labels image options so the model can reference each candidate and reduce hallucinations."
+    },
+    {
+      "label": "Request JSON output",
+      "snippet": "responses = client.models.generate_content_stream(\n    model=MODEL_ID,\n    contents=contents,\n    config=GenerateContentConfig(response_mime_type=\"application/json\"),\n)",
+      "note": "Constrains the response format for easier integration with recommendation systems."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need a quick multimodal retail recommender that compares provided product images against a customer scene and explains fit.",
+  "gotchas": [
+    "Uses billable Vertex AI components.",
+    "Colab requires an explicit Google Cloud authentication step.",
+    "PROJECT_ID must be provided or available as GOOGLE_CLOUD_PROJECT.",
+    "LOCATION defaults to us-central1 from GOOGLE_CLOUD_REGION when unset.",
+    "Image inputs are loaded from URI with mime_type=\"image/jpeg\".",
+    "The notebook notes that labeling item numbers in prompts helps reduce hallucinations and improve results."
+  ],
+  "best_practices": [
+    "Combine text and image in a single prompt for visual understanding.",
+    "Label each candidate image within the prompt so the model can reference options clearly.",
+    "Provide the available item images when recommendations should be limited to store inventory.",
+    "Use response_mime_type=\"application/json\" when recommendations need to plug into an application."
+  ],
+  "concepts": [
+    "Gemini Capabilities",
+    "Prompt Engineering",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intro",
+  "domain": "retail",
+  "rel_path": "gemini/use-cases/retail/multimodal_retail_recommendations.ipynb",
+  "title": "Multimodal retail recommendation: using Gemini to recommend items based on images and image reasoning",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/retail/multimodal_retail_recommendations.ipynb",
+  "slug": "gemini-use-cases-retail-multimodal-retail-recommendations",
+  "source_sha1": "c484c33b9e9072e37f516a8549fa06e8771ed962",
+  "signals": [
+    "bigquery",
+    "gemini",
+    "google.genai",
+    "rag",
+    "vertexai"
+  ]
+}

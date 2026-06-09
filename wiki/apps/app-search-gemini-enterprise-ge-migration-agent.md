@@ -18,6 +18,11 @@ updated: 2026-06-09
 ## Stack
 - Manifests: pyproject.toml, requirements.txt
 
+## Screenshots & assets
+
+![[search-gemini-enterprise-ge-migration-agent-ge-migration-agent-architecture.png]]
+*ge-migration-agent-architecture.png*
+
 ## Area
 - [[Vertex AI Search Notebooks]]
 

@@ -1,0 +1,95 @@
+{
+  "one_liner": "Fine-tunes Gemini 2.5 Flash on simulated sensor data to classify equipment maintenance status.",
+  "summary": "The notebook demonstrates supervised fine-tuning of Gemini 2.5 Flash for predictive maintenance using simulated industrial sensor readings and failure logs. It generates labeled JSONL training data, uploads train and validation splits to Cloud Storage, launches and monitors a Vertex AI tuning job, then qualitatively tests the tuned endpoint. It also uses the base Gemini model to summarize the tuning job outcome.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai",
+    "vertexai",
+    "pandas",
+    "numpy",
+    "google-cloud-storage",
+    "gcsfs",
+    "google-auth"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI clients",
+      "snippet": "vertexai.init(project=PROJECT_ID, location=REGION, staging_bucket=BUCKET_URI)\nvertex_client = VertexClient(\n    vertexai=True,\n    project=PROJECT_ID,\n    location=REGION,\n)",
+      "note": "Configures both the Vertex AI SDK and Google GenAI client for Vertex AI tuning operations."
+    },
+    {
+      "label": "Format Gemini tuning JSONL",
+      "snippet": "instance = {\n    \"contents\": [\n        {\"role\": \"user\", \"parts\": [{\"text\": prompt}]},\n        {\"role\": \"model\", \"parts\": [{\"text\": target_status}]},\n    ]\n}",
+      "note": "Creates supervised tuning examples in the chat-style contents format required by Gemini tuning."
+    },
+    {
+      "label": "Upload JSONL to GCS",
+      "snippet": "credentials, _ = google.auth.default()\ndf = pd.DataFrame(instances)\ndf.to_json(\n    gcs_uri,\n    orient=\"records\",\n    lines=True,\n    storage_options={\"project\": PROJECT_ID, \"token\": credentials},\n)",
+      "note": "Stores tuning splits in Cloud Storage so the Vertex AI fine-tuning service can read them."
+    },
+    {
+      "label": "Launch supervised tuning",
+      "snippet": "sft_tuning_job = vertex_client.tunings.tune(\n    base_model=BASE_MODEL_ID,\n    training_dataset={\"gcs_uri\": TRAIN_JSONL_GCS_URI},\n    config=genai_types.CreateTuningJobConfig(\n        adapter_size=\"ADAPTER_SIZE_FOUR\",\n        epoch_count=3,\n        tuned_model_display_name=TUNED_MODEL_DISPLAY_NAME,\n        validation_dataset=validation_dataset,\n    ),\n)",
+      "note": "Starts supervised fine-tuning with a base model, GCS training data, validation data, adapter size, and epoch count."
+    },
+    {
+      "label": "Predict with tuned endpoint",
+      "snippet": "response = vertex_client.models.generate_content(\n    model=tuned_endpoint,\n    contents=[{\"role\": \"user\", \"parts\": [{\"text\": user_prompt}]}],\n    config={\"temperature\": 0.1, \"max_output_tokens\": 50},\n)",
+      "note": "Uses the tuned model endpoint directly as the model argument for deterministic classification-style predictions."
+    }
+  ],
+  "when_to_use": "Use this pattern when adapting Gemini to a narrow classification task from structured or summarized operational data.",
+  "gotchas": [
+    "Restart the kernel after installing notebook packages.",
+    "PROJECT_ID, REGION, and BUCKET_NAME must be set or discoverable before Vertex AI operations run.",
+    "The Cloud Storage bucket must exist or be creatable with the configured project, region, and permissions.",
+    "Pandas writes to GCS through gcsfs and requires application default credentials passed as a token.",
+    "Fine-tuning can take 30 minutes to several hours depending on dataset size, base model, and adapter size.",
+    "The notebook skips tuning if the training or validation split is empty.",
+    "The tuned model endpoint may be missing even if the tuning job succeeds, requiring console inspection.",
+    "Prediction response text extraction must handle candidates, finish reasons, and safety-filter-like response variations."
+  ],
+  "best_practices": [
+    "Use train, validation, and test splits so evaluation samples are not seen during tuning.",
+    "Use Cloud Storage URIs for tuning datasets consumed by Vertex AI.",
+    "Set low temperature and max output tokens for classification-style tuned model evaluation.",
+    "Poll tuning job state until it leaves pending or running states before using the endpoint.",
+    "Check for empty data and failed job creation before launching or monitoring tuning.",
+    "Use a small adapter size and low epoch count for a demonstration tuning run.",
+    "Seed numpy and random for reproducible simulated data and shuffled splits."
+  ],
+  "concepts": [
+    "Tuning & Customization",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vertex AI SDK",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "industrial",
+  "rel_path": "gemini/tuning/sft_gemini_predictive_maintenance.ipynb",
+  "title": "Supervised Fine-tuning Gemini 2.5 Flash for Predictive Maintenance",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/tuning/sft_gemini_predictive_maintenance.ipynb",
+  "slug": "gemini-tuning-sft-gemini-predictive-maintenance",
+  "source_sha1": "413e1785df538e2f1ca85e02d7b37e0a33d78f5e",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "google.genai",
+    "rag",
+    "vertexai"
+  ]
+}

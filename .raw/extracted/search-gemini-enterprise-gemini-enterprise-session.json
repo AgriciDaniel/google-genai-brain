@@ -1,0 +1,95 @@
+{
+  "one_liner": "Builds a Gemini Enterprise travel agent using ADK sub-agents and persistent Vertex AI sessions.",
+  "summary": "This notebook demonstrates a custom travel-planning agent integrated with Gemini Enterprise. It creates ADK sub-agents for query completeness checking and itinerary generation, runs them locally with VertexAiSessionService, updates an Agent Engine instance with an AdkApp, tests remote session-aware queries, and registers the agent through Discovery Engine API calls.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Agent Engine",
+    "Discovery Engine"
+  ],
+  "sdks": [
+    "google-adk",
+    "google-genai",
+    "google-cloud-aiplatform",
+    "vertexai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "vertexai.init(\n    project=PROJECT_ID,\n    location=LOCATION,\n    staging_bucket=STAGING_BUCKET,\n)",
+      "note": "Sets project, region, and staging bucket before creating Agent Engine resources."
+    },
+    {
+      "label": "Create ADK sub-agents",
+      "snippet": "travel_query_validator = Agent(\n    model=\"gemini-2.5-flash\",\n    name=\"travel_query_validator\",\n    instruction=QUERY_CHECK_PROMPT,\n)\nplanner_agent = Agent(\n    model=\"gemini-2.5-flash\",\n    name=\"planner_agent\",\n    instruction=ITINERARY_PROMPT,\n)",
+      "note": "Separates query validation and itinerary generation into focused agents."
+    },
+    {
+      "label": "Wrap sub-agents as tools",
+      "snippet": "root_agent = Agent(\n    name=\"root\",\n    model=\"gemini-2.5-flash\",\n    generate_content_config=types.GenerateContentConfig(temperature=0.01),\n    tools=[AgentTool(agent=travel_query_validator), AgentTool(agent=planner_agent)],\n)",
+      "note": "Lets the root agent call specialist ADK agents through AgentTool."
+    },
+    {
+      "label": "Use persistent Vertex AI sessions",
+      "snippet": "session_service = VertexAiSessionService(\n    project=PROJECT_ID, location=LOCATION, agent_engine_id=app_name\n)\nrunner = adk.Runner(\n    agent=root_agent, app_name=app_name, session_service=session_service\n)",
+      "note": "Connects local ADK execution to Vertex AI session state so follow-up queries can use prior context."
+    },
+    {
+      "label": "Deploy AdkApp to Agent Engine",
+      "snippet": "adk_app = reasoning_engines.AdkApp(\n    agent=root_agent,\n    enable_tracing=True,\n    session_service_builder=session_service_builder,\n)\nremote_app = agent_engines.update(\n    resource_name=agent_engine.name,\n    agent_engine=adk_app,\n)",
+      "note": "Packages the ADK agent with a session service builder and updates an Agent Engine resource."
+    }
+  ],
+  "when_to_use": "Use this pattern when a Gemini Enterprise custom agent needs persistent conversation context across multi-turn workflows.",
+  "gotchas": [
+    "Project ID, project number, location, staging bucket, user ID, display name, app ID, client ID, client secret, and reasoning engine ID must be filled in.",
+    "The notebook writes a local .env file and sets GOOGLE_GENAI_USE_VERTEXAI=1 for Vertex AI backend use.",
+    "VertexAiSessionService requires an Agent Engine ID derived from a created Agent Engine resource.",
+    "The remote deployment pins google-adk to version 1.5.0 in requirements.",
+    "Gemini Enterprise registration uses gcloud access tokens and Discovery Engine v1alpha endpoints.",
+    "The registration example display name and description mention SQL generation even though the notebook builds a travel agent."
+  ],
+  "best_practices": [
+    "Use VertexAiSessionService when an agent needs persistent session state.",
+    "Split agent responsibilities into query completeness checking and itinerary generation.",
+    "Use a low temperature of 0.01 for the root agent configuration.",
+    "Use a session_service_builder when creating reasoning_engines.AdkApp.",
+    "Test the same multi-turn queries locally and through the remote Agent Engine app."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Agent Engine",
+    "Vertex AI Search"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Agent Development Kit",
+    "Agent Engine",
+    "Vertex AI Search",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "travel",
+  "rel_path": "search/gemini-enterprise/gemini_enterprise_session.ipynb",
+  "title": "Gemini Enterprise custom agent with Vertex AI session",
+  "area": "search",
+  "area_label": "Vertex AI Search",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/search/gemini-enterprise/gemini_enterprise_session.ipynb",
+  "slug": "search-gemini-enterprise-gemini-enterprise-session",
+  "source_sha1": "5bd7ee24780c99f9659bfc4811f562bcd89fb99b",
+  "signals": [
+    "adk",
+    "agent",
+    "bigquery",
+    "discoveryengine",
+    "gemini",
+    "google.adk",
+    "google.genai",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

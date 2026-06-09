@@ -1,0 +1,82 @@
+{
+  "one_liner": "Shows how to use Gemini URL context to summarize, compare, and analyze web pages with optional Google Search grounding.",
+  "summary": "This notebook teaches how to configure the Google Gen AI SDK for Vertex AI and call Gemini 2.5 Flash with the URL context tool. It demonstrates single-URL summarization, multi-URL comparison, inspecting URL retrieval metadata, and combining URL context with Google Search grounding in v1beta1. The workflow covers authentication, client setup, tool configuration, generate_content calls, and source metadata inspection.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Gemini API",
+    "Grounding with Google Search"
+  ],
+  "sdks": [
+    "google-genai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Vertex AI GenAI client",
+      "snippet": "client = genai.Client(\n    enterprise=True,\n    project=PROJECT_ID,\n    location=\"global\",\n)",
+      "note": "Creates a Google Gen AI SDK client connected to Vertex AI using a Google Cloud project."
+    },
+    {
+      "label": "URL context tool",
+      "snippet": "url_context_tool = Tool(url_context=UrlContext)\n\nresponse = client.models.generate_content(\n    model=MODEL_ID,\n    contents=\"Summarize this document: https://blog.google/...\",\n    config=GenerateContentConfig(tools=[url_context_tool]),\n)",
+      "note": "Enables Gemini to retrieve and use the content of URLs included in the prompt."
+    },
+    {
+      "label": "Inspect URL metadata",
+      "snippet": "print(response.candidates[0].url_context_metadata)",
+      "note": "Verifies which URLs were retrieved and their retrieval status."
+    },
+    {
+      "label": "URL context plus Google Search",
+      "snippet": "client_v1beta1 = genai.Client(\n    enterprise=True,\n    project=PROJECT_ID,\n    location=LOCATION,\n    http_options=HttpOptions(api_version=\"v1beta1\"),\n)\ntools = [Tool(url_context=UrlContext), Tool(google_search=GoogleSearch())]",
+      "note": "Combines URL context with Google Search grounding using the experimental v1beta1 API."
+    }
+  ],
+  "when_to_use": "Use this pattern when Gemini should answer from one or more specific web pages and optionally search for related current context.",
+  "gotchas": [
+    "Requires Google Cloud project authentication or Vertex AI API key Express Mode.",
+    "The notebook uses LOCATION = \"global\".",
+    "Multiple URL context requests currently support a maximum of 20 URLs per request.",
+    "Combining URL context with Google Search is experimental and only available in API version v1beta1.",
+    "The SDK uses beta API endpoints by default, but the notebook explicitly sets api_version=\"v1beta1\" for the combined tool example."
+  ],
+  "best_practices": [
+    "Install or upgrade google-genai before running the notebook.",
+    "Authenticate Colab users with auth.authenticate_user().",
+    "Use a Google Cloud Project for authentication in the tutorial workflow.",
+    "Inspect url_context_metadata to debug retrieved sources and verify information sources.",
+    "Inspect grounding_metadata when using Google Search grounding.",
+    "Use URL context for extracting data, comparing information, synthesizing sources, answering questions from pages, and content analysis."
+  ],
+  "concepts": [
+    "Function Calling & Tools",
+    "RAG & Grounding",
+    "Getting Started"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Grounding",
+    "Gemini"
+  ],
+  "difficulty": "intro",
+  "domain": "",
+  "rel_path": "gemini/url-context/intro_url_context.ipynb",
+  "title": "Intro to Url Context",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/url-context/intro_url_context.ipynb",
+  "slug": "gemini-url-context-intro-url-context",
+  "source_sha1": "838c395a1c6d65d044c493ebbaed8fff765731db",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.genai",
+    "grounding",
+    "tool",
+    "vertexai"
+  ]
+}

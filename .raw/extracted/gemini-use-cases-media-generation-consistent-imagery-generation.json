@@ -1,0 +1,102 @@
+{
+  "one_liner": "Generates a consistent robot image story from one archive image using Gemini 2.5 Flash Image.",
+  "summary": "This notebook teaches how to reuse an existing image as a visual reference and generate a sequence of consistent new images with Gemini 2.5 Flash Image. It sets up the Google Gen AI SDK, loads an archive image, creates a robot character sheet, generates successive scenes from prior assets, visualizes the asset lineage as a directed graph, and saves prompts plus source links in PNG metadata.",
+  "models": [
+    "gemini-2.5-flash-image"
+  ],
+  "apis": [
+    "Agent Platform",
+    "Gemini API",
+    "Google AI Studio"
+  ],
+  "sdks": [
+    "google-genai",
+    "networkx",
+    "tenacity",
+    "matplotlib",
+    "pillow"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Unified Gen AI client",
+      "snippet": "from google import genai\n\ncheck_environment()\nclient = genai.Client()\ncheck_configuration(client)",
+      "note": "Creates one SDK client that can use either Agent Platform or Google AI Studio configuration."
+    },
+    {
+      "label": "Image generation config",
+      "snippet": "GENERATION_CONFIG = GenerateContentConfig(\n    response_modalities=[\"IMAGE\"],\n    image_config=ImageConfig(aspect_ratio=\"16:9\"),\n)",
+      "note": "Constrains output to image responses and requests a supported 16:9 aspect ratio."
+    },
+    {
+      "label": "Reference-guided generation",
+      "snippet": "contents = [*sources, prompt] if sources else prompt\nresponse = client.models.generate_content(\n    model=\"gemini-2.5-flash-image\",\n    contents=contents,\n    config=GENERATION_CONFIG,\n)",
+      "note": "Combines prior PIL images with a prompt so new images preserve character and scene context."
+    },
+    {
+      "label": "Retry transient client errors",
+      "snippet": "tenacity.Retrying(\n    stop=tenacity.stop_after_attempt(7),\n    wait=tenacity.wait_incrementing(start=10, increment=1),\n    retry=tenacity.retry_if_exception(should_retry_request),\n    reraise=True,\n)",
+      "note": "Retries selected 400 and 429 ClientError cases called out for first Cloud Storage access and low quota."
+    },
+    {
+      "label": "Asset lineage graph",
+      "snippet": "graph = nx.DiGraph(assets=assets)\nfor asset in assets.values():\n    graph.add_node(asset.id, asset=asset)\n    for source_id in asset.source_ids:\n        graph.add_edge(source_id, asset.id)",
+      "note": "Tracks generated-from relationships between archive, character sheet, and scene assets."
+    },
+    {
+      "label": "Prompt metadata persistence",
+      "snippet": "metadata = PngInfo()\nmetadata.add_text(\"source_ids\", \"\\n\".join(asset.source_ids))\nmetadata.add_text(\"prompt\", asset.prompt)\nasset.pil_image.save(image_path, pnginfo=metadata)",
+      "note": "Stores source asset IDs and prompts inside PNG metadata for local restore."
+    }
+  ],
+  "when_to_use": "Use this pattern to generate a consistent visual story or asset set from existing images using reference images and iterative prompts.",
+  "gotchas": [
+    "Agent Platform requires a Google Cloud project and the Agent Platform API enabled.",
+    "Preview models must use location global.",
+    "Google AI Studio requires a Gemini API key.",
+    "Colab secrets or environment variables are needed for SDK configuration outside managed environments.",
+    "Temporary projects may hit 1 QPM quota and trigger 429 retries.",
+    "First Cloud Storage access in a workshop project may trigger a retryable 400 while service agents are provisioned.",
+    "Repeated generations can vary when prompt details are left open.",
+    "Closed eyes were described as difficult to get consistently after many accumulated transformations."
+  ],
+  "best_practices": [
+    "Use environment variables or Colab Secrets instead of hardcoding API configuration.",
+    "Use a character sheet as a reusable design reference for future image-generation tasks.",
+    "Refer explicitly to input images, such as Image 1 and Image 2, to avoid ambiguity.",
+    "Clarify removed or changed objects, such as no longer holding the map or removing ice axes.",
+    "Spend time refining the first scene because it cascades into later generated scenes.",
+    "Use previous scenes plus the character sheet to preserve context across successive generations.",
+    "Save prompts and source IDs in image metadata so assets can be restored without a database.",
+    "Focus significant changes over iterative steps or create character sheets upfront for more deterministic control."
+  ],
+  "concepts": [
+    "Gemini Capabilities",
+    "Vision",
+    "Image & Video Generation"
+  ],
+  "entities": [
+    "Google GenAI SDK",
+    "Vertex AI",
+    "Imagen",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "media",
+  "rel_path": "gemini/use-cases/media-generation/consistent_imagery_generation.ipynb",
+  "title": "Generating Consistent Imagery with Gemini \ud83c\udf4c",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/media-generation/consistent_imagery_generation.ipynb",
+  "slug": "gemini-use-cases-media-generation-consistent-imagery-generation",
+  "source_sha1": "7525883036de0eacf0302daae3db022a6614d56c",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.genai",
+    "imagen",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

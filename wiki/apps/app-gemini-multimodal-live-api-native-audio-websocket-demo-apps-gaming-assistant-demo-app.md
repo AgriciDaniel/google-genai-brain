@@ -18,6 +18,17 @@ updated: 2026-06-09
 ## Stack
 - Manifests: package.json, requirements.txt
 
+## Screenshots & assets
+
+![[gemini-multimodal-live-api-native-audio-websocket-demo-apps-gaming-assistant-demo-app-gaming-assistant-demo-screenshot.png]]
+*gaming-assistant-demo-screenshot.png*
+
+![[gemini-multimodal-live-api-native-audio-websocket-demo-apps-gaming-assistant-demo-app-public-vite.svg]]
+*vite.svg*
+
+![[gemini-multimodal-live-api-native-audio-websocket-demo-apps-gaming-assistant-demo-app-src-assets-react.svg]]
+*react.svg*
+
 ## Area
 - [[Gemini Notebooks]]
 

@@ -1,0 +1,91 @@
+{
+  "one_liner": "Deploys gated PaliGemma from Hugging Face to Vertex AI using a PyTorch DLC and custom handler.",
+  "summary": "The notebook teaches how to serve Google PaliGemma on Vertex AI with a Hugging Face PyTorch inference container and a custom handler. It walks through authentication, local handler testing, uploading model artifacts to Cloud Storage, registering the model, deploying to a GPU endpoint, and sending online predictions via Python, gcloud, and cURL.",
+  "models": [
+    "google/paligemma-3b-mix-448"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage",
+    "Artifact Registry"
+  ],
+  "sdks": [
+    "vertexai",
+    "google-cloud-aiplatform",
+    "transformers",
+    "torch",
+    "huggingface_hub"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "import vertexai\n\nvertexai.init(\n    project=PROJECT_ID,\n    location=LOCATION,\n    staging_bucket=BUCKET_URI,\n)",
+      "note": "Configures the project, region, and staging bucket before model upload and deployment."
+    },
+    {
+      "label": "Load PaliGemma",
+      "snippet": "processor = PaliGemmaProcessor.from_pretrained(\n    \"google/paligemma-3b-mix-448\"\n)\nmodel = PaliGemmaForConditionalGeneration.from_pretrained(\n    \"google/paligemma-3b-mix-448\",\n    low_cpu_mem_usage=True,\n    device_map=\"auto\",\n).eval()",
+      "note": "Loads the gated Hugging Face model and processor for local inference testing."
+    },
+    {
+      "label": "Custom handler contract",
+      "snippet": "class EndpointHandler:\n    def __init__(self, model_dir=\"/opt/huggingface/model\", **kwargs):\n        self.processor = PaliGemmaProcessor.from_pretrained(model_dir)\n        self.model = PaliGemmaForConditionalGeneration.from_pretrained(\n            model_dir, device_map=\"auto\", torch_dtype=torch.bfloat16\n        ).eval()\n\n    def __call__(self, data):\n        return {\"predictions\": predictions}",
+      "note": "Defines the Hugging Face inference handler used by the Vertex AI serving container."
+    },
+    {
+      "label": "Image prediction payload",
+      "snippet": "prediction_request = {\n    \"instances\": [{\n        \"prompt\": \"caption it\",\n        \"image_base64\": base64.b64encode(image_bytes).decode(\"utf-8\"),\n        \"generation_kwargs\": {\"max_new_tokens\": 100, \"do_sample\": False},\n    }]\n}",
+      "note": "Shows the request shape expected by the custom handler for vision-language inference."
+    },
+    {
+      "label": "Upload and deploy model",
+      "snippet": "model = Model.upload(\n    display_name=\"google--paligemma-3b-mix-448\",\n    artifact_uri=str(model_uri),\n    serving_container_image_uri=HF_DLC_IMAGE,\n    serving_container_ports=[8080],\n)\ndeployed_model = model.deploy(\n    endpoint=Endpoint.create(display_name=ENDPOINT_NAME),\n    machine_type=\"g2-standard-4\",\n    accelerator_type=\"NVIDIA_L4\",\n    accelerator_count=1,\n)",
+      "note": "Registers model artifacts and deploys them to a GPU-backed Vertex AI endpoint."
+    }
+  ],
+  "when_to_use": "Use this pattern to serve a Hugging Face vision-language model on Vertex AI when standard container behavior needs custom preprocessing or postprocessing.",
+  "gotchas": [
+    "The PaliGemma model is gated and requires accepting the Hugging Face license plus a read-only access token.",
+    "The project must enable aiplatform.googleapis.com and artifactregistry.googleapis.com.",
+    "The service account needs Vertex AI User, Artifact Registry Reader, and Storage Object Admin roles.",
+    "LocalModel testing requires a local Docker installation.",
+    "Vertex AI deployment can take around 15 to 25 minutes.",
+    "The notebook uses us-central1 by default when GOOGLE_CLOUD_REGION is unset.",
+    "The deployed endpoint uses g2-standard-4 with one NVIDIA_L4 accelerator."
+  ],
+  "best_practices": [
+    "Test the handler logic locally before packaging it as handler.py.",
+    "Use HF_HOME to control the local Hugging Face cache location.",
+    "Upload large model files to Cloud Storage with gsutil parallel composite uploads.",
+    "Validate request instances contain both prompt and image_base64.",
+    "Use torch.inference_mode() for generation.",
+    "Provide cleanup flags for endpoint, model, and bucket deletion."
+  ],
+  "concepts": [
+    "Open & Partner Models",
+    "Vision",
+    "MLOps & Deployment"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Cloud Storage",
+    "Model Garden"
+  ],
+  "difficulty": "advanced",
+  "domain": "",
+  "rel_path": "open-models/serving/vertex_ai_pytorch_inference_paligemma_with_custom_handler.ipynb",
+  "title": "Hugging Face DLCs: Serving PaliGemma using Pytorch Inference on Vertex AI with Custom Handler",
+  "area": "open-models",
+  "area_label": "Open Models",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/open-models/serving/vertex_ai_pytorch_inference_paligemma_with_custom_handler.ipynb",
+  "slug": "open-models-serving-vertex-ai-pytorch-inference-paligemma-with-custom-handler",
+  "source_sha1": "3752e4d767951a6fb84acb690c80b775f5c15852",
+  "signals": [
+    "bigquery",
+    "google.cloud.aiplatform",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

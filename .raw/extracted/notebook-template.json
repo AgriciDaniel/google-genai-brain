@@ -1,0 +1,71 @@
+{
+  "one_liner": "Template notebook scaffold for Google Gen AI SDK tutorials on Agent Platform.",
+  "summary": "This notebook is a reusable authoring template, not a complete tutorial. It shows how to generate repository sharing links, install google-genai, authenticate in Colab, set project and location, create a Gen AI client with enterprise=True, and define a Gemini model id placeholder for future tutorial code.",
+  "models": [
+    "gemini-3.5-flash"
+  ],
+  "apis": [
+    "Agent Platform API"
+  ],
+  "sdks": [
+    "google-genai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Generate repo links",
+      "snippet": "file_path = \"notebook_template.ipynb\"\nINCLUDE_BIGQUERY_STUDIO = False\n\ndisplay(Markdown(generate_html(file_path)))",
+      "note": "Builds Colab, Colab Enterprise, Workbench, GitHub, and social sharing HTML for the notebook path."
+    },
+    {
+      "label": "Colab authentication",
+      "snippet": "import sys\n\nif \"google.colab\" in sys.modules:\n    from google.colab import auth\n\n    auth.authenticate_user()",
+      "note": "Authenticates only when the notebook is running in Google Colab."
+    },
+    {
+      "label": "Create Gen AI client",
+      "snippet": "from google import genai\n\nPROJECT_ID = \"[your-project-id]\"\nLOCATION = \"global\"\n\nclient = genai.Client(enterprise=True, project=PROJECT_ID, location=LOCATION)",
+      "note": "Initializes the Google Gen AI SDK client with project and location for Agent Platform usage."
+    },
+    {
+      "label": "Model id parameter",
+      "snippet": "MODEL_ID = \"gemini-3.5-flash\"",
+      "note": "Defines the Gemini model id as a notebook parameter for later tutorial code."
+    }
+  ],
+  "when_to_use": "Use this pattern when starting a new GoogleCloudPlatform/generative-ai notebook that needs standard links, auth, project setup, and Gen AI SDK initialization.",
+  "gotchas": [
+    "The notebook is a TODO template and does not include an implemented tutorial workflow.",
+    "PROJECT_ID must be replaced or provided through GOOGLE_CLOUD_PROJECT.",
+    "Agent Platform API must be enabled for the Google Cloud project.",
+    "LOCATION defaults to global unless changed or provided through GOOGLE_CLOUD_REGION.",
+    "The Generate Links cell is marked as an authoring cell to run, copy from, then delete."
+  ],
+  "best_practices": [
+    "Provides Open in Colab, Open in Colab Enterprise, Open in Workbench, and View on GitHub links.",
+    "Uses environment variables as fallbacks for project and region settings.",
+    "Authenticates conditionally only in Google Colab.",
+    "Includes a cleanup section reminding authors to delete the project or specific resources."
+  ],
+  "concepts": [
+    "Getting Started"
+  ],
+  "entities": [
+    "Google GenAI SDK",
+    "Gemini"
+  ],
+  "difficulty": "intro",
+  "domain": "",
+  "rel_path": "notebook_template.ipynb",
+  "title": "[TODO]: Add Your Notebook Title Here",
+  "area": "notebook_template.ipynb",
+  "area_label": "Notebook Template.ipynb",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/notebook_template.ipynb",
+  "slug": "notebook-template",
+  "source_sha1": "6142e0f994490f965acf6f0a41e4f6b41b54695d",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "rag"
+  ]
+}

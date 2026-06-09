@@ -1,0 +1,63 @@
+{
+  "definition": "Agent Engine on Google Cloud is the managed Vertex AI/Agent Platform runtime for deploying, running, streaming, tracing, evaluating, and cleaning up AI agents built with frameworks such as ADK, LangChain, LangGraph, CrewAI, AG2, A2A, and MCP. The notebooks also use Agent Engine as the container for managed Sessions and Memory Bank resources that preserve conversation state and long-term user memories.",
+  "overview": "Agent Engine is the deployment and operations layer for agents: you build and test an agent locally, wrap or package it for the supported framework, deploy it with explicit dependencies and staging artifacts, then query it through SDK, HTTP, streaming, or framework-specific interfaces.\n\nMost examples pair Agent Engine with managed state services. Vertex AI Session Service stores durable conversation history, while Memory Bank extracts meaningful long-term facts scoped by user_id or other scopes; agents retrieve those facts with Memory Bank services, semantic search, or preload tools.\n\nThe advanced notebooks extend the same pattern to custom containers, bidirectional Live API audio, code execution sandboxes, Cloud API Registry, MCP tools, A2A multi-agent systems, tracing, and Gen AI Evaluation. Across all variants, local testing, explicit configuration, IAM/API setup, runtime packaging, observability, and cleanup are recurring concerns.",
+  "canonical_workflow": [
+    "Enable the required Google Cloud APIs, configure PROJECT_ID, LOCATION, authentication, IAM roles, and any staging bucket or external credentials.",
+    "Build the agent locally with the chosen framework, test individual tools first, then test the complete local agent or runner before deployment.",
+    "Add state and memory deliberately: use managed sessions for durable chat history, Memory Bank scopes such as user_id for long-term memory, and retrieval or preload tools when the agent needs prior context.",
+    "Package the deployment with explicit requirements, source packages, root_agent.py or entrypoint objects, build options, Dockerfile, Terraform artifacts, or ModuleAgent configuration as required by the framework.",
+    "Deploy to Agent Engine, Agent Runtime, Express Mode, Cloud Run, GKE, or Terraform-managed infrastructure, using staging buckets and reproducible configuration.",
+    "Create sessions or tasks for remote interactions, then query with SDK, REST, streaming, WebSocket, A2A, or direct HTTP clients as appropriate.",
+    "Observe and validate behavior with traces, logs, task polling, session events, memory retrieval, sandbox outputs, and Gen AI Evaluation datasets or metrics.",
+    "Delete deployed agents, sandboxes, staging buckets, experiments, Cloud Run/GKE/Cloud SQL resources, and Memory Bank resources when finished to avoid ongoing charges."
+  ],
+  "best_practices": [
+    "Test tools directly before wiring them into an agent, and test the full agent locally before deploying to Agent Engine.",
+    "Keep deployable agent objects serializable: keep __init__ lightweight and pickle-able, move heavy initialization to set_up, and use lazy initialization when executors or tools have non-pickleable state.",
+    "Wrap ADK agents with AdkApp for Agent Engine deployment and provide session_service, memory_service, and memory tools on the Runner or Agent when using managed state.",
+    "Use stable scopes such as user_id for Memory Bank so memories are isolated per user, client, or domain entity.",
+    "Generate memories from complete sessions or recent events, then retrieve them with scope-based lookup for small profiles or semantic search/top_k for targeted recall.",
+    "Use custom Memory Bank topics only after establishing a default baseline; keep topics focused, provide detailed descriptions with exclusions, and use realistic few-shot examples.",
+    "Persist complete message payloads and session events rather than plain text when frameworks need to reconstruct tool calls, intermediate steps, or conversation history.",
+    "Declare deployment dependencies explicitly through requirements, source packages, build_options, Dockerfiles, or Terraform artifacts so remote Agent Engine containers match the local environment.",
+    "Use Cloud Storage staging buckets and source-based or inline deployments for reproducible builds, CI/CD, and infrastructure-as-code workflows.",
+    "Pass project settings, model settings, credentials, and external API secrets through environment variables or secret-backed deployment mechanisms instead of hardcoding them.",
+    "For generated or untrusted code, use Agent Engine Sandbox or AgentEngineSandboxCodeExecutor instead of running code on the host system.",
+    "Enable tracing, inspect Cloud Trace or OpenInference spans, and convert traces to structured data when debugging tool use, latency, or execution paths.",
+    "Evaluate agents with datasets that include prompts, responses, intermediate events, predicted trajectories, and reference trajectories; start with tool selection before full trajectory and response metrics.",
+    "For A2A agents, define complete Agent Cards and AgentSkill metadata, use context_id/session_id for continuity, update task state with TaskUpdater, and poll until completed or failed before reading artifacts.",
+    "Clean up deployed agents, sandboxes, experiments, staging buckets, Agent Engine resources, GKE/Cloud Run/Cloud SQL resources, and Memory Bank data after tutorials or experiments."
+  ],
+  "common_pitfalls": [
+    "Deploying before local validation often hides simple tool, prompt, packaging, or session bugs behind long-running Agent Engine builds.",
+    "Forgetting to enable required APIs, configure billing, set PROJECT_ID/LOCATION, authenticate, or grant service account IAM roles blocks deployment and tool access.",
+    "Using InMemorySessionService in production or scaled Cloud Run/GKE deployments loses state when processes restart or multiple instances serve requests.",
+    "Changing Memory Bank scope keys or user_id values makes prior memories invisible, and not every conversation produces a memory because Memory Bank stores extracted meaningful facts rather than raw dialogue.",
+    "Assuming wait_for_completion or add_events_to_memory behavior is always immediate is unsafe: blocking generation can slow notebooks, while non-blocking generation may not make memories available right away.",
+    "Putting non-pickleable MCP toolsets, local state, or heavy runtime objects into deployable agents causes serialization issues; root_agent.py, ModuleAgent, set_up, and lazy initialization are common fixes.",
+    "Omitting runtime requirements, source packages, custom installation scripts, or staging bucket permissions causes remote agents to fail even when local notebooks work.",
+    "Ignoring region, preview, and model-availability constraints leads to mismatches: many notebooks default to us-central1, some use global or europe-west1, and preview APIs or Live API endpoints have special requirements."
+  ],
+  "key_models_apis": [
+    "Vertex AI Agent Engine / Agent Runtime",
+    "Agent Platform API",
+    "Vertex AI API",
+    "Vertex AI SDK: google-cloud-aiplatform with agent_engines, adk, and langchain extras",
+    "Google ADK: Agent, Runner, AdkApp, VertexAiSessionService, VertexAiMemoryBankService, PreloadMemoryTool",
+    "Vertex AI Session Service",
+    "Vertex AI Memory Bank",
+    "Agent Engine Sandbox and AgentEngineSandboxCodeExecutor",
+    "Gemini models including gemini-2.5-flash, gemini-2.0-flash, gemini-2.0-flash-live-preview-04-09, gemini-live-2.5-flash-native-audio, gemini-3.5-flash, gemini-3.1-pro-preview, and gemini-3.1-flash-lite",
+    "Embedding models including text-embedding-005 and gemini-embedding-001",
+    "Claude models on Vertex AI including claude-sonnet-4@20250514 and vertex_ai/claude-sonnet-4-5@20250929",
+    "Llama model on Vertex AI Model Garden/MaaS: vertex_ai/meta/llama-3.3-70b-instruct-maas",
+    "A2A SDK and Agent Cards / AgentSkill",
+    "MCP, Cloud API Registry, and MCP Toolbox for Databases",
+    "Gen AI Evaluation / EvalTask / AgentInfo",
+    "Cloud Trace, OpenInference, and Phoenix tracing",
+    "Cloud Storage staging buckets, Artifact Registry, Cloud Build, Cloud Run, GKE, Cloud SQL, Secret Manager, BigQuery, Vertex AI Search, and Managed Agents REST APIs"
+  ],
+  "start_here": "Start with \"Deploy your first agent to Vertex AI Agent Engine\" as the beginner entry point because it introduces Express Mode, ADK deployment patterns, sessions, tracing, and cleanup.",
+  "concept": "Agent Engine",
+  "notebook_count": 49
+}

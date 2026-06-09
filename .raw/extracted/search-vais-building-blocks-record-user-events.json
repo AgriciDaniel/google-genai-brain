@@ -1,0 +1,89 @@
+{
+  "one_liner": "Records real-time search and view-item user events for a Vertex AI Search website datastore.",
+  "summary": "This notebook teaches how to send real-time user events to a Vertex AI Search website datastore using REST calls. It defines helpers to issue a search request, extract attribution tokens and impressions, write search and view-item events, run a synthetic user flow, and purge the recorded events for cleanup.",
+  "models": [],
+  "apis": [
+    "Vertex AI Search",
+    "Discovery Engine API",
+    "Service Usage API"
+  ],
+  "sdks": [
+    "google-auth"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Authenticated REST session",
+      "snippet": "from google.auth import default\nfrom google.auth.transport.requests import AuthorizedSession\n\ncreds, _ = default()\nauthed_session = AuthorizedSession(creds)",
+      "note": "Uses Application Default Credentials with an authorized HTTP session for Discovery Engine REST calls."
+    },
+    {
+      "label": "Search a datastore",
+      "snippet": "response = authed_session.post(\n    f\"https://discoveryengine.googleapis.com/{VAIS_BRANCH}/projects/{project_id}/locations/{location}/collections/default_collection/dataStores/{datastore_id}/servingConfigs/default_search:search\",\n    headers={\"Content-Type\": \"application/json\"},\n    json={\"query\": searchQuery, \"pageSize\": pageSize},\n)",
+      "note": "Runs a Vertex AI Search query against the default serving config and returns results plus an attribution token."
+    },
+    {
+      "label": "Write search event",
+      "snippet": "json={\n    \"eventType\": \"search\",\n    \"userPseudoId\": user_pseudo_id,\n    \"searchInfo\": {\"searchQuery\": search_query},\n    \"documents\": impressions,\n    \"attributionToken\": attribution_token,\n}",
+      "note": "Reports the query, shown impressions, user pseudo ID, and attribution token to userEvents.write."
+    },
+    {
+      "label": "Write view-item event",
+      "snippet": "json={\n    \"attributionToken\": attribution_token,\n    \"eventType\": \"view-item\",\n    \"userPseudoId\": user_pseudo_id,\n    \"documents\": [{\"uri\": viewed_uri}],\n}",
+      "note": "Connects a clicked document URI back to the search interaction using the attribution token."
+    },
+    {
+      "label": "Extract impressions",
+      "snippet": "impressions = [\n    {\"uri\": result[\"document\"][\"derivedStructData\"][\"link\"]}\n    for result in search_resp.json()[\"results\"]\n]",
+      "note": "Builds the documents list from returned website result links before reporting the search event."
+    },
+    {
+      "label": "Purge test events",
+      "snippet": "response = authed_session.post(\n    f\"https://discoveryengine.googleapis.com/{VAIS_BRANCH}/projects/{project_id}/locations/{location}/collections/default_collection/dataStores/{datastore_id}/userEvents:purge\",\n    headers={\"Content-Type\": \"application/json\"},\n    json={\"filter\": purge_filter},\n)",
+      "note": "Removes recorded notebook events with a filter such as userPseudoId for cleanup."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need to explicitly report real-time search and click behavior to Vertex AI Search for ranking and analytics signals.",
+  "gotchas": [
+    "Requires an existing advanced website search datastore.",
+    "The datastore location is set at creation and must match requests; the notebook uses global with options global, us, and eu.",
+    "The notebook uses VAIS_BRANCH v1 because the feature is available in GA.",
+    "Running outside Colab requires Google Cloud authentication such as Application Default Credentials.",
+    "The notebook recommends Owner role, or at least serviceusage.serviceUsageAdmin, iam.serviceAccountAdmin, and discoveryengine.admin.",
+    "Discovery Engine API must be enabled for the project.",
+    "If results are post-processed outside VAIS, the final explicit impressions list should be provided instead of blindly using the VAIS response order.",
+    "For non-website datastores, documents may need to be identified with fields such as document id instead of URI."
+  ],
+  "best_practices": [
+    "Report both search events and view-item events with the same attribution token.",
+    "Include the impressions shown to the user in the search event.",
+    "Use userPseudoId to associate events with a user without requiring a named account.",
+    "Use JavaScript Pixel as the recommended alternative when the customer can control the page source.",
+    "Purge synthetic notebook events after testing.",
+    "Use the correct datastore location in all Discovery Engine requests."
+  ],
+  "concepts": [
+    "Vertex AI Search",
+    "Applied Use Cases",
+    "RAG & Grounding"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI Search"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "search/vais-building-blocks/record_user_events.ipynb",
+  "title": "Recording Real-Time User Events in Vertex AI Search Datastores",
+  "area": "search",
+  "area_label": "Vertex AI Search",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/search/vais-building-blocks/record_user_events.ipynb",
+  "slug": "search-vais-building-blocks-record-user-events",
+  "source_sha1": "821ae9b166a412949dcbbbc88a518a04687aaeac",
+  "signals": [
+    "agent",
+    "bigquery",
+    "discoveryengine",
+    "rag",
+    "vertexai"
+  ]
+}

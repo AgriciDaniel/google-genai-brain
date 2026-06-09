@@ -1,0 +1,92 @@
+{
+  "one_liner": "Evaluates Vertex AI RAG Engine retrieval quality and tunes chunking, top-k, threshold, and embedding settings.",
+  "summary": "The notebook shows how to evaluate retrieval quality for a Vertex AI RAG Engine corpus using BEIR-FiQA or another BEIR dataset. It creates or reuses a RagCorpus, imports documents from Cloud Storage with configurable chunk size and overlap, runs retrieval queries, and computes recall@k, precision@k, and nDCG@k. It then explains how to tune retrieval hyperparameters and clean up the RagCorpus.",
+  "models": [
+    "publishers/google/models/text-embedding-005"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "beir",
+    "google-cloud-storage",
+    "vertexai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "import vertexai\n\nPROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the Google Cloud project and region before using Vertex AI RAG Engine."
+    },
+    {
+      "label": "Create RAG corpus",
+      "snippet": "from vertexai.preview import rag\n\nembedding_model_config = rag.EmbeddingModelConfig(\n    publisher_model=\"publishers/google/models/text-embedding-005\"\n)\nrag_corpus = rag.create_corpus(\n    display_name=\"test-corpus\",\n    description=\"A test corpus where we import the BEIR-FiQA-2018 dataset\",\n    embedding_model_config=embedding_model_config,\n)",
+      "note": "Creates a RagCorpus with an explicit embedding model for retrieval evaluation."
+    },
+    {
+      "label": "Import files with chunking",
+      "snippet": "paths = [CURRENT_BUCKET_PATH + f\"/{i}/\" for i in range(num_subdirectories)]\n\nimport_rag_files_from_gcs(\n    paths=paths,\n    chunk_size=512,\n    chunk_overlap=102,\n    corpus_name=rag_corpus.name,\n)",
+      "note": "Ingests Cloud Storage files into the corpus with tunable chunk size and overlap."
+    },
+    {
+      "label": "Retrieve contexts",
+      "snippet": "contexts = rag.retrieval_query(\n    rag_resources=[rag.RagResource(rag_corpus=corpus_name)],\n    text=query,\n    similarity_top_k=top_k,\n    vector_distance_threshold=0.5,\n).contexts.contexts",
+      "note": "Runs RAG Engine retrieval with configurable top-k and vector distance threshold."
+    },
+    {
+      "label": "Evaluate retrieval metrics",
+      "snippet": "calculate_document_level_metrics(\n    queries,\n    qrels,\n    [5, 10, 100],\n    corpus_name=rag_corpus.name,\n)",
+      "note": "Computes retrieval quality metrics across multiple k values."
+    }
+  ],
+  "when_to_use": "Use this pattern when tuning a Vertex AI RAG Engine corpus and measuring retrieval quality before evaluating generated answers.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "Colab requires authenticate_user before using Google Cloud resources.",
+    "The notebook installs packages and then restarts the runtime.",
+    "Application Default Credentials and quota project are configured with gcloud commands.",
+    "Option A uses only the public BEIR-FiQA dataset; other BEIR datasets require Option B upload and ingestion.",
+    "Do not run all corpus setup options together.",
+    "Import uses max_embedding_requests_per_min=1400, implying embedding request rate limits matter.",
+    "The notebook uses vertexai.preview.rag, indicating preview API surface."
+  ],
+  "best_practices": [
+    "Evaluate retrieval quality because poor retrieval can lead to irrelevant, incomplete, or hallucinated output.",
+    "Tune chunk size, chunk overlap, top-k, vector distance threshold, and embedding model based on recall, precision, and nDCG.",
+    "Use recall@k, precision@k, and nDCG@k to evaluate retrieval from different perspectives.",
+    "Reduce chunk size, increase chunk overlap, or increase top-k when recall is too low.",
+    "Reduce top-k, reduce chunk overlap, or increase chunk size when precision is too low.",
+    "Consider changing the embedding model when nDCG is low.",
+    "Clean up the RagCorpus after evaluation to free up resources."
+  ],
+  "concepts": [
+    "RAG & Grounding",
+    "Evaluation",
+    "Embeddings & Vector Search"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Cloud Storage"
+  ],
+  "difficulty": "advanced",
+  "domain": "finance",
+  "rel_path": "gemini/rag-engine/rag_engine_evaluation.ipynb",
+  "title": "Advanced RAG Techniques - Vertex RAG Engine Retrieval Quality Evaluation and Hyperparameters Tuning",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/rag-engine/rag_engine_evaluation.ipynb",
+  "slug": "gemini-rag-engine-rag-engine-evaluation",
+  "source_sha1": "345f22f82bbd39948fd34a89a4a75ad9d59cd056",
+  "signals": [
+    "bigquery",
+    "embedding",
+    "evaluation",
+    "gemini",
+    "google.cloud.aiplatform",
+    "rag",
+    "vertexai"
+  ]
+}

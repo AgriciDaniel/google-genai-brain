@@ -1,0 +1,84 @@
+{
+  "one_liner": "Builds a LangGraph currency analysis agent using Gemini on Vertex AI and an exchange-rate API.",
+  "summary": "This notebook teaches how to orchestrate a multi-stage AI agent with LangGraph and Gemini API in Vertex AI. The workflow retrieves exchange rates through a LangChain tool, loops through tool calls, reviews the results with Gemini, and generates a financial summary report. It also demonstrates memory-backed graph execution and streaming node outputs.",
+  "models": [
+    "gemini-3.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Frankfurter API"
+  ],
+  "sdks": [
+    "langgraph",
+    "langchain-google-genai",
+    "langchain",
+    "requests"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Gemini chat model",
+      "snippet": "model = ChatGoogleGenerativeAI(\n    model=\"gemini-3.5-flash\",\n    project=PROJECT_ID,\n    location=LOCATION,\n    enterprise=True,\n)",
+      "note": "Configures Gemini through the LangChain Google GenAI integration with project and location settings."
+    },
+    {
+      "label": "Define API-backed tool",
+      "snippet": "@tool\ndef get_exchange_rate(currency_from=\"USD\", currency_to=\"EUR\", currency_date=\"latest\"):\n    response = requests.get(\n        f\"https://api.frankfurter.app/{currency_date}\",\n        params={\"from\": currency_from, \"to\": currency_to},\n    )\n    return response.json()",
+      "note": "Wraps an external exchange-rate API as a LangChain tool that the agent can call."
+    },
+    {
+      "label": "Route tool calls",
+      "snippet": "def should_continue(state: AgentState) -> str:\n    messages = state[\"messages\"]\n    last_message = messages[-1]\n    if last_message.tool_calls:\n        return \"tools\"\n    return \"review\"",
+      "note": "Uses the model response to decide whether the graph should execute tools or proceed to review."
+    },
+    {
+      "label": "Compile graph with memory",
+      "snippet": "workflow = StateGraph(AgentState)\nworkflow.add_node(\"agent\", agent_node)\nworkflow.add_node(\"tools\", tool_node)\nworkflow.add_node(\"review\", review_node)\nworkflow.add_node(\"report\", report_node)\ngraph = workflow.compile(checkpointer=memory)",
+      "note": "Builds a stateful LangGraph workflow with distinct agent, tool, review, and report stages."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need a Gemini-powered agent to call external APIs, validate results, and generate a structured report.",
+  "gotchas": [
+    "Requires a Google Cloud project with the Vertex AI API enabled.",
+    "Colab users must run notebook authentication before using the model.",
+    "PROJECT_ID falls back to the GOOGLE_CLOUD_PROJECT environment variable.",
+    "LOCATION defaults to global from GOOGLE_CLOUD_REGION when not set.",
+    "The exchange-rate data depends on the external Frankfurter API being available.",
+    "The report prompt avoids currency symbols because they might break output rendering."
+  ],
+  "best_practices": [
+    "Separate the workflow into distinct nodes for API interaction, data validation, and report generation.",
+    "Use LangChain tools to expose external data sources to the agent.",
+    "Use conditional graph edges to route between tool execution and review.",
+    "Compile the graph with MemorySaver to support state management.",
+    "Use system and user prompts to define tool usage and the analysis task."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Function Calling & Tools",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "LangGraph",
+    "Gemini",
+    "Function Calling"
+  ],
+  "difficulty": "intermediate",
+  "domain": "finance",
+  "rel_path": "gemini/orchestration/intro_langgraph_gemini.ipynb",
+  "title": "From API to Report: Building a Currency Analysis Agent with LangGraph and Gemini",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/orchestration/intro_langgraph_gemini.ipynb",
+  "slug": "gemini-orchestration-intro-langgraph-gemini",
+  "source_sha1": "6d41e36b8abf7d20fed1396bcf2a241412589092",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "langchain",
+    "langgraph",
+    "rag",
+    "tool"
+  ]
+}

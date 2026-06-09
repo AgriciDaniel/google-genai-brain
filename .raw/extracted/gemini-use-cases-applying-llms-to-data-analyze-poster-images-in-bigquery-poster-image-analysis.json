@@ -1,0 +1,92 @@
+{
+  "one_liner": "Analyzes movie poster images in BigQuery with Gemini, embeddings, and vector search.",
+  "summary": "This notebook teaches how to use Gemini models from BigQuery to analyze unstructured movie poster images stored in Cloud Storage. It creates a BigQuery object table, uses AI.GENERATE to extract movie title and release year from posters, then generates summaries. It also uses AI.EMBED and VECTOR_SEARCH to match poster-derived metadata to IMDB records and join ratings data for deeper analysis.",
+  "models": [
+    "gemini-embedding-001"
+  ],
+  "apis": [
+    "Vertex AI API",
+    "BigQuery",
+    "BigQuery ML",
+    "BigQuery Connection API",
+    "Cloud Storage"
+  ],
+  "sdks": [],
+  "key_code_patterns": [
+    {
+      "label": "Enable required APIs",
+      "snippet": "!gcloud services enable aiplatform.googleapis.com bigqueryconnection.googleapis.com",
+      "note": "BigQuery needs Vertex AI and connection APIs enabled before calling AI functions over external data."
+    },
+    {
+      "label": "Create cloud resource connection",
+      "snippet": "!bq mk --connection --location=us \\\n    --connection_type=CLOUD_RESOURCE gemini_conn",
+      "note": "The BigQuery connection lets an object table reference Cloud Storage and access Vertex AI models."
+    },
+    {
+      "label": "Create poster object table",
+      "snippet": "CREATE OR REPLACE EXTERNAL TABLE `gemini_demo.movie_posters`\nWITH CONNECTION `us.gemini_conn`\nOPTIONS (\n  object_metadata = 'SIMPLE',\n  uris = ['gs://cloud-samples-data/vertex-ai/dataset-management/datasets/classic-movie-posters/*']\n);",
+      "note": "Object tables expose Cloud Storage image objects as queryable BigQuery rows."
+    },
+    {
+      "label": "Generate structured image analysis",
+      "snippet": "SELECT uri,\n  STRING(OBJ.GET_ACCESS_URL(ref,'r').access_urls.read_url) AS signed_url,\n  AI.GENERATE(\n    prompt => ('What is the movie title and year of release for this poster?', OBJ.GET_ACCESS_URL(ref, 'r')),\n    output_schema => 'title STRING, year INT64'\n  ).* EXCEPT(full_response,status)\nFROM `gemini_demo.movie_posters`;",
+      "note": "AI.GENERATE can run multimodal analysis directly over object table image references and return typed fields."
+    },
+    {
+      "label": "Generate embeddings in SQL",
+      "snippet": "SELECT title, year, uri,\n  AI.EMBED(\n    content => 'The movie titled ' || title || ' from the year ' || year,\n    endpoint => 'gemini-embedding-001'\n  ).result AS embedding\nFROM `gemini_demo.movie_posters_results`;",
+      "note": "AI.EMBED creates vector representations for title-year text inside BigQuery."
+    },
+    {
+      "label": "Match with vector search",
+      "snippet": "SELECT query.uri AS poster_uri,\n  base.title AS imdb_title,\n  base.movie_id AS imdb_movie_id,\n  distance\nFROM VECTOR_SEARCH(\n  TABLE `gemini_demo.imdb_movies_embeddings`, 'embedding',\n  TABLE `gemini_demo.movie_posters_results_embeddings`, 'embedding',\n  top_k => 1,\n  distance_type => 'COSINE'\n);",
+      "note": "VECTOR_SEARCH performs similarity joins between poster-derived embeddings and IMDB movie embeddings."
+    }
+  ],
+  "when_to_use": "Use this pattern when unstructured Cloud Storage images need to be analyzed with Gemini and joined to structured BigQuery data.",
+  "gotchas": [
+    "The notebook uses billable BigQuery, BigQuery ML, and Vertex AI API services.",
+    "The Vertex AI API and BigQuery Connection API must be enabled.",
+    "A Cloud resource connection is created in location us and the dataset uses location US.",
+    "User accounts running Vertex AI model queries need BigQuery Job User and Vertex AI User roles.",
+    "For non-public Cloud Storage buckets, the connection service account needs the Storage Object Viewer role.",
+    "Cleanup requires deleting the project or removing the gemini_demo dataset."
+  ],
+  "best_practices": [
+    "Create a dedicated dataset for the demo resources.",
+    "Use a Cloud resource connection for BigQuery access to Cloud Storage objects.",
+    "Use output_schema with AI.GENERATE when extracting structured fields.",
+    "Store intermediate Gemini analysis and embedding results in BigQuery tables.",
+    "Use public datasets and joins to enrich generated analysis with structured metadata.",
+    "Clean up created BigQuery resources after the tutorial."
+  ],
+  "concepts": [
+    "Gemini Capabilities",
+    "Embeddings & Vector Search",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "BigQuery",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "media",
+  "rel_path": "gemini/use-cases/applying-llms-to-data/analyze-poster-images-in-bigquery/poster_image_analysis.ipynb",
+  "title": "Analyzing movie posters in BigQuery with Gemini",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/applying-llms-to-data/analyze-poster-images-in-bigquery/poster_image_analysis.ipynb",
+  "slug": "gemini-use-cases-applying-llms-to-data-analyze-poster-images-in-bigquery-poster-image-analysis",
+  "source_sha1": "82c234011b1f799c60e69a310ee7a4b5d7b9d5e2",
+  "signals": [
+    "bigquery",
+    "embedding",
+    "gemini",
+    "rag",
+    "vector_search",
+    "vertexai"
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "one_liner": "Shows BigQuery multimodal analysis over structured tables and GCS media using ObjectRefs and Gemini.",
+  "summary": "The notebook teaches how BigQuery ObjectRefs let SQL queries combine structured BigQuery rows with unstructured files in Google Cloud Storage. It demonstrates two workflows: creating ObjectRefs through an object table and creating them programmatically with OBJ.MAKE_REF and OBJ.FETCH_METADATA. It then runs multimodal AI queries with AI.GENERATE_BOOL, AI.GENERATE, and AI.GENERATE_TABLE to analyze audio, images, video, text, and arrays of ObjectRefs.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "BigQuery",
+    "BigQuery ML",
+    "Vertex AI",
+    "BigQuery Connection",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google.colab.data_table"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create cloud resource connection",
+      "snippet": "bq mk --connection --location=us \\\n  --connection_type=CLOUD_RESOURCE test_connection",
+      "note": "Lets BigQuery access Vertex AI services through a managed connection."
+    },
+    {
+      "label": "Grant connection service account access",
+      "snippet": "gcloud projects add-iam-policy-binding $PROJECT_ID \\\n  --member=serviceAccount:$SERVICE_ACCT_EMAIL \\\n  --role='roles/storage.objectViewer'\ngcloud projects add-iam-policy-binding $PROJECT_ID \\\n  --member=serviceAccount:$SERVICE_ACCT_EMAIL \\\n  --role='roles/aiplatform.user'",
+      "note": "The connection service account needs GCS object access and Vertex AI user permissions."
+    },
+    {
+      "label": "Create object table ObjectRefs",
+      "snippet": "CREATE OR REPLACE EXTERNAL TABLE `bq_mm_tutorial.object_table`\nWITH CONNECTION `us.test_connection`\nOPTIONS (\n  object_metadata = 'SIMPLE',\n  uris = ['gs://sample-data-and-media/customer-support/calls/*.mp3']\n);",
+      "note": "An object table automatically creates a ref ObjectRef column for files in GCS."
+    },
+    {
+      "label": "Join structured rows to media refs",
+      "snippet": "CREATE OR REPLACE TABLE `bq_mm_tutorial.calls_combined` AS\nSELECT c.*, o.ref\nFROM `bq_mm_tutorial.calls` AS c\nLEFT JOIN `bq_mm_tutorial.object_table` AS o\nON c.call_id = REGEXP_EXTRACT(o.uri, r'calls/([^.]+)')",
+      "note": "Builds one multimodal table containing business fields and a pointer to call audio."
+    },
+    {
+      "label": "Filter with multimodal boolean generation",
+      "snippet": "SELECT company_name, customer_name, product_name\nFROM `bq_mm_tutorial.calls_combined`\nWHERE company_revenue > 15000000\nAND AI.GENERATE_BOOL(\n  prompt => ('Wants to buy something', ref),\n  connection_id => 'us.test_connection').result",
+      "note": "Combines normal SQL predicates with Gemini analysis of referenced audio."
+    },
+    {
+      "label": "Create refs from URI columns",
+      "snippet": "OBJ.FETCH_METADATA(OBJ.MAKE_REF(m.audio_uri, 'us.test_connection')) AS audio_ref,\nOBJ.FETCH_METADATA(OBJ.MAKE_REF(m.image_uri, 'us.test_connection')) AS image_ref,\nOBJ.FETCH_METADATA(OBJ.MAKE_REF(m.video_uri, 'us.test_connection')) AS video_ref",
+      "note": "Converts stored GCS URI strings into metadata-enriched ObjectRef fields."
+    },
+    {
+      "label": "Create a remote Gemini model",
+      "snippet": "CREATE OR REPLACE MODEL `bq_mm_tutorial.gemini`\nREMOTE WITH CONNECTION `us.test_connection`\nOPTIONS(ENDPOINT = 'gemini-2.5-flash');",
+      "note": "AI.GENERATE_TABLE uses this BigQuery remote model to call Gemini."
+    },
+    {
+      "label": "Generate structured multimodal output",
+      "snippet": "SELECT ticket_id, issue, urgency_score, city_response_department\nFROM AI.GENERATE_TABLE(\n  MODEL `bq_mm_tutorial.gemini`,\n  (SELECT (description, image_ref, audio_ref, video_ref) AS prompt,\n          ticket_id, description\n   FROM `bq_mm_tutorial.reports_mm`),\n  STRUCT('issue STRING, urgency_score INT64, city_response_department STRING' AS output_schema)\n)",
+      "note": "Passes text, image, audio, and video refs into one model call and returns typed columns."
+    }
+  ],
+  "when_to_use": "Use this pattern when SQL teams need to analyze BigQuery tables together with GCS-hosted images, audio, or video without moving files into table rows.",
+  "gotchas": [
+    "Billing must be enabled and the BigQuery, BigQuery Connection, and Vertex AI APIs must be enabled.",
+    "The notebook creates the BigQuery connection and dataset in the US location and uses connection id us.test_connection.",
+    "The connection service account must have roles/storage.objectViewer and roles/aiplatform.user.",
+    "IAM changes may need about 60 seconds to propagate before later cells succeed.",
+    "Local JupyterLab use requires Cloud SDK setup and gcloud auth login.",
+    "AI.GENERATE_TABLE requires a BigQuery remote model before calling Gemini."
+  ],
+  "best_practices": [
+    "Use ObjectRefs as secure pointers instead of storing unstructured file bytes in BigQuery tables.",
+    "Use object tables when every file in a GCS path should automatically become an ObjectRef row.",
+    "Use OBJ.MAKE_REF and OBJ.FETCH_METADATA when URI columns already exist in structured tables.",
+    "Join structured records with ObjectRef columns to create a reusable multimodal table.",
+    "Define output_schema for AI.GENERATE and AI.GENERATE_TABLE to return typed, queryable results.",
+    "Aggregate ObjectRefs with ARRAY_AGG when generating grouped summaries.",
+    "Clean up BigQuery tables, remote models, connections, and datasets after the tutorial."
+  ],
+  "concepts": [
+    "Gemini Capabilities",
+    "RAG & Grounding",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "BigQuery",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "public sector",
+  "rel_path": "gemini/use-cases/applying-llms-to-data/multimodal-analysis-bigquery/analyze_multimodal_data_bigquery.ipynb",
+  "title": "Analyze Multimodal Data in BigQuery",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/applying-llms-to-data/multimodal-analysis-bigquery/analyze_multimodal_data_bigquery.ipynb",
+  "slug": "gemini-use-cases-applying-llms-to-data-multimodal-analysis-bigquery-analyze-multimodal-data-bigquery",
+  "source_sha1": "4566a5372be88ee3f01d8a0b0c285d9eef1a99d7",
+  "signals": [
+    "bigquery",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

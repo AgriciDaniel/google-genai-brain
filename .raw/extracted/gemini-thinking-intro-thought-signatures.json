@@ -1,0 +1,77 @@
+{
+  "one_liner": "Shows how Gemini thought signatures preserve reasoning context across multi-turn function calling.",
+  "summary": "This notebook teaches the Gemini API thought signatures feature using the Google Gen AI SDK on Vertex AI. It walks through a conditional thermostat workflow where Gemini first calls a weather function, then receives the tool result plus prior model content containing the thought signature, then decides whether to call a thermostat function and generate a final response.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Gemini API"
+  ],
+  "sdks": [
+    "google-genai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create Vertex AI GenAI client",
+      "snippet": "from google import genai\n\nclient = genai.Client(\n    vertexai=True,\n    project=PROJECT_ID,\n    location=\"global\",\n)",
+      "note": "Connects the Google Gen AI SDK to the generative AI service on Vertex AI."
+    },
+    {
+      "label": "Declare function tools",
+      "snippet": "thermostat_tools = Tool(\n    function_declarations=[\n        get_weather_declaration,\n        set_thermostat_declaration,\n    ]\n)",
+      "note": "Gives the model two callable functions and lets it choose which tool to invoke."
+    },
+    {
+      "label": "Enable thinking with tools",
+      "snippet": "config = GenerateContentConfig(\n    tools=[thermostat_tools],\n    thinking_config=ThinkingConfig(\n        include_thoughts=True,\n    ),\n)",
+      "note": "Requests tool use with thinking enabled so responses can include thought summaries and thought signatures."
+    },
+    {
+      "label": "Return tool result with history",
+      "snippet": "contents.append(response_turn_1.candidates[0].content)\ncontents.append(Content(\n    role=\"tool\",\n    parts=[Part.from_function_response(\n        name=tool_call_1.name,\n        response=result_1,\n    )],\n))",
+      "note": "Preserves the prior model turn, including its thought signature, before sending the function response back."
+    }
+  ],
+  "when_to_use": "Use this pattern for multi-turn Gemini workflows where sequential tool calls depend on earlier reasoning and tool results.",
+  "gotchas": [
+    "Requires Google Cloud project authentication or Vertex AI API Key Express Mode.",
+    "PROJECT_ID must be set directly or via GOOGLE_CLOUD_PROJECT.",
+    "Notebook uses LOCATION = \"global\".",
+    "include_thoughts can only be enabled when thinking is enabled.",
+    "The functions are mock implementations, not real weather or thermostat APIs."
+  ],
+  "best_practices": [
+    "Pass the model's previous response content back into contents so the thought signature is preserved.",
+    "Send function execution results as role=\"tool\" with Part.from_function_response.",
+    "Group related function declarations in a Tool so the model can choose the needed function.",
+    "Use thought signatures for multi-turn interactions with external tools that require reasoning context."
+  ],
+  "concepts": [
+    "Function Calling & Tools",
+    "Gemini Capabilities"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Function Calling",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/thinking/intro_thought_signatures.ipynb",
+  "title": "Intro to thought signatures",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/thinking/intro_thought_signatures.ipynb",
+  "slug": "gemini-thinking-intro-thought-signatures",
+  "source_sha1": "14fb581f28ce5777be5c6b3832bd7a9a2dfe73d4",
+  "signals": [
+    "bigquery",
+    "function_call",
+    "gemini",
+    "google.genai",
+    "tool",
+    "vertexai"
+  ]
+}

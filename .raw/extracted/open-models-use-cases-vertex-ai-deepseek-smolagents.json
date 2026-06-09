@@ -1,0 +1,127 @@
+{
+  "one_liner": "Deploys DeepSeek R1 Distill Qwen 7B on Vertex AI and wraps it in a smolagents math verifier agent.",
+  "summary": "The notebook shows how to upload a Hugging Face DeepSeek model to Vertex AI Model Registry, deploy it to a Vertex AI endpoint, and call it with a vLLM chat-completions payload. It then builds a Hugging Face smolagents CodeAgent that uses Gemini for orchestration and the deployed DeepSeek endpoint as a math verification tool. The workflow evaluates the agent with Vertex AI Gen AI Evaluation metrics and deploys the custom smolagents app to Vertex AI Reasoning Engine.",
+  "models": [
+    "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+    "google/gemini-2.0-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Vertex AI Model Registry",
+    "Vertex AI Prediction",
+    "Vertex AI Reasoning Engine",
+    "Vertex AI Gen AI Evaluation",
+    "Vertex AI Experiments",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "openai",
+    "smolagents",
+    "huggingface_hub",
+    "google-auth",
+    "pandas",
+    "plotly"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI with staging bucket",
+      "snippet": "PROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nBUCKET_URI = f\"gs://{PROJECT_ID}-bucket\"\n! gsutil mb -p $PROJECT_ID -l $LOCATION $BUCKET_URI\nvertexai.init(project=PROJECT_ID, location=LOCATION, staging_bucket=BUCKET_URI)",
+      "note": "Sets project, region, and Cloud Storage staging before uploading and deploying resources."
+    },
+    {
+      "label": "Upload Hugging Face model with vLLM container",
+      "snippet": "deepseek_model = aiplatform.Model.upload(\n    display_name=MODEL_ID.replace(\"/\", \"--\").lower(),\n    serving_container_image_uri=\"us-docker.pkg.dev/deeplearning-platform-release/vertex-model-garden/vllm-inference.cu121.0-6.ubuntu2204.py310\",\n    serving_container_args=[\"python\", \"-m\", \"vllm.entrypoints.api_server\", f\"--model={MODEL_ID}\", \"--tensor-parallel-size=1\", \"--max-model-len=16384\", \"--enforce-eager\"],\n    serving_container_environment_variables={\"HF_TOKEN\": get_token(), \"DEPLOY_SOURCE\": \"notebook\"},\n)",
+      "note": "Registers the Hugging Face DeepSeek model in Vertex AI using the Model Garden vLLM serving image."
+    },
+    {
+      "label": "Deploy model to GPU endpoint",
+      "snippet": "deepseek_endpoint = aiplatform.Endpoint.create(\n    display_name=MODEL_ID.replace(\"/\", \"--\").lower() + \"-endpoint\"\n)\ndeployed_deepseek_model = deepseek_model.deploy(\n    endpoint=deepseek_endpoint,\n    machine_type=\"g2-standard-12\",\n    accelerator_type=\"NVIDIA_L4\",\n    accelerator_count=1,\n    sync=False,\n)",
+      "note": "Creates an online prediction endpoint backed by an NVIDIA L4 GPU deployment."
+    },
+    {
+      "label": "Call deployed model with chat-completions payload",
+      "snippet": "prediction_request = {\"instances\": [{\n    \"@requestFormat\": \"chatCompletions\",\n    \"messages\": [{\"role\": \"user\", \"content\": \"Count the number of 'r' in the word Strawberry\"}],\n    \"max_tokens\": 2048,\n    \"temperature\": 0.7,\n}]}\noutput = deployed_deepseek_model.predict(instances=prediction_request[\"instances\"])",
+      "note": "Uses Vertex AI endpoint prediction with the vLLM OpenAI-style chat-completions request format."
+    },
+    {
+      "label": "OpenAI client for Vertex AI endpoint",
+      "snippet": "self.client = openai.OpenAI(\n    base_url=f\"https://{location}-aiplatform.googleapis.com/v1beta1/projects/{project_id}/locations/{location}/endpoints/{endpoint_id}\",\n    api_key=self.credentials.token,\n)\nresponse = self.client.chat.completions.create(**completion_kwargs)",
+      "note": "Adapts smolagents Model to call Vertex AI through the OpenAI-compatible client interface."
+    },
+    {
+      "label": "DeepSeek endpoint as smolagents tool",
+      "snippet": "class DeepSeekMathVerifierTool(Tool):\n    name = \"math_verifier\"\n    inputs = {\"content\": {\"type\": \"string\", \"description\": \"a text containing math\"}}\n    output_type = \"string\"\n    def forward(self, content: str):\n        return self.endpoint.predict(instances=[{\"@requestFormat\": \"chatCompletions\", \"messages\": [{\"role\": \"user\", \"content\": str(content)}]}])",
+      "note": "Wraps the deployed DeepSeek endpoint as a callable tool for agent-side math verification."
+    },
+    {
+      "label": "Evaluate tool trajectories",
+      "snippet": "response_tool_metrics = [\n    \"trajectory_exact_match\",\n    \"trajectory_in_order_match\",\n    \"coherence\",\n]\nresponse_eval_tool_task = EvalTask(dataset=eval_data, metrics=response_tool_metrics, experiment=EXPERIMENT_NAME)\nresponse_eval_tool_result = response_eval_tool_task.evaluate(experiment_run_name=EXPERIMENT_RUN_NAME, runnable=agent_parsed_response)",
+      "note": "Runs Vertex AI Gen AI Evaluation on agent responses and tool-use trajectories."
+    },
+    {
+      "label": "Deploy custom agent to Reasoning Engine",
+      "snippet": "remote_custom_agent = reasoning_engines.ReasoningEngine.create(\n    local_custom_agent,\n    requirements=[\"google-cloud-aiplatform[reasoningengine]\", \"openai\", \"smolagents\", \"cloudpickle==3.0.0\", \"pydantic>=2.10\", \"requests\"],\n)\noutput = remote_custom_agent.query(input=\"Count the number of 'r' in the word Strawberry. Verify the answer\")",
+      "note": "Packages and deploys the smolagents application as a managed Vertex AI Reasoning Engine app."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need a managed Vertex AI agent that orchestrates with Gemini and calls a Hugging Face open model endpoint as a custom tool.",
+  "gotchas": [
+    "Vertex AI API must be enabled in an existing Google Cloud project.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "A Hugging Face token is required and passed as HF_TOKEN for downloading the model from Hugging Face Hub.",
+    "The notebook creates a Cloud Storage bucket with gsutil before Vertex AI initialization.",
+    "Deployment uses NVIDIA_L4 GPU resources and notes that enough GPU quota is required.",
+    "The notebook states model deployment can take around 20 minutes.",
+    "Runtime restart is required after installing packages.",
+    "The custom OpenAI client uses refreshed Google Cloud credentials as the API key and refreshes tokens in a background thread.",
+    "Cleanup flags default to False, so bucket, endpoint, model, and remote agent are not deleted unless changed."
+  ],
+  "best_practices": [
+    "Use environment variables GOOGLE_CLOUD_PROJECT and GOOGLE_CLOUD_REGION as fallbacks for project and location.",
+    "Initialize vertexai with project, location, and staging_bucket before creating Vertex AI resources.",
+    "Use Vertex AI Model Registry to manage the imported Hugging Face model lifecycle.",
+    "Use a dedicated endpoint display name derived from the model ID.",
+    "Set explicit serving container predict route, health route, port, and environment variables for the vLLM container.",
+    "Define smolagents tools with name, description, inputs, and output_type.",
+    "Parse agent logs into predicted_trajectory before sending results to evaluation.",
+    "Evaluate both response quality and tool trajectory with trajectory_exact_match, trajectory_in_order_match, and coherence.",
+    "Specify Reasoning Engine deployment requirements explicitly."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "Evaluation",
+    "Open & Partner Models"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Agent Engine",
+    "Imagen",
+    "Gen AI Evaluation Service",
+    "Function Calling",
+    "Model Garden",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "",
+  "rel_path": "open-models/use-cases/vertex_ai_deepseek_smolagents.ipynb",
+  "title": "Build and deploy a Hugging Face smolagent using DeepSeek-r1 on Vertex AI",
+  "area": "open-models",
+  "area_label": "Open Models",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/open-models/use-cases/vertex_ai_deepseek_smolagents.ipynb",
+  "slug": "open-models-use-cases-vertex-ai-deepseek-smolagents",
+  "source_sha1": "a90af430149ef98790b9cb3357092eeae6f8b965",
+  "signals": [
+    "agent",
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "google.cloud.aiplatform",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

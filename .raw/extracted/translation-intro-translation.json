@@ -1,0 +1,70 @@
+{
+  "one_liner": "Translates English text to Spanish with Cloud Translation API and a Cloud Storage-backed glossary.",
+  "summary": "This notebook teaches basic use of the Google Cloud Translation API for translating text from English to Spanish. It sets project, region, and authentication, creates a TranslationServiceClient, defines helpers for text translation and glossary creation, then demonstrates default translation versus glossary-based translation for Google Cloud product names.",
+  "models": [],
+  "apis": [
+    "Cloud Translation API",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-translate"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create Translation client",
+      "snippet": "from google.cloud import translate\n\nclient = translate.TranslationServiceClient()",
+      "note": "Creates the Cloud Translation API client used for translate and glossary requests."
+    },
+    {
+      "label": "Translate text",
+      "snippet": "response = client.translate_text(\n    request=translate.TranslateTextRequest(\n        parent=client.common_location_path(project_id, location),\n        contents=[text],\n        source_language_code=\"en\",\n        target_language_code=\"es\",\n    )\n)",
+      "note": "Shows the core request shape for translating English input text to Spanish."
+    },
+    {
+      "label": "Optional glossary config",
+      "snippet": "glossary_config=(\n    translate.TranslateTextGlossaryConfig(glossary=glossary)\n    if glossary\n    else None\n)",
+      "note": "Adds a glossary only when supplied, allowing the same helper to handle default and glossary translations."
+    },
+    {
+      "label": "Create glossary from GCS",
+      "snippet": "glossary = translate.Glossary(\n    name=client.glossary_path(project_id, location, glossary_id),\n    language_pair=translate.Glossary.LanguageCodePair(\n        source_language_code=\"en\", target_language_code=\"es\"\n    ),\n    input_config=translate.GlossaryInputConfig(\n        gcs_source=translate.GcsSource(input_uri=input_uri)\n    ),\n)\noperation = client.create_glossary(\n    parent=client.common_location_path(project_id, location), glossary=glossary\n)",
+      "note": "Defines a unidirectional glossary sourced from a Cloud Storage TSV file."
+    }
+  ],
+  "when_to_use": "Use this pattern when translating text with Cloud Translation API and enforcing domain-specific terminology through glossaries.",
+  "gotchas": [
+    "Cloud Translation and Cloud Storage are billable components.",
+    "Translation has documented available regions and optional advanced endpoints.",
+    "Colab requires user authentication, project configuration, and application-default login.",
+    "Glossary source data is read from Cloud Storage, such as a TSV file in a bucket.",
+    "Glossaries are for words or short phrases, usually fewer than five words."
+  ],
+  "best_practices": [
+    "Use environment variables for project ID and region when notebook parameters are not provided.",
+    "Set source_language_code and target_language_code explicitly.",
+    "Use client.common_location_path for regional Translation API resource paths.",
+    "Use glossaries to consistently translate domain-specific words and phrases.",
+    "Check supported language codes and supported content formats in the Translation API documentation."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Translation"
+  ],
+  "entities": [
+    "Cloud Storage"
+  ],
+  "difficulty": "intro",
+  "domain": "",
+  "rel_path": "translation/intro_translation.ipynb",
+  "title": "Getting Started with Translation",
+  "area": "translation",
+  "area_label": "Translation",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/translation/intro_translation.ipynb",
+  "slug": "translation-intro-translation",
+  "source_sha1": "a3458f311a1635d1f04c8eb1afbbeb9d264d98e9",
+  "signals": [
+    "bigquery",
+    "rag",
+    "vertexai"
+  ]
+}

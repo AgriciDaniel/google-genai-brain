@@ -17,6 +17,11 @@ updated: 2026-06-09
 ## Stack
 - Manifests: requirements.txt
 
+## Screenshots & assets
+
+![[gemini-use-cases-applying-llms-to-data-gemini-and-documentai-for-entity-extraction-diagram.png]]
+*diagram.png*
+
 ## Area
 - [[Gemini Notebooks]]
 

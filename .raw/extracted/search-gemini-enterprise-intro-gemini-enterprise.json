@@ -1,0 +1,80 @@
+{
+  "one_liner": "Shows how to call Gemini Enterprise search and answer APIs with the Discovery Engine Python SDK.",
+  "summary": "This notebook introduces Gemini Enterprise as an AI-powered enterprise search and productivity tool. It installs the Discovery Engine client library, authenticates the notebook environment, configures project, location, and engine IDs, then demonstrates search() and answer_query() calls. The workflow retrieves search summaries, snippets, extractive answers, generated answers, citations, and includes a cleanup example for deleting a search engine.",
+  "models": [
+    "gemini-2.0-flash/answer_gen/v2"
+  ],
+  "apis": [
+    "Gemini Enterprise",
+    "Discovery Engine Search",
+    "Discovery Engine AnswerQuery"
+  ],
+  "sdks": [
+    "google-cloud-discoveryengine"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Location-aware client",
+      "snippet": "client_options = (\n    ClientOptions(api_endpoint=f\"{location}-discoveryengine.googleapis.com\")\n    if location != \"global\"\n    else None\n)\nclient = discoveryengine.SearchServiceClient(client_options=client_options)",
+      "note": "Uses a regional Discovery Engine endpoint only when LOCATION is not global."
+    },
+    {
+      "label": "Search request with summary config",
+      "snippet": "content_search_spec = discoveryengine.SearchRequest.ContentSearchSpec(\n    snippet_spec=discoveryengine.SearchRequest.ContentSearchSpec.SnippetSpec(return_snippet=True),\n    summary_spec=discoveryengine.SearchRequest.ContentSearchSpec.SummarySpec(\n        summary_result_count=5,\n        include_citations=True,\n        model_spec=discoveryengine.SearchRequest.ContentSearchSpec.SummarySpec.ModelSpec(version=\"preview\"),\n    ),\n)\nrequest = discoveryengine.SearchRequest(serving_config=serving_config, query=search_query, page_size=10, content_search_spec=content_search_spec)\nresponse = client.search(request)",
+      "note": "Retrieves search results with snippets, summaries, and citations."
+    },
+    {
+      "label": "Extractive answer parsing",
+      "snippet": "document_dict = MessageToDict(\n    response.results[0].document._pb,\n    preserving_proto_field_name=True,\n)\ndocument_dict[\"derived_struct_data\"][\"extractive_answers\"][0][\"content\"]",
+      "note": "Converts the returned document proto to a dict to read derived extractive answer content."
+    },
+    {
+      "label": "Answer query generation",
+      "snippet": "answer_generation_spec = discoveryengine.AnswerQueryRequest.AnswerGenerationSpec(\n    model_spec=discoveryengine.AnswerQueryRequest.AnswerGenerationSpec.ModelSpec(\n        model_version=\"gemini-2.0-flash/answer_gen/v2\"\n    ),\n    prompt_spec=discoveryengine.AnswerQueryRequest.AnswerGenerationSpec.PromptSpec(preamble=\"Give a detailed answer.\"),\n    include_citations=True,\n    answer_language_code=\"en\",\n)\nresponse = client.answer_query(request)",
+      "note": "Configures generated answers with a specific model version, prompt preamble, citations, and language."
+    }
+  ],
+  "when_to_use": "Use this pattern when building enterprise search or conversational answer experiences over a pre-created Gemini Enterprise app.",
+  "gotchas": [
+    "The notebook requires installing google-cloud-discoveryengine and restarting the runtime.",
+    "Colab users must run google.colab auth.authenticate_user().",
+    "PROJECT_ID, ENGINE_ID, and data_store_id are placeholders that must be replaced or provided by GOOGLE_CLOUD_PROJECT.",
+    "A Gemini Enterprise datastore and engine must be created before running the search and answer calls.",
+    "Non-global locations require a location-specific Discovery Engine API endpoint.",
+    "The notebook notes search configuration options are only supported for unstructured data."
+  ],
+  "best_practices": [
+    "Fallback to the GOOGLE_CLOUD_PROJECT environment variable when PROJECT_ID is not supplied.",
+    "Use ClientOptions to select a regional Discovery Engine endpoint for non-global locations.",
+    "Include citations in both search summaries and generated answers.",
+    "Use query expansion and spell correction in the search request.",
+    "Use query rephrasing and query classification in the answer request.",
+    "Call search and answer separately when you want to show search results quickly while answers are still generating.",
+    "Include a cleanup path to delete the search engine after testing."
+  ],
+  "concepts": [
+    "Getting Started",
+    "Vertex AI Search",
+    "RAG & Grounding"
+  ],
+  "entities": [
+    "Gemini"
+  ],
+  "difficulty": "intro",
+  "domain": "",
+  "rel_path": "search/gemini-enterprise/intro_gemini_enterprise.ipynb",
+  "title": "Intro to Gemini Enterprise",
+  "area": "search",
+  "area_label": "Vertex AI Search",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/search/gemini-enterprise/intro_gemini_enterprise.ipynb",
+  "slug": "search-gemini-enterprise-intro-gemini-enterprise",
+  "source_sha1": "17d548f63bf788a0feb6d248de38059d9947fd3e",
+  "signals": [
+    "agent",
+    "bigquery",
+    "discoveryengine",
+    "gemini",
+    "rag",
+    "tool"
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "one_liner": "Deploys Llama 3.2 on GKE with vLLM and exposes it through a Gen2 Cloud Function.",
+  "summary": "The notebook teaches how to create a private Autopilot GKE cluster, deploy a selected Llama 3.2 model with vLLM on GPUs, and test the internal load balancer endpoint. It then builds and deploys a Python Gen2 Cloud Function that forwards HTTP POST prompts to the vLLM /generate endpoint through a VPC connector. The workflow ends with cleanup commands for the Kubernetes deployment, GKE cluster, Cloud Function, and VPC connector.",
+  "models": [
+    "Llama-3-2-1B-Instruct",
+    "Llama-3-2-11B-Vision",
+    "Llama-3-2-11B-Vision-Instruct",
+    "Llama-3-2-3B",
+    "Llama-3-2-3B-Instruct",
+    "Llama-3-2-1B",
+    "Llama-3.2-11B-Vision",
+    "Llama-3.2-11B-Vision-Instruct",
+    "Llama-3.2-3B",
+    "Llama-3.2-3B-Instruct"
+  ],
+  "apis": [
+    "Google Kubernetes Engine",
+    "Cloud Functions",
+    "VPC Access",
+    "Cloud IAM",
+    "Container Registry",
+    "Cloud Logging",
+    "Cloud Storage",
+    "Vertex Model Garden public Cloud Storage bucket"
+  ],
+  "sdks": [
+    "requests",
+    "functions-framework",
+    "google-cloud-logging",
+    "kubectl",
+    "gcloud"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create private Autopilot cluster",
+      "snippet": "gcloud beta container clusters create-auto CLUSTER_NAME \\\n  --region REGION \\\n  --enable-private-nodes \\\n  --network NETWORK_URI \\\n  --subnetwork SUBNET_URI",
+      "note": "Creates the GKE environment that hosts the GPU-backed vLLM server."
+    },
+    {
+      "label": "Configure vLLM args",
+      "snippet": "ARGS_TEMPLATE = \"\"\"args:\n  - python\n  - -m\n  - vllm.entrypoints.api_server\n  - --host 0.0.0.0\n  - --port 7080\n  - --model=gs://vertex-model-garden-public-us/llama3.2/{}\n  - --tensor-parallel-size {}\n  - --gpu-memory-utilization 0.95\"\"\"",
+      "note": "Builds the container command that serves a Llama 3.2 model from Cloud Storage with vLLM."
+    },
+    {
+      "label": "Apply Kubernetes manifest",
+      "snippet": "with open(\"llama_32.yaml\", \"w\") as f:\n    f.write(K8S_YAML)\n\n! kubectl apply -f llama_32.yaml",
+      "note": "Writes the generated deployment and service YAML, then deploys it to the cluster."
+    },
+    {
+      "label": "Find internal load balancer IP",
+      "snippet": "command = [\n  \"kubectl\", \"get\", \"service\", service_name,\n  \"-n\", namespace,\n  \"-o\", \"jsonpath={.status.loadBalancer.ingress[0].ip}\",\n]\nresult = subprocess.run(command, capture_output=True, text=True, check=True)",
+      "note": "Retrieves the private endpoint that the Cloud Function later calls through VPC access."
+    },
+    {
+      "label": "Call vLLM endpoint",
+      "snippet": "request_payload = {\n  \"prompt\": user_message,\n  \"max_tokens\": max_tokens,\n  \"temperature\": temperature,\n}\nresponse = requests.post(endpoint_url, headers=headers, json=request_payload, timeout=120)",
+      "note": "Shows the request shape used for direct testing and for the Cloud Function proxy."
+    },
+    {
+      "label": "HTTP Cloud Function proxy",
+      "snippet": "@functions_framework.http\ndef call_llama_service(request):\n    prompt = request.get_json()[\"prompt\"]\n    endpoint_url = f\"http://{LLAMA_ILB_IP}:{SERVICE_PORT}/generate\"\n    response = requests.post(endpoint_url, json={\"prompt\": prompt})\n    return ({\"prediction\": response.json()}, 200)",
+      "note": "Exposes the private GKE-hosted model through a controlled HTTP-triggered function."
+    },
+    {
+      "label": "Deploy Gen2 function with VPC connector",
+      "snippet": "gcloud functions deploy FUNCTION_NAME \\\n  --gen2 --runtime python311 \\\n  --entry-point call_llama_service \\\n  --trigger-http --no-allow-unauthenticated \\\n  --set-env-vars LLAMA_ENDPOINT_IP=ILB_IP \\\n  --vpc-connector VPC_CONNECTOR_NAME",
+      "note": "Connects the serverless API layer to the private GKE service endpoint."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need to serve open Llama 3.2 models on GPU-backed GKE and expose them through a private, serverless HTTP API.",
+  "gotchas": [
+    "Billing must be enabled for the Google Cloud project.",
+    "PROJECT_ID, NETWORK_NAME, SUBNET_NAME, CLUSTER_NAME, SERVICE_ACCOUNT_NAME, and VPC_CONNECTOR_NAME must be provided.",
+    "The subnet and network must be in the same region as the cluster and VPC connector.",
+    "The notebook installs kubectl through gcloud components before applying Kubernetes resources.",
+    "Model deployment is expected to take 5 to 15 minutes, and larger models may take longer.",
+    "The code waits up to 600 seconds for pod readiness and server logs before warning that deployment took longer than expected.",
+    "The Cloud Function depends on LLAMA_ENDPOINT_IP being set to the internal load balancer IP.",
+    "The function blocks non-POST requests and requires a JSON body with a prompt key.",
+    "The function is deployed with --no-allow-unauthenticated, so callers need authorization.",
+    "Cleanup is needed to avoid continuous charges for GKE, Cloud Functions, and VPC connector resources."
+  ],
+  "best_practices": [
+    "Uses private GKE nodes and an internal load balancer for the model service.",
+    "Separates the model server from the API layer by putting Cloud Functions in front of GKE.",
+    "Uses a VPC connector so the Cloud Function can reach the private GKE endpoint.",
+    "Passes the internal endpoint IP through an environment variable instead of hardcoding it in function code.",
+    "Creates a dedicated service account for the Cloud Function and grants required IAM roles.",
+    "Sets request timeouts when calling the vLLM service.",
+    "Validates HTTP method and request JSON before forwarding prompts.",
+    "Provides explicit cleanup commands to reduce unnecessary charges."
+  ],
+  "concepts": [
+    "Open & Partner Models",
+    "MLOps & Deployment",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Cloud Storage",
+    "Cloud Run"
+  ],
+  "difficulty": "advanced",
+  "domain": "",
+  "rel_path": "open-models/use-cases/deploy_llama3_vllm_gke_cloud_function.ipynb",
+  "title": "Deploying Llama 3 on Google Kubernetes Engine with Cloud Functions and vLLM",
+  "area": "open-models",
+  "area_label": "Open Models",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/open-models/use-cases/deploy_llama3_vllm_gke_cloud_function.ipynb",
+  "slug": "open-models-use-cases-deploy-llama3-vllm-gke-cloud-function",
+  "source_sha1": "c9f3272185302d478e47b04ea5de8494d212cae2",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "rag",
+    "tool"
+  ]
+}

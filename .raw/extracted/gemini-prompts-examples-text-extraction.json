@@ -1,0 +1,81 @@
+{
+  "one_liner": "Uses Gemini on Vertex AI to extract structured facts from text with constrained and few-shot prompts.",
+  "summary": "This notebook teaches text extraction with generative models on Vertex AI using Gemini. It initializes the Vertex AI SDK, loads gemini-2.0-flash, and demonstrates prompts that extract product specs, troubleshooting steps, cited answers, recipe ingredients, and comma-separated entities. The workflow emphasizes generation parameters, JSON formatting, constrained responses, and few-shot examples for structured output.",
+  "models": [
+    "gemini-2.0-flash"
+  ],
+  "apis": [
+    "Vertex AI"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "PROJECT_ID = \"your-project-id\"\nLOCATION = \"us-central1\"\n\nimport vertexai\nvertexai.init(project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets the Google Cloud project and region before calling Gemini through Vertex AI."
+    },
+    {
+      "label": "Load Gemini model",
+      "snippet": "from vertexai.generative_models import GenerationConfig, GenerativeModel\n\ngeneration_model = GenerativeModel(\"gemini-2.0-flash\")",
+      "note": "Creates the generative model client used by every extraction example."
+    },
+    {
+      "label": "Configured generation",
+      "snippet": "generation_config = GenerationConfig(\n    temperature=0.2,\n    max_output_tokens=1024,\n    top_k=40,\n    top_p=0.8,\n)\nresponse = generation_model.generate_content(\n    contents=prompt,\n    generation_config=generation_config,\n).text",
+      "note": "Controls output determinism and length for extraction tasks."
+    },
+    {
+      "label": "Constrained answering",
+      "snippet": "prompt = \"\"\"\nAnswer the question using the text below.\nRespond with only the text provided.\nQuestion: What should I do to fix my disconnected WiFi?\n\nText:\nColor: Slowly pulsing yellow\nWhat it means: There is a network error.\nWhat to do:\nCheck that the Ethernet cable is connected...\n\"\"\"",
+      "note": "Grounds the answer in supplied text to reduce unsupported troubleshooting advice."
+    },
+    {
+      "label": "Few-shot extraction format",
+      "snippet": "prompt = \"\"\"\nMessage: Rachel Green (Jennifer Aniston)...\nExtract the characters and the actors who played them:\nRachel Green - Jennifer Aniston, ...\n\nMessage: CapitalG was founded...\nExtract the companies funded by CapitalG:\n\"\"\"",
+      "note": "Uses examples to teach the model the desired extraction format."
+    }
+  ],
+  "when_to_use": "Use this pattern when extracting structured fields or concise grounded answers from unstructured text with Gemini on Vertex AI.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "The notebook uses billable Vertex AI components.",
+    "The notebook sets LOCATION to us-central1.",
+    "Generation parameters should be experimented with for the task."
+  ],
+  "best_practices": [
+    "Initialize Vertex AI with an explicit project and location.",
+    "Use low temperature for extraction-oriented prompts.",
+    "Ask for JSON format when downstream systems need structured output.",
+    "Constrain answers to provided text for troubleshooting responses.",
+    "Use few-shot prompting to guide output organization."
+  ],
+  "concepts": [
+    "Prompt Engineering",
+    "Gemini Capabilities"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Gemini"
+  ],
+  "difficulty": "intro",
+  "domain": "",
+  "rel_path": "gemini/prompts/examples/text_extraction.ipynb",
+  "title": "Text Extraction with Generative Models on Vertex AI",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/prompts/examples/text_extraction.ipynb",
+  "slug": "gemini-prompts-examples-text-extraction",
+  "source_sha1": "fff88691b614a6ead143a3f0134cbfba92a0f0c6",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "rag",
+    "vertexai"
+  ]
+}

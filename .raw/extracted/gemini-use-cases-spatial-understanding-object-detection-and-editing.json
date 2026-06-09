@@ -1,0 +1,103 @@
+{
+  "one_liner": "Detects visual objects with Gemini, crops them, and edits them with Gemini image models.",
+  "summary": "The notebook teaches open-vocabulary object detection on book photos and other images using Gemini spatial understanding and structured JSON outputs. It builds a workflow that loads images, prompts Gemini for bounding boxes, captions, and labels, denormalizes boxes, crops detected objects, and then restores or transforms the crops with Gemini image editing models. It also shows prompt changes for detecting electronic components without changing the response schema.",
+  "models": [
+    "gemini-2.5-flash",
+    "gemini-2.5-pro",
+    "gemini-3.5-flash",
+    "gemini-3.1-pro-preview",
+    "gemini-2.5-flash-image",
+    "gemini-3-pro-image",
+    "gemini-3.1-flash-image"
+  ],
+  "apis": [
+    "Gemini API",
+    "Agent Platform",
+    "Vertex AI",
+    "Google AI Studio"
+  ],
+  "sdks": [
+    "google-genai",
+    "pillow",
+    "matplotlib",
+    "pydantic",
+    "tenacity"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "GenAI client setup",
+      "snippet": "from google import genai\n\ncheck_environment()\nclient = genai.Client()\ncheck_configuration(client)",
+      "note": "Uses environment-driven configuration for either Agent Platform or Google AI Studio."
+    },
+    {
+      "label": "Structured detection schema",
+      "snippet": "class DetectedObject(pydantic.BaseModel):\n    box_2d: list[int]\n    caption: str\n    label: str\n\nDetectedObjects = list[DetectedObject]",
+      "note": "Matches the prompt output so the SDK can parse detected objects into typed instances."
+    },
+    {
+      "label": "JSON response config",
+      "snippet": "config = GenerateContentConfig(\n    response_mime_type=\"application/json\",\n    response_schema=DetectedObjects,\n)",
+      "note": "Requests structured JSON detection results instead of free-form text."
+    },
+    {
+      "label": "Generate content with retry",
+      "snippet": "response = client.models.generate_content(\n    model=model.value,\n    contents=contents,\n    config=config,\n)",
+      "note": "Centralizes Gemini calls and wraps them with retry behavior."
+    },
+    {
+      "label": "Denormalize boxes",
+      "snippet": "w, h = self.source_image.size\nfor obj in self.detected_objects:\n    y1, x1, y2, x2 = obj.box_2d\n    x1, x2 = to_image_coord(x1, w), to_image_coord(x2, w)\n    y1, y2 = to_image_coord(y1, h), to_image_coord(y2, h)\n    obj.box_2d = [x1, y1, x2, y2]",
+      "note": "Converts Gemini 0-1000 [y1,x1,y2,x2] boxes into Pillow pixel coordinates."
+    },
+    {
+      "label": "Reusable editing step",
+      "snippet": "restore_objects = object_editing_function(\n    RESTORATION_PROMPT,\n    WorkflowStep.CROPPED,\n    WorkflowStep.RESTORED,\n    default_config=RESTORATION_CONFIG,\n)",
+      "note": "Registers image-editing functions as workflow transitions from cropped objects to edited outputs."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need prompt-driven detection, extraction, and cleanup of visual objects without training a custom vision model.",
+  "gotchas": [
+    "Agent Platform requires a Google Cloud project and the Agent Platform API enabled.",
+    "Google AI Studio requires a Gemini API key.",
+    "Preview models require location set to global when using Vertex AI.",
+    "Gemini bounding boxes are normalized to a 0-1000 coordinate space and use [y1, x1, y2, x2].",
+    "Ultra-high media resolution can help small visual details but increases tokenized detail.",
+    "The notebook notes temporary workshop projects may have 1 QPM quota and retry on 429."
+  ],
+  "best_practices": [
+    "Store environment configuration outside source code with environment variables, Colab Secrets, or platform defaults.",
+    "Use structured outputs with response_mime_type and response_schema for automated parsing.",
+    "Keep bounding box granularity controlled through prompt wording.",
+    "Use precise prompts such as excluding captions from boxes or preserving original line breaks.",
+    "Use low randomness, seed, and image response modalities for more deterministic restoration outputs.",
+    "Switch object categories by changing the prompt while keeping the same schema and workflow."
+  ],
+  "concepts": [
+    "Gemini Capabilities",
+    "Vision",
+    "Image & Video Generation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "media",
+  "rel_path": "gemini/use-cases/spatial-understanding/object_detection_and_editing.ipynb",
+  "title": "Detecting and Editing Visual Objects with Gemini",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/spatial-understanding/object_detection_and_editing.ipynb",
+  "slug": "gemini-use-cases-spatial-understanding-object-detection-and-editing",
+  "source_sha1": "06f461d7672f4e13c253c1c0855f4ae848d726c8",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.genai",
+    "rag",
+    "veo",
+    "vertexai"
+  ]
+}

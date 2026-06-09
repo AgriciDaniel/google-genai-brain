@@ -1,0 +1,102 @@
+{
+  "one_liner": "Optimizes a multimodal Gemini prompt with Vertex AI Prompt Optimizer on MathVista image QA.",
+  "summary": "Introduces Vertex AI Prompt Optimizer's zero-shot and data-driven approaches, then demonstrates the data-driven optimizer for a multimodal question-answering task. The workflow configures a Google Cloud project and bucket, grants service-account roles, defines an image QA prompt template with @@@image/jpeg, validates settings with Pydantic, uploads config to Cloud Storage, runs client.prompt_optimizer.optimize(method='vapo'), and reads the best instruction from GCS outputs.",
+  "models": [
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage",
+    "Cloud IAM",
+    "Artifact Registry"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "google-cloud-storage",
+    "pydantic",
+    "pandas",
+    "etils",
+    "protobuf"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize project and client",
+      "snippet": "PROJECT_ID = str(os.environ.get('GOOGLE_CLOUD_PROJECT'))\nLOCATION = os.environ.get('GOOGLE_CLOUD_REGION', 'us-central1')\nBUCKET_URI = f'gs://{BUCKET_NAME}'\n! gcloud storage buckets create {BUCKET_URI} --project={PROJECT_ID} --location={LOCATION}\nclient = vertexai.Client(project=PROJECT_ID, location=LOCATION)",
+      "note": "Creates the Cloud Storage workspace and Vertex AI client used by the optimizer job."
+    },
+    {
+      "label": "Grant backend job roles",
+      "snippet": "SERVICE_ACCOUNT = f'{PROJECT_NUMBER}-compute@developer.gserviceaccount.com'\nfor role in ['aiplatform.user', 'storage.objectAdmin', 'artifactregistry.reader']:\n    ! gcloud projects add-iam-policy-binding {PROJECT_ID} \\\n      --member=serviceAccount:{SERVICE_ACCOUNT} \\\n      --role=roles/{role} --condition=None",
+      "note": "Prompt Optimizer runs as a backend job and needs model, storage, and component-read permissions."
+    },
+    {
+      "label": "Multimodal prompt template",
+      "snippet": "system_instruction = '''\nSolve the problem given the image.\n'''\nprompt_template = '''\nProblem: {{query}}\nImage: {{image}} @@@image/jpeg\nAnswer: {{target}}\n'''",
+      "note": "Uses the @@@MIME_TYPE marker so image URIs in the dataset are treated as multimodal inputs."
+    },
+    {
+      "label": "Validated VAPO config",
+      "snippet": "vapo_data_settings = {\n    'system_instruction': system_instruction,\n    'prompt_template': prompt_template,\n    'has_multimodal_inputs': True,\n    'target_model': 'gemini-2.5-flash',\n    'optimization_mode': 'instruction',\n    'eval_metrics_types': ['question_answering_correctness'],\n    'eval_metrics_weights': [1.0],\n    'input_data_path': input_data_path,\n    'output_path': output_path,\n    'project': PROJECT_ID,\n}\nvapo_data_config = OptimizationConfig(**vapo_data_settings)",
+      "note": "Defines instruction-only optimization against a labeled multimodal QA dataset."
+    },
+    {
+      "label": "Upload and run optimizer",
+      "snippet": "config_path = f'{BUCKET_URI}/config.json'\nwith epath.Path(config_path).open('w') as config_file:\n    json.dump(vapo_data_config.model_dump(), config_file)\nresult = client.prompt_optimizer.optimize(\n    method='vapo',\n    config={'config_path': config_path, 'wait_for_completion': True, 'service_account': SERVICE_ACCOUNT},\n)",
+      "note": "Stores the job configuration in GCS and starts the Vertex AI Prompt Optimizer backend job."
+    },
+    {
+      "label": "Retrieve best instruction",
+      "snippet": "best_instruction, _ = get_best_vapo_results(output_path)\nprint('The optimized instruction is:\\n', best_instruction)",
+      "note": "Parses optimizer output files in GCS so an application can reuse the top-performing prompt."
+    }
+  ],
+  "when_to_use": "Use this pattern when optimizing a multimodal Gemini prompt against labeled image QA examples stored in Cloud Storage.",
+  "gotchas": [
+    "Colab requires auth.authenticate_user() before accessing Google Cloud resources.",
+    "The Vertex AI API must be enabled for the selected project.",
+    "The notebook creates and later can recursively delete the configured Cloud Storage bucket.",
+    "The backend job uses the default Compute Engine service account and requires roles/aiplatform.user, roles/storage.objectAdmin, and roles/artifactregistry.reader.",
+    "Multimodal templates must include a supported MIME marker such as @@@image/jpeg after the media field.",
+    "The target, optimizer, and source model locations default to us-central1 in the configuration.",
+    "QPS fields are constrained to integer values and should be set based on available quota.",
+    "The notebook recommends 50-100 distinct samples for reliable prompt optimization results."
+  ],
+  "best_practices": [
+    "Use labeled rows containing query, image GCS URI, and target for question_answering_correctness evaluation.",
+    "Use examples where the current system instruction performs poorly when building an optimization dataset.",
+    "Validate optimizer settings with the Pydantic OptimizationConfig before submitting the job.",
+    "Store both optimizer configuration and results in Cloud Storage.",
+    "Set has_multimodal_inputs to True when optimizing prompts with image inputs.",
+    "Use wait_for_completion=True when the notebook should block until the optimizer job finishes.",
+    "Programmatically retrieve the best instruction from GCS outputs for application use."
+  ],
+  "concepts": [
+    "Prompt Engineering",
+    "Vision",
+    "Evaluation"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "education",
+  "rel_path": "gemini/prompts/prompt_optimizer/get_started_with_vertex_ai_prompt_optimizer_multimodality.ipynb",
+  "title": "Get Started with Vertex AI Prompt Optimizer - Multimodality",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/prompts/prompt_optimizer/get_started_with_vertex_ai_prompt_optimizer_multimodality.ipynb",
+  "slug": "gemini-prompts-prompt-optimizer-get-started-with-vertex-ai-prompt-optimizer-multimodality",
+  "source_sha1": "14600b17828722bb8538439444ff86b7c4ae806e",
+  "signals": [
+    "bigquery",
+    "evaluation",
+    "gemini",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

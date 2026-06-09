@@ -1,0 +1,104 @@
+{
+  "one_liner": "Builds a video curation pipeline for metadata filtering, splitting, scene detection, and transcoding.",
+  "summary": "The notebook teaches foundational video data curation steps for VLM pre-training using a subset of VidGen-1M videos stored in Cloud Storage. It lists and filters MP4 files by metadata from ffprobe, splits videos into fixed-length or scene-based segments, and transcodes segments with FFmpeg. It also shows an alternative asynchronous workflow using the Google Cloud Transcoder API with edit lists, streams, and mux streams.",
+  "models": [],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage",
+    "Transcoder API"
+  ],
+  "sdks": [
+    "google-genai",
+    "google-cloud-storage",
+    "google-cloud-transcoder",
+    "PySceneDetect"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize clients",
+      "snippet": "from google import genai\nfrom google.cloud import storage\n\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nstorage_client = storage.Client()\nclient = genai.Client(vertexai=True, project=PROJECT_ID, location=LOCATION)",
+      "note": "Sets project, region, Cloud Storage access, and a Vertex AI GenAI client."
+    },
+    {
+      "label": "List videos in GCS",
+      "snippet": "def list_videos_in_bucket(bucket_name, prefix):\n    blobs = storage_client.bucket(bucket_name).list_blobs(prefix=prefix)\n    return [blob.name for blob in blobs if blob.name.lower().endswith(\".mp4\")]",
+      "note": "Finds MP4 source files in the VidGen-1M Cloud Storage bucket."
+    },
+    {
+      "label": "Extract metadata with ffprobe",
+      "snippet": "command = [\"ffprobe\", \"-i\", \"pipe:0\", \"-show_format\", \"-show_streams\", \"-print_format\", \"json\"]\nprocess = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)\noutput, error = process.communicate(input=video_stream.getvalue())\nmetadata = json.loads(output.decode(\"utf-8\"))",
+      "note": "Downloads video bytes from Cloud Storage and parses duration, format, and stream metadata."
+    },
+    {
+      "label": "Filter videos",
+      "snippet": "if duration is not None and duration >= min_duration:\n    for stream in streams:\n        if stream.get(\"codec_type\") == \"video\":\n            height = stream.get(\"height\")\n            if height is not None and height >= min_resolution_height:\n                filtered_videos.append(video_file)",
+      "note": "Keeps videos that meet minimum duration and resolution criteria."
+    },
+    {
+      "label": "Fixed-length splitting",
+      "snippet": "ffmpeg_command = [\n    \"ffmpeg\", \"-i\", downloaded_file_path, \"-map\", \"0\", \"-c\", \"copy\",\n    \"-f\", \"segment\", \"-segment_time\", str(segment_duration_seconds),\n    \"-reset_timestamps\", \"1\", output_pattern,\n]",
+      "note": "Uses FFmpeg segment muxing and stream copy for robust fixed-duration clips."
+    },
+    {
+      "label": "Scene detection",
+      "snippet": "video_object = open_video(video_source_path)\nscene_manager = SceneManager(stats_manager=None)\nscene_manager.add_detector(ContentDetector(threshold=20))\nscene_manager.detect_scenes(video_object)\nscene_list = scene_manager.get_scene_list()",
+      "note": "Finds content-aware scene boundaries using PySceneDetect."
+    },
+    {
+      "label": "Transcode segments",
+      "snippet": "ffmpeg_command = [\n    \"ffmpeg\", \"-i\", input_segment_path,\n    \"-c:v\", \"libx264\", \"-b:v\", \"1500k\",\n    \"-c:a\", \"aac\", \"-b:a\", \"128k\",\n    \"-vf\", \"scale=1280x720\", \"-r\", \"25\", output_path,\n]",
+      "note": "Standardizes segment codec, bitrate, resolution, frame rate, and container."
+    },
+    {
+      "label": "Submit Transcoder job",
+      "snippet": "parent = f\"projects/{PROJECT_ID}/locations/{LOCATION}\"\njob = {\"input_uri\": gcs_input_uri, \"output_uri\": gcs_output_uri, \"config\": config}\nresponse = transcoder_client.create_job(parent=parent, job=job)",
+      "note": "Shows managed asynchronous splitting and transcoding with Cloud Transcoder API."
+    }
+  ],
+  "when_to_use": "Use this pattern when preparing raw video datasets into smaller standardized clips for VLM training, filtering, captioning, or analysis.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with the Vertex AI API enabled.",
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "PROJECT_ID defaults to GOOGLE_CLOUD_PROJECT and LOCATION defaults to GOOGLE_CLOUD_REGION or us-central1.",
+    "Cloud Storage blobs must exist and be accessible with current credentials.",
+    "ffprobe and ffmpeg must be installed and available on PATH.",
+    "ffprobe may report partial file errors or produce JSON decode failures.",
+    "Scene detection threshold requires tuning for each video's visual characteristics.",
+    "MoviePy was noted as less reliable for short fixed-length segments in this notebook.",
+    "Google Cloud Transcoder API jobs are asynchronous and require checking the GCS output path."
+  ],
+  "best_practices": [
+    "Filter videos by duration and resolution before downstream processing.",
+    "Use FFmpeg directly via subprocess for robust fixed-length splitting with stream copy.",
+    "Clean up temporary files and directories after local video processing.",
+    "Sort segment files before batch transcoding for consistent processing order.",
+    "Test transcoding parameters on a sample of video data before applying them broadly.",
+    "Use MP4, H.264, AAC, and practical bitrate or resolution settings for broad compatibility.",
+    "Use scene detection when semantically meaningful video segments are needed."
+  ],
+  "concepts": [
+    "Applied Use Cases",
+    "Vision"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Cloud Storage"
+  ],
+  "difficulty": "intermediate",
+  "domain": "media",
+  "rel_path": "gemini/use-cases/multimodal-data-curation/splitting_and_transcoding.ipynb",
+  "title": "Data Curation Pipeline: Splitting and Transcoding",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/multimodal-data-curation/splitting_and_transcoding.ipynb",
+  "slug": "gemini-use-cases-multimodal-data-curation-splitting-and-transcoding",
+  "source_sha1": "421d19c767a09d4ad26c56e5c524142236376b96",
+  "signals": [
+    "bigquery",
+    "gemini",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

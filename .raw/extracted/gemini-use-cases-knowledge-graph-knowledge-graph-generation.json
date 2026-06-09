@@ -1,0 +1,99 @@
+{
+  "one_liner": "Extracts knowledge graphs from text and PDF documents with Gemini using deterministic prompts and TSV outputs.",
+  "summary": "This notebook teaches how to turn unstructured documents into structured knowledge graphs with Gemini. It prototypes entity and relationship extraction, compares JSON and TSV output efficiency, then builds helper functions that generate and parse TSV knowledge graph tables. The workflow covers environment setup, Gemini request configuration, multimodal input handling, prompt design, token comparison, and final graph parsing into dataclasses.",
+  "models": [
+    "gemini-3.1-flash-lite"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Gemini API",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai",
+    "networkx",
+    "tenacity",
+    "matplotlib",
+    "pillow"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Unified GenAI client setup",
+      "snippet": "from google import genai\n\ncheck_environment()\nclient = genai.Client()\ncheck_configuration(client)",
+      "note": "Uses environment detection so the same notebook can run through Agent Platform or Google AI Studio."
+    },
+    {
+      "label": "Deterministic generation config",
+      "snippet": "DEFAULT_CONFIG = GenerateContentConfig(\n    temperature=0.0,\n    top_p=0.0,\n    seed=42,\n)",
+      "note": "Sets extraction-oriented generation parameters to reduce randomness."
+    },
+    {
+      "label": "Multimodal source parts",
+      "snippet": "mime_type, _ = mimetypes.guess_type(file_uri)\nif file_uri.startswith((GOOGLE_CLOUD_STORAGE_PREFIX, HTTPS_PREFIX)):\n    yield Part.from_uri(file_uri=file_uri, mime_type=mime_type)\nelif mime_type == \"text/plain\":\n    yield Part.from_text(text=file.read_text(encoding=\"utf-8\"))\nelse:\n    yield Part.from_bytes(data=file.read_bytes(), mime_type=mime_type)",
+      "note": "Normalizes text, PDF, local files, HTTPS URLs, and Cloud Storage URIs into Gemini input parts."
+    },
+    {
+      "label": "Knowledge graph prompt template",
+      "snippet": "KNOWLEDGE_GRAPH_PROMPT_TEMPLATE = \"\"\"\n**Data Schema**\n\n{data_schema}\n\n**Instructions**\n\n{instructions}\n\n**Output Format**\n\n{output_format}\n\"\"\"",
+      "note": "Separates schema, instructions, and output format so extraction prompts can be tuned independently."
+    },
+    {
+      "label": "TSV graph output format",
+      "snippet": "KNOWLEDGE_GRAPH_OUTPUT_FORMAT = f\"\"\"\n```tsv filename=\"entities.tsv\"\nid{TAB}name{TAB}label\n[data_rows]\n```\n\n```tsv filename=\"relationships.tsv\"\nsource_id{TAB}link{TAB}target_id\n[data_rows]\n```\n\"\"\"",
+      "note": "Uses compact tabular output to reduce generated tokens versus JSON."
+    },
+    {
+      "label": "Parse TSV into dataclasses",
+      "snippet": "for f in fields(cls):\n    origin, list_types = get_origin(f.type), get_args(f.type)\n    data[f.name] = parse_tsv_block(list_types[0], response_text, f.name)\nreturn cls(**data)",
+      "note": "Converts Gemini TSV code blocks into typed KnowledgeGraph entities and relationships."
+    }
+  ],
+  "when_to_use": "Use this pattern when extracting typed entities and relationships from long text or PDF documents into a compact knowledge graph.",
+  "gotchas": [
+    "Agent Platform requires a Google Cloud project and the Agent Platform API enabled.",
+    "Preview models require location set to global.",
+    "Google AI Studio mode requires GOOGLE_API_KEY and GOOGLE_GENAI_USE_ENTERPRISE=\"False\".",
+    "Cloud Storage URIs are converted to HTTPS when the client is not using Vertex AI.",
+    "MIME type detection must succeed for source files.",
+    "JSON structured output is supported but can be slower and costlier because of verbose output tokens.",
+    "TSV assumes tabs and newlines do not collide with field values unless escaping is added."
+  ],
+  "best_practices": [
+    "Use only the provided input data to avoid relying on memorized general knowledge.",
+    "Use explicit domain terminology such as entities, relationships, nodes, and edges.",
+    "Include deterministic settings such as temperature=0.0, top_p=0.0, and seed=42 for extraction tasks.",
+    "Separate data schema, extraction instructions, and output format in the prompt.",
+    "Use TSV for table-shaped outputs when token efficiency matters.",
+    "Assign unique sequential entity identifiers and reference them from relationship rows.",
+    "Include implied entities only when their names can be determined from context."
+  ],
+  "concepts": [
+    "Gemini Capabilities",
+    "Prompt Engineering",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "legal",
+  "rel_path": "gemini/use-cases/knowledge-graph/knowledge_graph_generation.ipynb",
+  "title": "Building Knowledge Graphs with Gemini",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/knowledge-graph/knowledge_graph_generation.ipynb",
+  "slug": "gemini-use-cases-knowledge-graph-knowledge-graph-generation",
+  "source_sha1": "0a848cb0dfcc8ec2c3fdb8a8ab5b133fac4c5e90",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.genai",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

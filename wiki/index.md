@@ -12,7 +12,7 @@ updated: 2026-06-09
 
 ## At a glance
 
-- **67** notebooks · **16** concept maps · **18** entities · **22** models
+- **317** notebooks · **20** concept maps · **22** entities · **67** models
 - **73** sample apps · **136** docs · **469** diagrams
 
 ## Start here
@@ -25,32 +25,45 @@ updated: 2026-06-09
 
 ## Concept maps
 
-- [[Getting Started]] (11)
-- [[Gemini Capabilities]] (8)
-- [[Prompt Engineering]] (1)
-- [[Function Calling & Tools]] (19)
-- [[Agents & ADK]] (40)
-- [[Agent Engine]] (36)
-- [[RAG & Grounding]] (9)
-- [[Embeddings & Vector Search]] (17)
-- [[Vision]] (1)
-- [[Audio & Speech]] (9)
-- [[Multimodal Live API]] (2)
-- [[Evaluation]] (5)
-- [[Tuning & Customization]] (1)
-- [[Open & Partner Models]] (1)
-- [[MLOps & Deployment]] (5)
-- [[Applied Use Cases]] (17)
+- [[Getting Started]] (53)
+- [[Gemini Capabilities]] (81)
+- [[Prompt Engineering]] (41)
+- [[Function Calling & Tools]] (73)
+- [[Agents & ADK]] (72)
+- [[Agent Engine]] (49)
+- [[RAG & Grounding]] (67)
+- [[Vertex AI Search]] (21)
+- [[Embeddings & Vector Search]] (41)
+- [[Vision]] (45)
+- [[Audio & Speech]] (17)
+- [[Multimodal Live API]] (10)
+- [[Image & Video Generation]] (18)
+- [[Evaluation]] (77)
+- [[Tuning & Customization]] (21)
+- [[Open & Partner Models]] (34)
+- [[Responsible AI]] (4)
+- [[Translation]] (3)
+- [[MLOps & Deployment]] (29)
+- [[Applied Use Cases]] (88)
 
 ## Areas
 
+- [[Gemini Notebooks]] (205)
 - [[Agents & ADK Notebooks]] (27)
-- [[Gemini Notebooks]] (16)
+- [[Open Models Notebooks]] (27)
+- [[Vertex AI Search Notebooks]] (20)
 - [[Embeddings & Vector Search Notebooks]] (15)
 - [[Audio Notebooks]] (9)
+- [[Vision Notebooks]] (7)
+- [[SDK Notebooks]] (2)
+- [[Translation Notebooks]] (2)
+- [[Partner Models Notebooks]] (1)
+- [[Tools Notebooks]] (1)
+- [[Workshops Notebooks]] (1)
 
 ## More
 
+- [[Diagram Catalog]] — 469 diagrams
 - [[Sample Apps]]
 - [[Repository Docs]]
 - [[entities|Entities index]]

@@ -1,0 +1,129 @@
+{
+  "one_liner": "Deploys a Gemma 2 Ollama container on Vertex AI and uses it in a LangGraph SQL RAG agent.",
+  "summary": "The notebook teaches how to package a Gemma 2 LoRA SQL adapter as an Ollama model inside a FastAPI custom serving container, build it with Cloud Build, register it, and deploy it to a Vertex AI endpoint. It then wraps the deployed endpoint for LangGraph, builds a FAISS-backed RAG workflow over BigQuery SQL documentation, and rewrites non-SQL-formatted answers into BigQuery SQL.",
+  "models": [
+    "google-cloud-partnership/gemma-2-2b-it-lora-sql",
+    "gemma2:2b",
+    "gemma-2-2b-it-lora-sql-2b",
+    "text-embedding-005"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage",
+    "Artifact Registry",
+    "Cloud Build",
+    "Compute Engine",
+    "Hugging Face Hub"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "huggingface_hub",
+    "torch",
+    "etils",
+    "FastAPI",
+    "httpx",
+    "langchain-community",
+    "langchainhub",
+    "langchain_google_vertexai",
+    "langgraph",
+    "faiss-gpu"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI with staging bucket",
+      "snippet": "PROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nBUCKET_URI = f\"gs://{PROJECT_ID}-bucket\"\n! gsutil mb -p $PROJECT_ID -l $LOCATION $BUCKET_URI\nvertexai.init(project=PROJECT_ID, location=LOCATION, staging_bucket=BUCKET_URI)",
+      "note": "Sets project, region, and Cloud Storage staging before using Vertex AI SDK operations."
+    },
+    {
+      "label": "Download gated Gemma adapter",
+      "snippet": "base_model_id = \"google-cloud-partnership/gemma-2-2b-it-lora-sql\"\nmodel_dir = MODELS_DIR / \"gemma-2-2b-it-lora-sql\"\nsnapshot_download(\n    repo_id=base_model_id,\n    token=get_token(),\n    local_dir=model_dir,\n    ignore_patterns=[\".gitattributes\", \".gitkeep\", \"*.md\"],\n)",
+      "note": "Fetches the Hugging Face model artifacts needed for the Ollama adapter container."
+    },
+    {
+      "label": "Create Ollama Modelfile",
+      "snippet": "modelfile = \"\"\"FROM gemma2:2b\nADAPTER ollama_models/gemma-2-2b-it-lora-sql\n\"\"\"\nwith BUILD_DIR.joinpath(\"gemma-2-2b-it-lora-sql.modelfile\").open(\"w\") as f:\n    f.write(modelfile)",
+      "note": "Combines the Gemma 2 base model with the downloaded SQL LoRA adapter for Ollama serving."
+    },
+    {
+      "label": "FastAPI Vertex prediction proxy",
+      "snippet": "@app.post(Config.PREDICT_ROUTE, response_model=PredictionResponse)\nasync def predict(request: PredictionRequest) -> PredictionResponse:\n    tasks = []\n    for instance in request.instances:\n        prompt = instance.get(\"inputs\", \"\")\n        parameters = instance.get(\"parameters\", {})\n        tasks.append(ollama_generate(prompt, parameters))\n    return PredictionResponse(predictions=await asyncio.gather(*tasks))",
+      "note": "Adapts Vertex AI prediction payloads to Ollama generate requests and returns Vertex-compatible predictions."
+    },
+    {
+      "label": "Upload and deploy custom container",
+      "snippet": "model = Model.upload(\n    display_name=\"google--gemma-2-2b-it-lora-sql-ollama\",\n    serving_container_image_uri=SERVING_CONTAINER_IMAGE_URI,\n    serving_container_ports=[8080],\n)\nendpoint = Endpoint.create(display_name=\"google--gemma-2-2b-it-lora-sql-ollama-endpoint\")\ndeployed_model = model.deploy(endpoint=endpoint, machine_type=\"g2-standard-4\", accelerator_type=\"NVIDIA_L4\", accelerator_count=1)",
+      "note": "Registers the serving container in Vertex AI Model Registry and deploys it to a GPU endpoint."
+    },
+    {
+      "label": "Wrap Vertex endpoint for LangGraph",
+      "snippet": "class CustomVertexAIModel:\n    def __init__(self, project, location, endpoint_id, **model_params):\n        self.endpoint = aiplatform.Endpoint(\n            endpoint_name=f\"projects/{project}/locations/{location}/endpoints/{endpoint_id}\"\n        )\n        self.model_params = model_params\n    def invoke(self, prompt, **kwargs):\n        response = self.endpoint.predict([{\"inputs\": prompt, \"parameters\": {**self.model_params, **kwargs}}])\n        return response.predictions[0]",
+      "note": "Creates a minimal interface so a Vertex AI endpoint can be called from the LangGraph workflow."
+    },
+    {
+      "label": "Build FAISS RAG index from docs",
+      "snippet": "loader = WebBaseLoader(urls)\ndocuments = loader.load()\ntext_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)\nsplits = text_splitter.split_documents(documents)\nvectorstore = FAISS.from_documents(splits, embeddings)",
+      "note": "Turns BigQuery documentation URLs into a searchable local vector store for retrieval."
+    },
+    {
+      "label": "Conditional LangGraph rewrite loop",
+      "snippet": "workflow.add_edge(\"retrieve\", \"generate\")\nworkflow.add_edge(\"generate\", \"should_rewrite\")\nworkflow.add_conditional_edges(\n    \"should_rewrite\", lambda x: x[\"next\"], {\"rewrite\": \"rewrite\", \"end\": END}\n)\nworkflow.add_edge(\"rewrite\", \"retrieve\")\nworkflow.set_entry_point(\"retrieve\")",
+      "note": "Routes generated answers through a SQL-format check and loops through rewrite when needed."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need to serve a Hugging Face Gemma 2 Ollama model on Vertex AI and consume it inside a LangGraph RAG workflow.",
+  "gotchas": [
+    "Requires IAM roles for Artifact Registry, Cloud Build, Vertex AI, service accounts, Service Usage, and Storage.",
+    "Requires Artifact Registry API, Vertex AI API, and Compute Engine API to be enabled.",
+    "Hugging Face access is required because the Gemma model is gated and needs accepted usage terms plus a read token.",
+    "The notebook restarts the kernel after package installation.",
+    "LocalModel testing requires Docker installed and running locally.",
+    "Vertex AI deployment can take around 15 to 25 minutes.",
+    "The custom proxy maps only the Ollama generate API.",
+    "The deployed endpoint uses g2-standard-4 with one NVIDIA_L4 accelerator."
+  ],
+  "best_practices": [
+    "Use a Cloud Storage staging bucket when initializing Vertex AI SDK.",
+    "Use Artifact Registry and Cloud Build to build and store the custom serving image.",
+    "Expose Vertex AI-compatible health and predict routes in the custom container.",
+    "Validate prediction requests and return consistent error responses in the FastAPI proxy.",
+    "Test the serving container locally with Vertex AI LocalModel before deploying when debugging.",
+    "Use retrieved BigQuery documentation context before generating SQL answers.",
+    "Use conditional graph routing to rewrite SQL-related answers that are not properly formatted.",
+    "Clean up endpoints, models, Artifact Registry repositories, and tutorial files when no longer needed."
+  ],
+  "concepts": [
+    "Agents & ADK",
+    "RAG & Grounding",
+    "Open & Partner Models"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "LangGraph",
+    "LangChain",
+    "BigQuery",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "data analytics",
+  "rel_path": "open-models/serving/vertex_ai_ollama_gemma2_rag_agent.ipynb",
+  "title": "Running a Gemma 2-based agentic RAG with Ollama on Vertex AI and LangGraph",
+  "area": "open-models",
+  "area_label": "Open Models",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/open-models/serving/vertex_ai_ollama_gemma2_rag_agent.ipynb",
+  "slug": "open-models-serving-vertex-ai-ollama-gemma2-rag-agent",
+  "source_sha1": "068f4cdc449d4abc208c77b36fb7c2fac41d7c1c",
+  "signals": [
+    "agent",
+    "bigquery",
+    "embedding",
+    "google.cloud.aiplatform",
+    "langchain",
+    "langgraph",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

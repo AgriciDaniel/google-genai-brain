@@ -1,0 +1,111 @@
+{
+  "one_liner": "Builds Agent Platform multimodal datasets for Gemini tuning validation, resource estimates, tuning, and batch prediction.",
+  "summary": "This notebook teaches how to create Agent Platform multimodal datasets from flower image URIs and labels, attach a Gemini request template, and assemble examples into BigQuery. It demonstrates validation for supervised fine-tuning, tuning resource estimation, starting a Gemini tuning job, polling job state, and running batch prediction from an assembled dataset.",
+  "models": [
+    "gemini-2.0-flash-001",
+    "gemini-2.5-flash-001",
+    "gemini-2.5-flash"
+  ],
+  "apis": [
+    "Agent Platform",
+    "Vertex AI",
+    "Cloud Storage",
+    "BigQuery"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "google-genai",
+    "bigframes",
+    "pandas",
+    "google-cloud-storage",
+    "Pillow",
+    "vertexai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize clients",
+      "snippet": "PROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nclient = vertexai.Client(project=PROJECT_ID, location=LOCATION)\nbpd.options.bigquery.project = PROJECT_ID\nbpd.options.bigquery.location = LOCATION",
+      "note": "Sets Agent Platform and BigFrames to the same project and region."
+    },
+    {
+      "label": "Create multimodal dataset",
+      "snippet": "flowers = client.datasets.create_from_pandas(dataframe=training_set)\nshow_dataset_info(flowers)\nflowers.to_bigframes().head()",
+      "note": "Creates a managed multimodal dataset from image URI and label columns."
+    },
+    {
+      "label": "Template Gemini requests",
+      "snippet": "read_config = types.GeminiRequestReadConfig.single_turn_template(\n    prompt=\"This is the image: {image_uris}\",\n    response=\"{labels}\",\n    system_instruction=\"You are a botanical image classifier.\"\n)",
+      "note": "Maps dataset columns into Gemini request contents and expected responses."
+    },
+    {
+      "label": "Assemble dataset",
+      "snippet": "assembly_bq_uri = client.datasets.assemble(\n    name=flowers.name,\n    gemini_request_read_config=read_config,\n)\nbpd.read_gbq_table(assembly_bq_uri.removeprefix(\"bq://\")).head()",
+      "note": "Materializes assembled Gemini requests into a BigQuery table for inspection."
+    },
+    {
+      "label": "Validate for tuning",
+      "snippet": "validation = client.datasets.assess_tuning_validity(\n    dataset_name=flowers.name,\n    model_name=\"gemini-2.0-flash-001\",\n    dataset_usage=\"SFT_TRAINING\",\n)\nvalidation.errors",
+      "note": "Checks whether assembled examples are valid for supervised fine-tuning."
+    },
+    {
+      "label": "Tune with dataset resource",
+      "snippet": "genai_client = genai.Client(vertexai=True, project=PROJECT_ID, location=LOCATION)\ntuning_job = genai_client.tunings.tune(\n    base_model=\"gemini-2.5-flash\",\n    training_dataset={\"vertex_dataset_resource\": flowers.name},\n    config=genai_types.CreateTuningJobConfig(\n        validation_dataset={\"vertex_dataset_resource\": flowers_validation.name}\n    ),\n)",
+      "note": "Starts Gemini tuning using Agent Platform dataset resources."
+    },
+    {
+      "label": "Batch prediction",
+      "snippet": "job = genai_client.batches.create(\n    model=model,\n    src=prediction_assembly_bq_uri,\n)\nwhile job.state not in completed_states:\n    time.sleep(30)\n    job = genai_client.batches.get(name=job.name)",
+      "note": "Runs batch prediction from the assembled BigQuery URI and polls completion."
+    }
+  ],
+  "when_to_use": "Use this pattern when preparing multimodal image-label data for Gemini supervised fine-tuning and batch prediction on Vertex AI.",
+  "gotchas": [
+    "Billing must be enabled for Agent Platform, Cloud Storage, and BigQuery.",
+    "The Agent Platform API must be enabled for the Google Cloud project.",
+    "Local environments need Application Default Credentials from gcloud auth application-default login.",
+    "The default region is us-central1 unless GOOGLE_CLOUD_REGION is set.",
+    "Prediction size and per-category train-validation counts must not exceed available examples.",
+    "Tuning requires an attached read configuration on the multimodal dataset.",
+    "The Agent Platform tuning service account needs read permissions on referenced GCS buckets.",
+    "Invalid GeminiExample turn order, such as consecutive user roles, produces validation errors."
+  ],
+  "best_practices": [
+    "Use BigFrames instead of pandas for larger datasets.",
+    "Inspect created datasets with resource name, display name, BigQuery URI, and BigFrames preview.",
+    "Attach the read configuration to the dataset before tuning and batch prediction workflows.",
+    "Run tuning validity assessment before starting supervised fine-tuning.",
+    "Estimate tuning resources before running a tuning job.",
+    "Use separate training, validation, and prediction subsets.",
+    "Poll tuning and batch jobs until terminal states before using their outputs."
+  ],
+  "concepts": [
+    "Tuning & Customization",
+    "Gemini Capabilities",
+    "MLOps & Deployment"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Vertex AI SDK",
+    "BigQuery",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/multimodal-dataset/intro_vertex_ai_multimodal_dataset.ipynb",
+  "title": "Intro to Agent Platform Multimodal Datasets",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/multimodal-dataset/intro_vertex_ai_multimodal_dataset.ipynb",
+  "slug": "gemini-multimodal-dataset-intro-vertex-ai-multimodal-dataset",
+  "source_sha1": "3a1f23e23f8c11b9b7af7a9649817496f62fee8b",
+  "signals": [
+    "agent",
+    "bigquery",
+    "gemini",
+    "google.genai",
+    "rag",
+    "vertexai"
+  ]
+}

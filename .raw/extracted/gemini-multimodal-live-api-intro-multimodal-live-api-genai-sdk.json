@@ -1,0 +1,90 @@
+{
+  "one_liner": "Introduces Gemini Live API audio sessions, tools, transcription, and VAD with the Google Gen AI SDK.",
+  "summary": "This notebook teaches how to use the Gemini Live API in Vertex AI through the Google Gen AI SDK. It walks through project setup, creating an enterprise GenAI client, opening async live sessions, sending text or realtime audio, receiving audio responses, and enabling tools such as function calling, code execution, and Google Search. It also demonstrates input/output audio transcription and configuring automatic voice activity detection.",
+  "models": [
+    "gemini-live-2.5-flash-native-audio"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Gemini Live API",
+    "Google Search"
+  ],
+  "sdks": [
+    "google-genai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Create Vertex AI GenAI client",
+      "snippet": "PROJECT_ID = os.environ.get(\"GOOGLE_CLOUD_PROJECT\")\nLOCATION = os.environ.get(\"GOOGLE_CLOUD_REGION\", \"us-central1\")\nclient = genai.Client(\n    enterprise=True,\n    project=PROJECT_ID,\n    location=LOCATION,\n)",
+      "note": "Initializes the Google Gen AI SDK client for Vertex AI using project and region settings."
+    },
+    {
+      "label": "Open live audio session",
+      "snippet": "config = LiveConnectConfig(response_modalities=[\"audio\"])\nasync with client.aio.live.connect(\n    model=MODEL_ID,\n    config=config,\n) as session:\n    await session.send_client_content(\n        turns=Content(role=\"user\", parts=[Part(text=text_input)])\n    )",
+      "note": "Shows the core async WebSocket session pattern for sending user turns to the Live API."
+    },
+    {
+      "label": "Collect audio response parts",
+      "snippet": "audio_data = []\nasync for message in session.receive():\n    if message.server_content.model_turn:\n        for part in message.server_content.model_turn.parts:\n            if part.inline_data:\n                audio_data.append(np.frombuffer(part.inline_data.data, dtype=np.int16))\nif audio_data:\n    display(Audio(np.concatenate(audio_data), rate=24000, autoplay=True))",
+      "note": "Streams model audio chunks, converts them to int16 arrays, and plays concatenated audio."
+    },
+    {
+      "label": "Register a Python function tool",
+      "snippet": "def get_current_weather(location: str) -> str:\n    weather_map = {\"Boston, MA\": \"snowing\"}\n    return weather_map.get(location, \"unknown\")\n\nconfig = LiveConnectConfig(\n    response_modalities=[\"audio\"],\n    tools=[get_current_weather],\n)",
+      "note": "Demonstrates declaring a callable tool at session start so the model can request function calls."
+    },
+    {
+      "label": "Configure VAD realtime input",
+      "snippet": "config = LiveConnectConfig(\n    response_modalities=[\"audio\"],\n    realtime_input_config=RealtimeInputConfig(\n        automatic_activity_detection=AutomaticActivityDetection(\n            disabled=False,\n            silence_duration_ms=100,\n        )\n    ),\n)",
+      "note": "Configures automatic activity detection for realtime audio and interruption-aware conversations."
+    }
+  ],
+  "when_to_use": "Use this pattern to build low-latency Gemini voice or audio applications with live sessions, tools, transcription, and VAD.",
+  "gotchas": [
+    "Vertex AI API must be enabled for the Google Cloud project.",
+    "Colab requires explicit auth.authenticate_user() authentication.",
+    "PROJECT_ID falls back to GOOGLE_CLOUD_PROJECT and LOCATION defaults to us-central1.",
+    "Live API sessions are single WebSocket connections, and context is erased when the session terminates.",
+    "All function tools must be declared at session start.",
+    "The notebook states that currently only one tool is supported in the API.",
+    "Native audio models automatically choose language and do not support explicitly setting the language code.",
+    "The VAD example uses Blob without importing it in the shown import cell."
+  ],
+  "best_practices": [
+    "Use LiveConnectConfig to centralize response modalities, speech configuration, tools, transcription, and realtime input settings.",
+    "Set end_of_turn to True when generation should start after accumulated client content.",
+    "Declare tools when initiating the session rather than after the session starts.",
+    "Use turn_complete to know when to stop collecting an audio response in conversational loops.",
+    "Send audio_stream_end=True when a realtime audio stream is paused for more than a second."
+  ],
+  "concepts": [
+    "Multimodal Live API",
+    "Function Calling & Tools",
+    "Audio & Speech"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Function Calling",
+    "Grounding",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "",
+  "rel_path": "gemini/multimodal-live-api/intro_multimodal_live_api_genai_sdk.ipynb",
+  "title": "Getting Started with Gemini Live API using Gen AI SDK",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/multimodal-live-api/intro_multimodal_live_api_genai_sdk.ipynb",
+  "slug": "gemini-multimodal-live-api-intro-multimodal-live-api-genai-sdk",
+  "source_sha1": "cb59ccbb162bed09db8896605b74b8d629383538",
+  "signals": [
+    "bigquery",
+    "function_call",
+    "gemini",
+    "google.genai",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

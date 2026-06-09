@@ -1,0 +1,100 @@
+{
+  "one_liner": "Deploys Gemma 2 with SQL and code LoRA adapters on Vertex AI using a Hugging Face TGI custom handler.",
+  "summary": "The notebook teaches how to serve Gemma 2 2B instruction model from Hugging Face Hub with multiple LoRA adapters on Vertex AI. It demonstrates downloading the base model and adapters, testing adapter routing locally with Gemini, writing a custom handler, uploading artifacts to Cloud Storage, registering and deploying the model, and sending online predictions by Python, gcloud, or cURL.",
+  "models": [
+    "google/gemma-2-2b-it",
+    "google-cloud-partnership/gemma-2-2b-it-lora-sql",
+    "google-cloud-partnership/gemma-2-2b-it-lora-magicoder",
+    "gemini-2.0-flash"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage",
+    "Artifact Registry",
+    "Hugging Face Hub"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "huggingface_hub",
+    "transformers",
+    "torch",
+    "etils",
+    "requests"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "import vertexai\n\nvertexai.init(\n    project=PROJECT_ID,\n    location=LOCATION,\n    staging_bucket=BUCKET_URI,\n)",
+      "note": "Sets the project, region, and staging bucket used for model upload and deployment."
+    },
+    {
+      "label": "Load base model and adapters",
+      "snippet": "tokenizer = AutoTokenizer.from_pretrained(gemma_path)\nmodel = AutoModelForCausalLM.from_pretrained(\n    gemma_path,\n    low_cpu_mem_usage=True,\n    torch_dtype=torch.float16,\n    device_map=\"auto\",\n)\nmodel.load_adapter(sql_adapter_path, adapter_name=\"sql_adapter\")\nmodel.load_adapter(magicoder_adapter_path, adapter_name=\"magicoder_adapter\")",
+      "note": "Loads one Gemma base model and attaches task-specific LoRA adapters for routing."
+    },
+    {
+      "label": "Route prompts with Gemini",
+      "snippet": "router_model = GenerativeModel(\"gemini-2.0-flash\")\nresponse = router_model.generate_content(\n    router_prompt.format(prompt=prompt),\n    generation_config=GenerationConfig(\n        response_mime_type=\"application/json\",\n        response_schema=response_schema,\n    ),\n).text\nclassification = json.loads(response)[\"classification\"]",
+      "note": "Uses structured JSON output to classify each request as SQL or CODE before selecting an adapter."
+    },
+    {
+      "label": "Select adapter and generate",
+      "snippet": "if prompt_classification == \"SQL\":\n    model.set_adapter(\"sql_adapter\")\nelse:\n    model.set_adapter(\"magicoder_adapter\")\n\ninput_ids = tokenizer.apply_chat_template(messages, return_tensors=\"pt\").to(model.device)\nwith torch.inference_mode():\n    generation = model.generate(input_ids=input_ids, generation_config=TGenerationConfig(**generation_config))",
+      "note": "Switches adapters per request and runs inference with chat-template tokenization."
+    },
+    {
+      "label": "Upload and deploy model",
+      "snippet": "model = Model.upload(\n    display_name=\"google--gemma2-tgi-multi-lora-model\",\n    artifact_uri=str(serve_uri),\n    serving_container_image_uri=\"us-docker.pkg.dev/deeplearning-platform-release/gcr.io/huggingface-pytorch-inference-cu121.2-3.transformers.4-46.ubuntu2204.py311\",\n    serving_container_ports=[8080],\n)\ndeployed_model = model.deploy(\n    endpoint=Endpoint.create(display_name=\"google--gemma2-tgi-multi-lora-endpoint\"),\n    machine_type=\"g2-standard-4\",\n    accelerator_type=\"NVIDIA_L4\",\n    accelerator_count=1,\n)",
+      "note": "Registers the custom-handler artifact and deploys it on a GPU-backed Vertex AI endpoint."
+    }
+  ],
+  "when_to_use": "Use this pattern when serving one Hugging Face LLM on Vertex AI with multiple LoRA adapters selected dynamically per prompt.",
+  "gotchas": [
+    "Gemma weights are gated and require accepting the Google usage license plus a Hugging Face read-only token.",
+    "The Google Cloud project must enable aiplatform.googleapis.com and artifactregistry.googleapis.com.",
+    "The service account needs Vertex AI User, Artifact Registry Reader, and Storage Object Admin roles.",
+    "A valid Cloud Storage bucket must be supplied for intermediate artifacts.",
+    "Local generation may require about 10 minutes depending on runtime.",
+    "Vertex AI deployment can take around 15 to 25 minutes.",
+    "The notebook recommends a GPU runtime and deploys with g2-standard-4 plus one NVIDIA_L4 accelerator.",
+    "The custom handler string shown references os.getenv and self.tokenizer but imports os is absent and the tokenizer is assigned to self.processor."
+  ],
+  "best_practices": [
+    "Test the custom handler logic locally before packaging handler.py for serving.",
+    "Use response_mime_type application/json and a response_schema for the Gemini router output.",
+    "Validate that each prediction instance contains the inputs key.",
+    "Use gsutil -m and parallel_composite_upload_threshold=150M for large model artifact uploads.",
+    "Store handler.py and requirements.txt with the model artifacts in Cloud Storage.",
+    "Use Vertex AI Model Registry before deploying to an endpoint.",
+    "Provide Python, gcloud, and cURL prediction paths for endpoint access.",
+    "Include cleanup flags for endpoint, model, and bucket resources."
+  ],
+  "concepts": [
+    "Open & Partner Models",
+    "MLOps & Deployment"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "advanced",
+  "domain": "",
+  "rel_path": "open-models/serving/vertex_ai_tgi_gemma_multi_lora_adapters_deployment.ipynb",
+  "title": "Hugging Face DLCs: Serving Gemma 2 with multiple LoRA adapters with Text Generation Inference (TGI) on Vertex AI",
+  "area": "open-models",
+  "area_label": "Open Models",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/open-models/serving/vertex_ai_tgi_gemma_multi_lora_adapters_deployment.ipynb",
+  "slug": "open-models-serving-vertex-ai-tgi-gemma-multi-lora-adapters-deployment",
+  "source_sha1": "4a242535c2e97f68192d9fcc9708f7ee002ff790",
+  "signals": [
+    "bigquery",
+    "gemini",
+    "google.cloud.aiplatform",
+    "rag",
+    "tool",
+    "vertexai"
+  ]
+}

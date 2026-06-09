@@ -1,0 +1,94 @@
+{
+  "one_liner": "Generates and personalizes GShoe marketing copy with Gemini, then outpaints product images with Imagen.",
+  "summary": "This notebook teaches a marketing workflow that starts with Gemini text generation from a product name, then improves prompts with a product description and product image. It demonstrates targeting posts for social platforms, adapting copy for professions, generations, countries, and languages, then using Imagen outpainting to expand a product image from 1:1 to 16:9.",
+  "models": [
+    "gemini-2.0-flash",
+    "imagegeneration@006"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Gemini API in Vertex AI",
+    "Imagen on Vertex AI",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-cloud-aiplatform",
+    "vertexai",
+    "requests",
+    "PIL"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Initialize Vertex AI",
+      "snippet": "import vertexai\n\nPROJECT_ID = \"YOUR_PROJECT_ID\"\nREGION = \"us-central1\"\nvertexai.init(project=PROJECT_ID, location=REGION)",
+      "note": "Sets the project and region required before using Vertex AI models."
+    },
+    {
+      "label": "Generate copy with Gemini",
+      "snippet": "from vertexai.generative_models import GenerativeModel\n\nmodel = GenerativeModel(\"gemini-2.0-flash\")\nprompt = f\"\"\"\nGenerate a few social media posts about {product_name}.\nThis is the product description: {product_description}\n\"\"\"\nresponse = model.generate_content(prompt).text",
+      "note": "Shows iterative prompt enrichment from product name to detailed marketing context."
+    },
+    {
+      "label": "Use product image input",
+      "snippet": "from vertexai.generative_models import Part\n\nproduct_image = Part.from_uri(\n    \"gs://github-repo/use-cases/marketing/gshoe-images/gshoe-01.jpg\",\n    mime_type=\"image/jpeg\",\n)\ncontent = [prompt, product_image]\nposts = model.generate_content(content).text",
+      "note": "Uses Gemini multimodal input to ground social posts in a product image."
+    },
+    {
+      "label": "Personalize existing posts",
+      "snippet": "prompt = f\"\"\"\nReference to these social media posts: \\n{social_media_posts}\nMake the posts suitable for students\n\"\"\"\nresult = model.generate_content(prompt).text",
+      "note": "Reuses generated copy as context for audience-specific adaptation."
+    },
+    {
+      "label": "Outpaint with Imagen",
+      "snippet": "from vertexai.preview.vision_models import Image, ImageGenerationModel\n\nimagen_model = ImageGenerationModel.from_pretrained(\"imagegeneration@006\")\nbase_img = Image.load_from_file(location=image_path)\nmask_img = Image.load_from_file(location=mask_path)\nimages = imagen_model.edit_image(\n    base_image=base_img,\n    mask=mask_img,\n    edit_mode=\"outpainting\",\n    prompt=\"a shoe surround by flowers\",\n)",
+      "note": "Expands a prepared product image and mask using Imagen outpainting."
+    }
+  ],
+  "when_to_use": "Use this pattern to prototype marketing content generation and platform-specific creative assets from product text and imagery.",
+  "gotchas": [
+    "Requires an existing Google Cloud project with billing enabled.",
+    "Vertex AI API must be enabled.",
+    "Local execution requires Cloud SDK installation.",
+    "Colab requires explicit Google Cloud authentication; Vertex AI Workbench does not.",
+    "Notebook was tested with Python 3.11 and google-cloud-aiplatform 1.54.0.",
+    "Imagen features in the sample require allowlisting through the Imagen on Vertex AI access request form.",
+    "The outpainting helper expects a 1:1 input image and raises an error otherwise.",
+    "The sample uses us-central1 unless REGION is changed."
+  ],
+  "best_practices": [
+    "Add product description to improve generated output quality.",
+    "Use product images as multimodal context for marketing messages.",
+    "Target generated posts to specific platforms such as Facebook, Instagram, LinkedIn, and Twitter.",
+    "Reuse generated posts as reference context when personalizing for audience segments.",
+    "Prepare an expanded base image and mask before calling Imagen outpainting.",
+    "Clean up by deleting projects or resources and disabling the Vertex AI API to avoid charges."
+  ],
+  "concepts": [
+    "Gemini Capabilities",
+    "Vision",
+    "Applied Use Cases"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Vertex AI SDK",
+    "Cloud Storage",
+    "Imagen",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "marketing",
+  "rel_path": "gemini/use-cases/marketing/creative_content_generation.ipynb",
+  "title": "Creative Content Generation with Gemini in Vertex AI and Imagen",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/marketing/creative_content_generation.ipynb",
+  "slug": "gemini-use-cases-marketing-creative-content-generation",
+  "source_sha1": "4be44d9db682bc49f9c88e848af32159612ff092",
+  "signals": [
+    "bigquery",
+    "gemini",
+    "imagen",
+    "rag",
+    "vertexai"
+  ]
+}

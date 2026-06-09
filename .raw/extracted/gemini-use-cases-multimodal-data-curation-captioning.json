@@ -1,0 +1,86 @@
+{
+  "one_liner": "Uses Gemini on Vertex AI to generate rich multimodal captions from a video in Cloud Storage.",
+  "summary": "This notebook teaches how to caption video with Gemini using the Google Gen AI SDK on Vertex AI. It configures project, location, and a Gemini client, defines detailed system instructions, sends text plus a video URI to Gemini, optionally counts video tokens, and returns caption text with usage metadata. The example emphasizes visual, on-screen text, and audio-derived details for multimodal data curation.",
+  "models": [
+    "gemini-2.5-flash",
+    "gemini-2.0-flash-001"
+  ],
+  "apis": [
+    "Vertex AI",
+    "Cloud Storage"
+  ],
+  "sdks": [
+    "google-genai"
+  ],
+  "key_code_patterns": [
+    {
+      "label": "Vertex AI Gen AI client",
+      "snippet": "from google import genai\n\nclient = genai.Client(\n    vertexai=True,\n    project=PROJECT_ID,\n    location=LOCATION,\n)",
+      "note": "Initializes Google Gen AI SDK access through Vertex AI with project and region."
+    },
+    {
+      "label": "Video plus text contents",
+      "snippet": "contents = [\n    types.Part.from_text(text=\"Caption this video\"),\n    types.Part.from_uri(\n        file_uri=video_uri,\n        mime_type=\"video/mp4\",\n    ),\n]",
+      "note": "Combines a text task instruction with a Cloud Storage video URI as multimodal input."
+    },
+    {
+      "label": "Video token counting",
+      "snippet": "video_token_count = client.models.count_tokens(\n    model=\"gemini-2.0-flash-001\",\n    contents=[types.Part.from_uri(\n        file_uri=video_uri,\n        mime_type=\"video/mp4\",\n    )],\n).total_tokens",
+      "note": "Measures video-only token usage before generation when requested."
+    },
+    {
+      "label": "Caption generation config",
+      "snippet": "response = client.models.generate_content(\n    model=model,\n    contents=contents,\n    config=types.GenerateContentConfig(\n        system_instruction=system_instructions,\n        temperature=temperature,\n    ),\n)",
+      "note": "Uses system instructions and temperature to guide detailed video caption output."
+    },
+    {
+      "label": "Return text and usage metadata",
+      "snippet": "return {\n    \"prompt_token_count\": response.usage_metadata.prompt_token_count,\n    \"candidates_token_count\": response.usage_metadata.candidates_token_count,\n    \"total_token_count\": response.usage_metadata.total_token_count,\n    \"model_version\": response.model_version,\n    \"text\": response.candidates[0].content.parts[0].text,\n}",
+      "note": "Captures generated caption text together with token counts and model version."
+    }
+  ],
+  "when_to_use": "Use this pattern when you need detailed multimodal video captions from Cloud Storage videos using Gemini on Vertex AI.",
+  "gotchas": [
+    "Colab users must authenticate with google.colab.auth.authenticate_user().",
+    "A Google Cloud project is required and the Vertex AI API must be enabled.",
+    "PROJECT_ID falls back to GOOGLE_CLOUD_PROJECT if the placeholder is not replaced.",
+    "LOCATION falls back to GOOGLE_CLOUD_REGION or us-central1.",
+    "The video input is a gs:// URI with mime_type video/mp4, so the object must be accessible to the caller.",
+    "The notebook warns that using Gemini output to train competing models may violate Gemini API Additional Terms of Service."
+  ],
+  "best_practices": [
+    "Use a detailed system prompt that specifies perspective, camera movement, subject motion, setting, lighting, body language, and visible text.",
+    "Return only the caption by instructing the model not to send a preamble.",
+    "Count video tokens separately when token accounting matters.",
+    "Return usage metadata, model version, generated text, and video-only token count for traceability.",
+    "Review the sample video before captioning to understand visual, textual, and audio elements."
+  ],
+  "concepts": [
+    "Gemini Capabilities",
+    "Prompt Engineering",
+    "Vision"
+  ],
+  "entities": [
+    "Vertex AI",
+    "Google GenAI SDK",
+    "Cloud Storage",
+    "Gemini"
+  ],
+  "difficulty": "intermediate",
+  "domain": "media",
+  "rel_path": "gemini/use-cases/multimodal-data-curation/captioning.ipynb",
+  "title": "Video Captioning with Gemini",
+  "area": "gemini",
+  "area_label": "Gemini",
+  "url": "https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/multimodal-data-curation/captioning.ipynb",
+  "slug": "gemini-use-cases-multimodal-data-curation-captioning",
+  "source_sha1": "d7384e65f759d0399c36586b9bc8684c30380302",
+  "signals": [
+    "agent",
+    "bigquery",
+    "embedding",
+    "gemini",
+    "google.genai",
+    "vertexai"
+  ]
+}
