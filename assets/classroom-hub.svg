@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="520" viewBox="0 0 760 520" role="img" aria-label="Generative AI Google Brain hub">
+<defs><filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000" flood-opacity="0.10"/></filter></defs>
+<rect width="760" height="520" rx="16" fill="#F5F4ED"/>
+<rect x="0.5" y="0.5" width="759" height="519" rx="15.5" fill="none" stroke="#E3E1D7"/>
+<path d="M0,16 a16,16 0 0 1 16,-16 h728 a16,16 0 0 1 16,16 v22 h-760 Z" fill="#FFFFFF"/>
+<line x1="0" y1="38" x2="760" y2="38" stroke="#E3E1D7"/>
+<circle cx="22" cy="19" r="5.5" fill="#E05A3A"/>
+<circle cx="42" cy="19" r="5.5" fill="#E0A458"/>
+<circle cx="62" cy="19" r="5.5" fill="#4F7B52"/>
+<text x="380" y="23" text-anchor="middle" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="12" letter-spacing="1.5" fill="#73726C">twenty concepts, one brain</text>
+<line x1="380.0" y1="240.0" x2="380.0" y2="151.0" stroke="#73726C" stroke-width="1" opacity="0.45"/>
+<line x1="420.7" y1="259.6" x2="490.2" y2="204.1" stroke="#73726C" stroke-width="1" opacity="0.45"/>
+<line x1="430.7" y1="303.6" x2="517.5" y2="323.4" stroke="#73726C" stroke-width="1" opacity="0.45"/>
+<line x1="402.6" y1="338.9" x2="441.2" y2="419.0" stroke="#73726C" stroke-width="1" opacity="0.45"/>
+<line x1="357.4" y1="338.9" x2="318.8" y2="419.0" stroke="#73726C" stroke-width="1" opacity="0.45"/>
+<line x1="329.3" y1="303.6" x2="242.5" y2="323.4" stroke="#73726C" stroke-width="1" opacity="0.45"/>
+<line x1="339.3" y1="259.6" x2="269.8" y2="204.1" stroke="#73726C" stroke-width="1" opacity="0.45"/>
+<circle cx="380.0" cy="120.0" r="31" fill="#FFFFFF" stroke="#E3E1D7" filter="url(#sh)"/>
+<path d="M380.0,108.0 C381.5,117.0 383.0,118.5 392.0,120.0 C383.0,121.5 381.5,123.0 380.0,132.0 C378.5,123.0 377.0,121.5 368.0,120.0 C377.0,118.5 378.5,117.0 380.0,108.0 Z" fill="#4285F4"/>
+<text x="380.0" y="166.0" text-anchor="middle" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="11" fill="#262624">Gemini</text>
+<circle cx="514.5" cy="184.8" r="31" fill="#FFFFFF" stroke="#E3E1D7" filter="url(#sh)"/>
+<g fill="none" stroke="#8B5CF6" stroke-width="2.1" stroke-linecap="round"><rect x="503.47501498450106" y="177.75975408029785" width="22" height="17" rx="4" fill="#8B5CF6" stroke="none"/><line x1="514.4750149845011" y1="177.75975408029785" x2="514.4750149845011" y2="171.75975408029785"/><circle cx="514.4750149845011" cy="170.75975408029785" r="2" fill="#8B5CF6" stroke="none"/><circle cx="509.47501498450106" cy="185.75975408029785" r="2.1" fill="#F5F4ED" stroke="none"/><circle cx="519.4750149845011" cy="185.75975408029785" r="2.1" fill="#F5F4ED" stroke="none"/></g>
+<text x="514.5" y="230.8" text-anchor="middle" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="11" fill="#262624">Agents &amp; ADK</text>
+<circle cx="547.7" cy="330.3" r="31" fill="#FFFFFF" stroke="#E3E1D7" filter="url(#sh)"/>
+<g fill="none" stroke="#4F7B52" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M538.6876008952737,318.2736006404861 h11 l6,6 v18 h-17 Z" fill="#4F7B52" stroke="none" opacity="0.92"/><line x1="542.6876008952737" y1="327.2736006404861" x2="551.6876008952737" y2="327.2736006404861" stroke="#F5F4ED"/><line x1="542.6876008952737" y1="332.2736006404861" x2="551.6876008952737" y2="332.2736006404861" stroke="#F5F4ED"/><line x1="542.6876008952737" y1="337.2736006404861" x2="547.6876008952737" y2="337.2736006404861" stroke="#F5F4ED"/></g>
+<text x="547.7" y="376.3" text-anchor="middle" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="11" fill="#262624">RAG &amp; Grounding</text>
+<circle cx="454.6" cy="447.0" r="31" fill="#FFFFFF" stroke="#E3E1D7" filter="url(#sh)"/>
+<g fill="none" stroke="#1AA39A" stroke-width="2.5" stroke-linecap="round"><circle cx="452.62800312822003" cy="444.9666452792161" r="8"/><line x1="458.62800312822003" y1="450.9666452792161" x2="465.62800312822003" y2="457.9666452792161"/></g>
+<text x="454.6" y="493.0" text-anchor="middle" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="11" fill="#262624">Vertex AI Search</text>
+<circle cx="305.4" cy="447.0" r="31" fill="#FFFFFF" stroke="#E3E1D7" filter="url(#sh)"/>
+<g stroke="#D9568C" stroke-width="1.6"><line x1="305.37199687178" y1="446.9666452792161" x2="296.37199687178" y2="439.9666452792161" opacity="0.5"/><line x1="305.37199687178" y1="446.9666452792161" x2="313.37199687178" y2="437.9666452792161" opacity="0.5"/><line x1="305.37199687178" y1="446.9666452792161" x2="315.37199687178" y2="452.9666452792161" opacity="0.5"/><line x1="305.37199687178" y1="446.9666452792161" x2="298.37199687178" y2="455.9666452792161" opacity="0.5"/></g><circle cx="296.37199687178" cy="439.9666452792161" r="2.6" fill="#D9568C"/><circle cx="313.37199687178" cy="437.9666452792161" r="2.6" fill="#D9568C"/><circle cx="315.37199687178" cy="452.9666452792161" r="2.6" fill="#D9568C"/><circle cx="298.37199687178" cy="455.9666452792161" r="2.6" fill="#D9568C"/><circle cx="304.37199687178" cy="446.9666452792161" r="2.6" fill="#D9568C"/>
+<text x="305.4" y="493.0" text-anchor="middle" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="11" fill="#262624">Embeddings</text>
+<circle cx="212.3" cy="330.3" r="31" fill="#FFFFFF" stroke="#E3E1D7" filter="url(#sh)"/>
+<g fill="none" stroke="#E0A458" stroke-width="2.1" stroke-linejoin="round"><path d="M212.31239910472632,319.27360064048605 l11,6 l-11,6 l-11,-6 Z" fill="#E0A458" stroke="none"/><path d="M201.31239910472632,331.27360064048605 l11,6 l11,-6" stroke="#E0A458"/><path d="M201.31239910472632,337.27360064048605 l11,6 l11,-6" stroke="#E0A458" opacity="0.55"/></g>
+<text x="212.3" y="376.3" text-anchor="middle" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="11" fill="#262624">Multimodal</text>
+<circle cx="245.5" cy="184.8" r="31" fill="#FFFFFF" stroke="#E3E1D7" filter="url(#sh)"/>
+<g fill="none" stroke="#D97757" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="245.52498501549886" cy="184.75975408029785" r="11" stroke="#D97757" stroke-width="2.1"/><path d="M240.52498501549886,184.75975408029785 l3.5,4 l6.5,-7.5"/></g>
+<text x="245.5" y="230.8" text-anchor="middle" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="11" fill="#262624">Evaluation</text>
+<circle cx="380" cy="292" r="52" fill="#FFFFFF" stroke="#D97757" stroke-width="2" filter="url(#sh)"/>
+<text x="380" y="284" text-anchor="middle" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="700" fill="#D97757">Generative AI</text>
+<text x="380" y="300" text-anchor="middle" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="700" fill="#D97757">Google Brain</text>
+<text x="380" y="316" text-anchor="middle" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="8.5" fill="#73726C">686 pages</text>
+</svg>
