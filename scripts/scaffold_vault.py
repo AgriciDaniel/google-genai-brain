@@ -133,6 +133,8 @@ type: meta
 tags: [moc, start-here]
 ---
 
+![[banner.png]]
+
 # Start Here
 
 This is the **Generative AI Google Brain** — a fully interlinked Obsidian knowledge

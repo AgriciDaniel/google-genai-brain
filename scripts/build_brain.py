@@ -299,7 +299,8 @@ def render_docs(inv: dict) -> None:
 def render_index(records, maps, present_concepts, model_pages) -> str:
     inv = load_inventory()
     meta = {"type": "moc", "tags": ["moc", "index"], "updated": DATE}
-    out = [frontmatter(meta), "", "# Generative AI Google Brain", "",
+    out = [frontmatter(meta), "", "![[banner.png]]", "",
+           "# Generative AI Google Brain", "",
            "> [!abstract] A fully interlinked knowledge base built from "
            "[GoogleCloudPlatform/generative-ai](https://github.com/GoogleCloudPlatform/generative-ai), "
            f"Google Cloud's official Generative AI sample repository (snapshot {DATE}).", "",

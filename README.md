@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="_attachments/banner.png" alt="Generative AI Google Brain — transform prompts into text, images, code, audio, and video" width="100%">
+</p>
+
 # Generative AI Google Brain
 
 > A fully interlinked Obsidian knowledge base compiled from
