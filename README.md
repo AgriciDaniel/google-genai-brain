@@ -1,119 +1,162 @@
 <p align="center">
-  <img src="_attachments/banner.png" alt="Generative AI Google Brain — transform prompts into text, images, code, audio, and video" width="100%">
+  <img src="_attachments/banner.png" alt="Generative AI Google Brain. Transform prompts into text, images, code, audio, and video." width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/AI-Marketing-Hub/generative-ai/actions/workflows/ci.yml"><img src="https://github.com/AI-Marketing-Hub/generative-ai/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <img src="https://img.shields.io/badge/Obsidian-brain-7C3AED" alt="Obsidian brain">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/version-v0.1.0-blue" alt="Version v0.1.0">
+  <img src="https://img.shields.io/badge/pages-686-brightgreen" alt="686 pages">
+  <img src="https://img.shields.io/badge/tests-19%20passing-brightgreen" alt="19 tests passing">
+  <img src="https://img.shields.io/badge/verified-95%2F100-brightgreen" alt="Verified 95 of 100">
+  <a href="https://www.skool.com/ai-marketing-hub-pro"><img src="https://img.shields.io/badge/AI%20Marketing%20Hub-Pro%20community-purple" alt="AI Marketing Hub Pro community"></a>
 </p>
 
 # Generative AI Google Brain
 
-> A fully interlinked Obsidian knowledge base compiled from
-> [`GoogleCloudPlatform/generative-ai`](https://github.com/GoogleCloudPlatform/generative-ai)
-> — Google Cloud's official Generative AI sample repository.
+> The entire **GoogleCloudPlatform/generative-ai** repository compiled into a fully interlinked Obsidian second brain: concept maps, one page per notebook, an entity page for every model and API, and distilled best-practice guides, all cross-linked.
 
-It turns **318 notebooks**, the repo's markdown docs, and its sample apps into a
-navigable second brain: concept maps, one page per notebook, entity pages for
-every model/API/SDK, and distilled, source-cited **best-practice guides** — all
-cross-linked so Obsidian's graph view connects the entire Google GenAI surface.
+**318 Google Cloud GenAI notebooks become 686 navigable, source-cited pages** you can browse by concept, trace by relationship, and learn best practices from, without opening a single `.ipynb`.
 
-## Why
+### Why this brain
 
-The upstream repo is a goldmine, but it's 400 MB of notebooks you can't browse by
-concept, can't see relationships in, and can't extract best practices from
-without opening each file. This brain:
+- **Browse by concept, not by folder.** 20 thematic maps (Gemini, Agents and ADK, RAG and Grounding, Vertex AI Search, Evaluation, and more) sit on top of 317 per-notebook pages.
+- **Every claim is grounded.** Each page links back to its source notebook on GitHub with a content hash. Adversarially verified at 95/100, with effectively zero hallucinations.
+- **Best practices, distilled.** One source-cited guide per theme, plus the per-notebook practices that back it.
 
-- **Compiles** every notebook into a skimmable page: what it does, the key code
-  patterns, models/APIs used, when to use it, gotchas, and best practices.
-- **Connects** them — each notebook links up to concept maps and to entity pages
-  (Gemini, Vertex AI, ADK, BigQuery, Imagen, …) that list every consumer.
-- **Distills** best practices per theme, grounded in the source notebooks.
-- **Stays current** — re-run the pipeline when Google pushes new notebooks.
+> 🔒 **Private community release.** This lives in [`AI-Marketing-Hub/generative-ai`](https://github.com/AI-Marketing-Hub/generative-ai) for [AI Marketing Hub Pro](https://www.skool.com/ai-marketing-hub-pro) members. It bundles Google's Apache-2.0 sample content (see [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)); our pipeline and synthesis are MIT.
 
-## Coverage (snapshot 2026-06-09)
+## Coverage
+
+![Coverage: 317 source pages, 20 concept maps, 20 best-practice guides, 89 entities and models, 137 doc pages, and 494 images](assets/diagrams/03-coverage.svg)
 
 | Pages | Count |
 | --- | --- |
 | Source pages (1 per notebook) | 317 |
-| Concept maps | 21 |
-| Best-practice guides | 21 |
-| Entity pages (models/APIs/SDKs) | 23 |
-| Model pages | 67 |
+| Concept maps + best-practice guides | 20 + 20 |
+| Entity pages + model pages | 22 + 67 |
 | Repository doc pages | 137 |
 | Sample-app pages | 74 |
 | Area indexes | 12 |
 | **Total wiki pages** | **686** |
-| Images in `_attachments/` | 494 |
+| Architecture diagrams and images | 494 |
 
-Quality gate: **0 dead links · 0 dead embeds · 0 orphan pages** (enforced by `lint_vault.py`).
+Quality gate, enforced by `lint_vault.py` and CI: **0 dead links, 0 dead embeds, 0 orphan pages**.
 
-## What's inside
+## Architecture
 
-```
-wiki/
-├── meta/Start Here.md      ← open this first
-├── index.md  overview.md  hot.md  Best Practices.md  meta/dashboard.md
-├── concepts/    ~16 thematic Maps of Content (Gemini, Agents & ADK, RAG, Eval, …)
-├── best-practices/  one distilled guide per theme + a master map
-├── source/      one page per notebook, mirroring the repo tree
-├── entities/    models, APIs, SDKs — each links to every notebook that uses it
-│   └── models/  one page per model id (gemini-2.5-flash, imagen-…, text-embedding-…)
-├── apps/        sample-app catalog + per-app pages
-└── docs/        catalog of the repo's markdown docs
-.raw/            immutable clone of the source repo (the provenance anchor)
-```
+Four interlinked grammars in one vault. Open the graph view and they connect.
 
-## How it was built
+![Architecture: concept maps and entities link into per-notebook source pages around one 686-page vault](assets/diagrams/01-architecture.svg)
 
-```mermaid
-flowchart LR
-  A[clone repo .raw] --> B[inventory 318 nb]
-  B --> C[lean text]
-  C --> D[codex gpt-5.5 xhigh\nper-notebook JSON]
-  D --> E[render source pages]
-  D --> F[codex concept distillation]
-  E --> G[assemble MOCs / entities / models / nav]
-  F --> G
-  G --> H[lint: 0 dead links / 0 orphans]
-  H --> I[adversarial verify]
-```
+- **Concepts** (`wiki/concepts/`): thematic Maps of Content. Start here to learn an area.
+- **Source pages** (`wiki/source/`): one page per notebook, mirroring the repo tree, with distilled code patterns, models and APIs used, gotchas, and best practices.
+- **Entities** (`wiki/entities/`): models, APIs, and SDKs. Each links to every notebook that uses it.
+- **Best practices** (`wiki/best-practices/`): distilled, source-cited guidance per theme.
 
-**Division of labor:** codex (`gpt-5.5` / xhigh) does *judgment* — reading each
-notebook and distilling summaries, gotchas, and best practices. Deterministic
-Python does *structure* — provenance, wikilinks, the graph, and a lint gate that
-guarantees zero dead links and zero orphan pages. The model is never trusted for
-file paths, URLs, hashes, or links.
+### Pipeline
+
+![Pipeline: clone, inventory, codex synthesis, render and distill, assemble, lint, then verify](assets/diagrams/02-pipeline.svg)
+
+**Division of labor.** codex (`gpt-5.5`, xhigh) does the judgment: reading each notebook and distilling summaries, gotchas, and best practices. Deterministic Python owns the structure: provenance, wikilinks, the graph, and a lint gate that guarantees zero dead links and zero orphans. A Claude Workflow adversarially verifies. The model is never trusted for file paths, URLs, hashes, or links.
+
+## Methodology
+
+The build follows a read, write, verify kernel:
+
+1. **Perceive.** Clone the repo immutably, inventory 318 notebooks, and strip each to lean text.
+2. **Analyze.** codex reads one notebook per call and returns a strict JSON extraction (models, APIs, code patterns, gotchas, best practices) tagged from a controlled vocabulary.
+3. **Validate.** Deterministic rendering plus a hard lint gate (zero dead links, zero orphans), then an independent 66-agent verification pass against the source notebooks.
+4. **Act.** Assemble concept maps, entity pages, and best-practice guides, all cross-linked, and ship only when the gate is green.
+
+The full extraction contract is in `references/EXTRACTION-PROMPT.md`; verification results are in `references/VERIFICATION.md`.
+
+## Sample output
+
+<details>
+<summary>A source page (excerpt): <code>gemini/use-cases/entity-extraction/evaluate.ipynb</code></summary>
+
+> **Evaluates Gemini-based document classification on image samples and visualizes confusion matrices.**
+>
+> **Summary.** Loads Gemini project settings from a `.env` file, sets `gemini-2.5-flash` as the evaluation model, and runs document classification evaluation through local modules. It evaluates a stratified 120-sample set, then a focused 60-sample subset, prints summary metrics, and plots ordered confusion matrices.
+>
+> **Models and APIs.** `gemini-2.5-flash` (linked to its model page) and Vertex AI.
+>
+> **Gotchas.** `GEMINI_PROJECT_ID` must be set or the notebook raises `ValueError`. Sample sizes are fixed at 120 and 60.
+>
+> **Best practices.** Use environment variables for configuration. Set a random state for reproducible sampling. Use `stratify=True` for class-balanced samples. Inspect summary metrics together with confusion matrices.
+>
+> **Related.** Concepts: Evaluation, Applied Use Cases. Entities: Gemini. Plus embedded architecture diagrams from the notebook's directory.
+
+</details>
 
 ## Use it
 
 1. Open this folder as a vault in [Obsidian](https://obsidian.md).
 2. Start at `wiki/meta/Start Here.md`.
-3. Open the **graph view** to see everything connected. Use backlinks on any
-   entity page to find every notebook that uses it.
+3. Open the graph view. Use backlinks on any entity page to find every notebook that uses it.
 
-For programmatic/agent use and rebuild commands, see [`SKILL.md`](./SKILL.md).
+For agent use and rebuild commands, see [`SKILL.md`](SKILL.md).
 
-## Rebuild / refresh
+### Rebuild
+
+The committed `.raw/extracted/` lets you regenerate the deterministic layer offline:
 
 ```bash
-bash scripts/build_all.sh        # full rebuild (needs codex CLI + gpt-5.5)
-python3 scripts/lint_vault.py    # the release gate
-python3 tests/test_pipeline.py   # invariants
+python3 scripts/render_source_pages.py && python3 scripts/build_brain.py
+python3 scripts/lint_vault.py     # expect LINT CLEAN
 ```
 
-Deterministic steps need only Python + `nbformat`. See `SKILL.md` for the
-incremental refresh path.
+A full re-scrape (new Google notebooks) needs the codex CLI with `gpt-5.5`:
 
-## Provenance & licensing
+```bash
+bash scripts/build_all.sh
+```
 
-- Source content is © Google LLC, licensed Apache-2.0 (see
-  [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)). This brain stores a
-  clone under `.raw/` and links back to every source notebook on GitHub.
-- The pipeline, vault structure, and distilled pages in this repository are
-  released under the terms in [`LICENSE`](./LICENSE).
-- Snapshot date and exact coverage counts are recorded in
-  `wiki/log.md` and `references/BUILD-STATUS.md`.
+## Compared to
 
-## What it does not do
+| | Reading the repo on GitHub | Generic RAG over the repo | Generative AI Google Brain |
+| --- | --- | --- | --- |
+| Browse by concept | No | Partial | Yes, 20 concept maps |
+| Per-notebook summary + code patterns | No | Sometimes | Yes, 317 pages |
+| Source-cited best practices | No | No | Yes, per theme |
+| Find every notebook using a model | No | No | Yes, entity pages |
+| Architecture diagrams in context | Scattered | No | Yes, embedded |
+| Works offline in your notes | No | No | Yes, an Obsidian vault |
+| Grounding guarantee | n/a | Weak | 95/100 verified, hashed |
 
-- It does not run Google Cloud workloads or incur cloud cost.
-- It does not store credentials (none are needed to build or read it).
-- It is reference/advisory: always verify against the linked upstream notebook
-  and the official [Vertex AI docs](https://cloud.google.com/vertex-ai/generative-ai/docs)
-  before shipping production code.
+## Use cases
+
+- **GCP solutions architect.** Find the right pattern (RAG, grounding, agents, evaluation) in minutes instead of opening 318 notebooks.
+- **Developer advocate or educator.** Pull grounded, per-theme best practices and the matching architecture diagrams for a talk or workshop.
+- **AI engineer onboarding.** Learn the Gemini and Vertex AI surface through concept maps that link straight to runnable examples.
+- **Team shipping a GenAI feature.** Compare embedding and vector-store options and see exactly which notebooks use what before you commit.
+
+## FAQ
+
+**Is the content accurate?** Source pages were adversarially verified at 95/100 with no hallucinations. The concept guides are synthesized across many notebooks and cite their sources. See `references/VERIFICATION.md`.
+
+**Does it need API keys or cloud access?** No. It builds and reads with zero credentials and runs no cloud workloads.
+
+**How current is it?** Snapshot of 2026-06-09. Re-run `scripts/build_all.sh` to refresh when Google pushes new notebooks.
+
+**Can I rebuild without paying for codex?** Yes. The committed extractions regenerate the full vault deterministically. Only a fresh re-scrape needs codex.
+
+**What about Google's license?** The upstream content is Apache-2.0 and remains Google's. This repo links back to every notebook and preserves attribution in `THIRD_PARTY_NOTICES.md`. Our original pipeline and synthesis are MIT.
+
+**Why Obsidian?** The value is the graph: backlinks, the connection view, and local search over a fully interlinked knowledge base.
+
+## Built by
+
+- **Blog** [agricidaniel.com/blog](https://agricidaniel.com/blog)
+- **AI Marketing Hub (free)** [skool.com/ai-marketing-hub](https://www.skool.com/ai-marketing-hub)
+- **AI Marketing Hub Pro** [skool.com/ai-marketing-hub-pro](https://www.skool.com/ai-marketing-hub-pro)
+- **YouTube** [@AgriciDaniel](https://www.youtube.com/@AgriciDaniel)
+- **GitHub** [@AgriciDaniel](https://github.com/AgriciDaniel)
+
+## Project info
+
+[License (MIT)](LICENSE) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Support](SUPPORT.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Changelog](CHANGELOG.md)
+
+Reference material only. Always verify against the linked upstream notebook and the official [Vertex AI documentation](https://cloud.google.com/vertex-ai/generative-ai/docs) before shipping production code.

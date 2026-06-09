@@ -15,8 +15,17 @@ back to its originating notebook on GitHub. Distilled summaries and best-practic
 notes are transformations for reference; always consult the upstream notebook and
 the official Google Cloud documentation as the authoritative source.
 
+### Mirrored images
+
+The image files under `_attachments/` (architecture diagrams, screenshots, and
+assets, 494 files) are copied verbatim from the upstream repository and remain
+(c) Google LLC under Apache-2.0. They are redistributed here under the terms of
+that license; each is captioned with its original repository path. The derived
+text (summaries, best practices, concept guides) is our original transformation,
+licensed MIT per `LICENSE`.
+
 The Apache-2.0 NOTICE/attribution for the upstream project is preserved in the
-clone under `.raw/generative-ai/`.
+clone under `.raw/generative-ai/` (not redistributed in this repository).
 
 ## Build dependencies
 

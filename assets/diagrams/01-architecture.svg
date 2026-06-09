@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="440" viewBox="0 0 880 440" role="img">
+  <rect width="880" height="440" rx="14" fill="#F5F4ED"/>
+  <rect x="0.5" y="0.5" width="879" height="439" rx="13.5" fill="none" stroke="#E8E6DC"/>
+  <rect width="880" height="38" rx="14" fill="#FFFFFF"/>
+  <rect y="24" width="880" height="14" fill="#FFFFFF"/>
+  <line x1="0" y1="38" x2="880" y2="38" stroke="#E8E6DC"/>
+  <circle cx="22" cy="19" r="5.5" fill="#E05A3A"/><circle cx="42" cy="19" r="5.5" fill="#E0A458"/><circle cx="62" cy="19" r="5.5" fill="#4F7B52"/>
+  <text x="440" y="23" text-anchor="middle" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="12" fill="#73726C">architecture - four interlinked grammars</text>
+  <defs><marker id="a" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#73726C"/></marker></defs>
+<circle cx="440" cy="250" r="58" fill="#262624"/>
+<text x="440" y="244" text-anchor="middle" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="700" fill="#F5F4ED">686 pages</text>
+<text x="440" y="262" text-anchor="middle" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="10" fill="#D97757">one vault</text>
+<line x1="225" y1="137" x2="385" y2="215" stroke="#73726C" stroke-width="2" marker-end="url(#a)"/>
+<rect x="140" y="110" width="170" height="54" rx="10" fill="#4287C1"/><text x="225" y="133" text-anchor="middle" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#FFFFFF">Concepts</text><text x="225" y="151" text-anchor="middle" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="10.5" fill="#FFFFFF" opacity="0.85">20 MOCs</text>
+<line x1="655" y1="137" x2="495" y2="215" stroke="#73726C" stroke-width="2" marker-end="url(#a)"/>
+<rect x="570" y="110" width="170" height="54" rx="10" fill="#E0A458"/><text x="655" y="133" text-anchor="middle" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#FFFFFF">Best Practices</text><text x="655" y="151" text-anchor="middle" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="10.5" fill="#FFFFFF" opacity="0.85">20 guides</text>
+<line x1="225" y1="347" x2="385" y2="285" stroke="#73726C" stroke-width="2" marker-end="url(#a)"/>
+<rect x="140" y="320" width="170" height="54" rx="10" fill="#D97757"/><text x="225" y="343" text-anchor="middle" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#FFFFFF">Source pages</text><text x="225" y="361" text-anchor="middle" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="10.5" fill="#FFFFFF" opacity="0.85">317 notebooks</text>
+<line x1="655" y1="347" x2="495" y2="285" stroke="#73726C" stroke-width="2" marker-end="url(#a)"/>
+<rect x="570" y="320" width="170" height="54" rx="10" fill="#4F7B52"/><text x="655" y="343" text-anchor="middle" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#FFFFFF">Entities + Models</text><text x="655" y="361" text-anchor="middle" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="10.5" fill="#FFFFFF" opacity="0.85">22 + 67</text>
+<text x="440" y="410" text-anchor="middle" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="12.5" fill="#73726C">Concept maps and entities link into per-notebook source pages. No orphans, no dead links.</text>
+</svg>

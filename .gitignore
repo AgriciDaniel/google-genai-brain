@@ -1,11 +1,18 @@
-# The repo clone is large and re-cloneable.
+# Source clone (large, re-cloneable) and regenerable transients
 .raw/generative-ai/
-# Codex extractions + concept distillations ARE tracked (expensive to regenerate,
-# enable deterministic rebuild without codex). Only ignore transient artifacts:
 .raw/text/
+.raw/imagerefs/
 .raw/jobs/
 .raw/demo/
+.raw/verify_args.json
+.raw/verify_items/
 .raw/verification_input.json
+
+# Tracked for offline rebuild (intentionally NOT ignored):
+#   .raw/extracted/  .raw/concepts/  .raw/inventory.json  .raw/media_map.json
+
+# Python + OS + Obsidian UI state
 *.pyc
 __pycache__/
 .DS_Store
+.obsidian/workspace.json

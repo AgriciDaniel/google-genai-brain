@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="300" viewBox="0 0 980 300" role="img">
+  <rect width="980" height="300" rx="14" fill="#F5F4ED"/>
+  <rect x="0.5" y="0.5" width="979" height="299" rx="13.5" fill="none" stroke="#E8E6DC"/>
+  <rect width="980" height="38" rx="14" fill="#FFFFFF"/>
+  <rect y="24" width="980" height="14" fill="#FFFFFF"/>
+  <line x1="0" y1="38" x2="980" y2="38" stroke="#E8E6DC"/>
+  <circle cx="22" cy="19" r="5.5" fill="#E05A3A"/><circle cx="42" cy="19" r="5.5" fill="#E0A458"/><circle cx="62" cy="19" r="5.5" fill="#4F7B52"/>
+  <text x="490" y="23" text-anchor="middle" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="12" fill="#73726C">pipeline - build the brain</text>
+  <defs><marker id="a" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#73726C"/></marker></defs>
+<rect x="30" y="120" width="116" height="58" rx="10" fill="#262624"/>
+<text x="88" y="148" text-anchor="middle" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="600" fill="#FFFFFF">Clone</text>
+<text x="88" y="170" text-anchor="middle" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="9" fill="#FFFFFF" opacity="0.85">repo -> .raw</text>
+<line x1="146" y1="149" x2="162" y2="149" stroke="#73726C" stroke-width="2" marker-end="url(#a)"/>
+<rect x="162" y="120" width="116" height="58" rx="10" fill="#262624"/>
+<text x="220" y="148" text-anchor="middle" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="600" fill="#FFFFFF">Inventory</text>
+<text x="220" y="170" text-anchor="middle" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="9" fill="#FFFFFF" opacity="0.85">318 notebooks</text>
+<line x1="278" y1="149" x2="294" y2="149" stroke="#73726C" stroke-width="2" marker-end="url(#a)"/>
+<rect x="294" y="120" width="116" height="58" rx="10" fill="#D97757"/>
+<text x="352" y="148" text-anchor="middle" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="600" fill="#FFFFFF">Synthesize</text>
+<text x="352" y="170" text-anchor="middle" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="9" fill="#FFFFFF" opacity="0.85">codex gpt-5.5</text>
+<line x1="410" y1="149" x2="426" y2="149" stroke="#73726C" stroke-width="2" marker-end="url(#a)"/>
+<rect x="426" y="120" width="116" height="58" rx="10" fill="#D97757"/>
+<text x="484" y="144" text-anchor="middle" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="600" fill="#FFFFFF">Render +</text>
+<text x="484" y="159" text-anchor="middle" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="600" fill="#FFFFFF">Distill</text>
+<text x="484" y="170" text-anchor="middle" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="9" fill="#FFFFFF" opacity="0.85">pages + MOCs</text>
+<line x1="542" y1="149" x2="558" y2="149" stroke="#73726C" stroke-width="2" marker-end="url(#a)"/>
+<rect x="558" y="120" width="116" height="58" rx="10" fill="#262624"/>
+<text x="616" y="148" text-anchor="middle" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="600" fill="#FFFFFF">Assemble</text>
+<text x="616" y="170" text-anchor="middle" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="9" fill="#FFFFFF" opacity="0.85">686 pages</text>
+<line x1="674" y1="149" x2="690" y2="149" stroke="#73726C" stroke-width="2" marker-end="url(#a)"/>
+<rect x="690" y="120" width="116" height="58" rx="10" fill="#4F7B52"/>
+<text x="748" y="148" text-anchor="middle" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="600" fill="#FFFFFF">Lint</text>
+<text x="748" y="170" text-anchor="middle" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="9" fill="#FFFFFF" opacity="0.85">0 dead / orphan</text>
+<line x1="806" y1="149" x2="822" y2="149" stroke="#73726C" stroke-width="2" marker-end="url(#a)"/>
+<rect x="822" y="120" width="116" height="58" rx="10" fill="#4F7B52"/>
+<text x="880" y="148" text-anchor="middle" font-family="Inter,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="600" fill="#FFFFFF">Verify</text>
+<text x="880" y="170" text-anchor="middle" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="9" fill="#FFFFFF" opacity="0.85">95/100</text>
+<rect x="30" y="210" width="14" height="14" rx="3" fill="#D97757"/><text x="50" y="221" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="11" fill="#73726C">codex (judgment)</text>
+<rect x="210" y="210" width="14" height="14" rx="3" fill="#262624"/><text x="230" y="221" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="11" fill="#73726C">deterministic Python (structure)</text>
+<rect x="520" y="210" width="14" height="14" rx="3" fill="#4F7B52"/><text x="540" y="221" font-family="'JetBrains Mono','SF Mono',ui-monospace,monospace" font-size="11" fill="#73726C">Claude Workflow (verify)</text>
+</svg>

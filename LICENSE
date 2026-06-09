@@ -1,22 +1,30 @@
-Generative AI Google Brain — Source-Available License
-Copyright (c) 2026 Daniel Agrici. All rights reserved.
+MIT License
 
-This license covers ONLY the original material in this repository: the build
-pipeline (scripts), the vault structure and templates, and the original
-distilled/synthesized text in the wiki pages. It does NOT cover the upstream
-source content under `.raw/generative-ai/`, which remains © Google LLC under the
-Apache License 2.0 (see THIRD_PARTY_NOTICES.md).
+Copyright (c) 2026 Daniel Agrici
 
-Grant: You are granted a non-exclusive, non-transferable right to use, run, and
-modify this software and vault for personal or internal evaluation purposes.
+This license covers the ORIGINAL work in this repository: the build pipeline
+(scripts), the Obsidian vault structure and templates, the brand diagrams, and
+the original distilled/synthesized text in the wiki pages.
 
-Restrictions: You may not redistribute, resell, sublicense, or publish the
-compiled brain or the pipeline as a product or service without the copyright
-holder's prior written permission.
+It does NOT cover the upstream source content from
+GoogleCloudPlatform/generative-ai (cloned under .raw/ and the images mirrored
+under _attachments/), which remains (c) Google LLC under the Apache License 2.0.
+See THIRD_PARTY_NOTICES.md for attribution.
 
-No warranty: THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
-The distilled notes are reference material and may contain errors; verify against
-the linked upstream notebooks and official Google Cloud documentation before
-relying on them.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-To request other licensing terms, contact the copyright holder.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
