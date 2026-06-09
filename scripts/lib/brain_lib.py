@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 from pathlib import Path
 
@@ -15,9 +16,12 @@ from pathlib import Path
 VAULT_ROOT = Path(__file__).resolve().parents[2]
 RAW_ROOT = VAULT_ROOT / ".raw"
 REPO_ROOT = RAW_ROOT / "generative-ai"
-EXTRACTED_DIR = RAW_ROOT / "extracted"
-INVENTORY_PATH = RAW_ROOT / "inventory.json"
-WIKI_ROOT = VAULT_ROOT / "wiki"
+
+# Output/input paths are env-overridable so the same render/assemble scripts can
+# target a demo subset (BRAIN_EXTRACTED / BRAIN_WIKI / BRAIN_INVENTORY).
+EXTRACTED_DIR = Path(os.environ.get("BRAIN_EXTRACTED", RAW_ROOT / "extracted"))
+INVENTORY_PATH = Path(os.environ.get("BRAIN_INVENTORY", RAW_ROOT / "inventory.json"))
+WIKI_ROOT = Path(os.environ.get("BRAIN_WIKI", VAULT_ROOT / "wiki"))
 
 REPO_HTTP = "https://github.com/GoogleCloudPlatform/generative-ai/blob/main"
 

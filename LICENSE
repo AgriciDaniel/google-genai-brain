@@ -1,0 +1,22 @@
+Generative AI Google Brain — Source-Available License
+Copyright (c) 2026 Daniel Agrici. All rights reserved.
+
+This license covers ONLY the original material in this repository: the build
+pipeline (scripts), the vault structure and templates, and the original
+distilled/synthesized text in the wiki pages. It does NOT cover the upstream
+source content under `.raw/generative-ai/`, which remains © Google LLC under the
+Apache License 2.0 (see THIRD_PARTY_NOTICES.md).
+
+Grant: You are granted a non-exclusive, non-transferable right to use, run, and
+modify this software and vault for personal or internal evaluation purposes.
+
+Restrictions: You may not redistribute, resell, sublicense, or publish the
+compiled brain or the pipeline as a product or service without the copyright
+holder's prior written permission.
+
+No warranty: THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+The distilled notes are reference material and may contain errors; verify against
+the linked upstream notebooks and official Google Cloud documentation before
+relying on them.
+
+To request other licensing terms, contact the copyright holder.
