@@ -22,6 +22,23 @@ without opening each file. This brain:
 - **Distills** best practices per theme, grounded in the source notebooks.
 - **Stays current** — re-run the pipeline when Google pushes new notebooks.
 
+## Coverage (snapshot 2026-06-09)
+
+| Pages | Count |
+| --- | --- |
+| Source pages (1 per notebook) | 317 |
+| Concept maps | 21 |
+| Best-practice guides | 21 |
+| Entity pages (models/APIs/SDKs) | 23 |
+| Model pages | 67 |
+| Repository doc pages | 137 |
+| Sample-app pages | 74 |
+| Area indexes | 12 |
+| **Total wiki pages** | **686** |
+| Images in `_attachments/` | 494 |
+
+Quality gate: **0 dead links · 0 dead embeds · 0 orphan pages** (enforced by `lint_vault.py`).
+
 ## What's inside
 
 ```

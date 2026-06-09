@@ -11,14 +11,14 @@ Resumable status for the Generative AI Google Brain. Read this first on resume.
 ## Phase state
 - [x] 0 Acquire — repo cloned to `.raw/generative-ai`.
 - [x] 1 Scaffold — `wiki/` skeleton, `.obsidian/graph.json`, templates.
-- [~] 2 Synthesis — `codex_synthesize.py` → `.raw/extracted/<slug>.json`.
-      Resumable: skips notebooks with a valid JSON. Re-run the same command to
-      finish or repair: `python3 scripts/codex_synthesize.py --workers 8`.
-- [x] 3 Render — `render_source_pages.py` (validated on partial data).
-- [ ] 4 Concept distillation — `codex_concepts.py` (run after synthesis).
-- [x] 5 Assemble — `build_brain.py` (validated on partial data).
-- [x] 7 Lint/test/demo — gate + tests + demo all green on partial data.
-- [ ] 6 Adversarial verification — Claude Workflow over concept/BP pages.
+- [x] 2 Synthesis — 318/318 notebooks, 0 failures (1933s). `.raw/extracted/`.
+- [x] 2.5 Media + docs — 494 images in `_attachments/`, Diagram Catalog,
+      137 doc pages, app screenshots embedded.
+- [x] 3 Render — 317 source pages (template excluded) with embedded diagrams.
+- [x] 4 Concept distillation — 20/20 concepts distilled by codex.
+- [x] 5 Assemble — 686 wiki pages (MOCs, entities, models, nav, dashboards).
+- [x] 7 Lint/test/demo — LINT CLEAN at full data, 19 tests green, demo clean.
+- [~] 6 Adversarial verification — Claude Workflow (46 notebooks + 20 concepts).
 
 ## To resume / finish
 ```bash
