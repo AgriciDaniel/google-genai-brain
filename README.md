@@ -55,6 +55,10 @@ Four interlinked grammars in one vault. Open the graph view and they connect.
 - **Entities** (`wiki/entities/`): models, APIs, and SDKs. Each links to every notebook that uses it.
 - **Best practices** (`wiki/best-practices/`): distilled, source-cited guidance per theme.
 
+Here is the real Obsidian graph view of this brain: 686 pages, color-coded by area, fully connected with no orphans.
+
+![Obsidian graph view of the Generative AI Google Brain: the file tree on the left, all 686 interlinked pages as a color-coded force-directed graph in the center, and the graph-group color filters on the right.](assets/graph-view.png)
+
 ### Pipeline
 
 ![Pipeline: clone, inventory, codex synthesis, render and distill, assemble, lint, then verify](assets/diagrams/02-pipeline.svg)
@@ -96,6 +100,8 @@ The full extraction contract is in `references/EXTRACTION-PROMPT.md`; verificati
 1. Open this folder as a vault in [Obsidian](https://obsidian.md).
 2. Start at `wiki/meta/Start Here.md`.
 3. Open the graph view. Use backlinks on any entity page to find every notebook that uses it.
+
+![Close-up of the graph view showing labeled entity and concept hubs (Gemini, Vertex AI, Agent Development Kit, Function Calling, Evaluation) connected to the source pages that use them.](assets/graph-zoom.png)
 
 For agent use and rebuild commands, see [`SKILL.md`](SKILL.md).
 
