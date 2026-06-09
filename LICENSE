@@ -19,13 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-Scope: This MIT license covers the ORIGINAL work in this repository (the build
-pipeline under scripts/, the Obsidian vault structure and templates, the brand
-diagrams, and the original distilled/synthesized text in the wiki pages).
-
-It does NOT cover the upstream content from GoogleCloudPlatform/generative-ai
-(cloned under .raw/ and the images mirrored under _attachments/), which remains
-(c) Google LLC under the Apache License 2.0. See THIRD_PARTY_NOTICES.md.

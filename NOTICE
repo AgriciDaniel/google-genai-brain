@@ -1,0 +1,12 @@
+Generative AI Google Brain
+Copyright (c) 2026 Daniel Agrici
+
+The MIT License (see LICENSE) covers the ORIGINAL work in this repository:
+the build pipeline (scripts/), the Obsidian vault structure and templates,
+the brand diagrams, and the original distilled/synthesized text in the wiki
+pages.
+
+It does NOT cover the upstream content from GoogleCloudPlatform/generative-ai
+(cloned under .raw/ and the images mirrored under _attachments/), which remains
+Copyright (c) Google LLC under the Apache License 2.0. See THIRD_PARTY_NOTICES.md
+for attribution.
