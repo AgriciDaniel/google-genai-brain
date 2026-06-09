@@ -11,6 +11,8 @@ updated: 2026-06-09
 
 > [!abstract] Function Calling & Tools on Google Cloud is the pattern of letting Gemini or agent runtimes emit structured tool calls, execute those calls in application or managed infrastructure, and return tool results back to the model for final reasoning. It spans direct Gemini function calling, code execution, Computer Use, MCP/A2A tools, Agent Engine deployments, managed agents, and evaluation of tool trajectories.
 
+_Synthesized across 1 notebooks. See the source pages under **Notebooks** below for line-level grounding._
+
 At the model layer, engineers define tools with explicit names, descriptions, JSON schemas, required fields, and tool configuration modes such as AUTO, ANY, and NONE. The model predicts structured function calls; application code remains responsible for validating arguments, executing external systems, and returning function responses before asking for the final answer.
 
 At the agent layer, Vertex AI Agent Engine, ADK, LangChain, LangGraph, A2A, MCP, Cloud API Registry, and Managed Agents provide deployment, sessions, streaming, memory, tracing, sandboxed code execution, and remote tool access. Most notebooks emphasize testing tools and agents locally, packaging deployment artifacts carefully, using Cloud Storage staging buckets, and cleaning up billable resources.

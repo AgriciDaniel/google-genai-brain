@@ -18,7 +18,9 @@ Resumable status for the Generative AI Google Brain. Read this first on resume.
 - [x] 4 Concept distillation — 20/20 concepts distilled by codex.
 - [x] 5 Assemble — 686 wiki pages (MOCs, entities, models, nav, dashboards).
 - [x] 7 Lint/test/demo — LINT CLEAN at full data, 19 tests green, demo clean.
-- [~] 6 Adversarial verification — Claude Workflow (46 notebooks + 20 concepts).
+- [x] 6 Adversarial verification — 95/100 source pages, concepts grounded
+      (flags were sampling artifacts). See `references/VERIFICATION.md`.
+- [x] Released v0.1.0 (local tag; not pushed).
 
 ## To resume / finish
 ```bash

@@ -9,7 +9,7 @@ updated: 2026-06-09
 
 # Tuning & Customization — Best Practices
 
-> [!tip] Distilled from 21 notebooks tagged [[Tuning & Customization]] in the GoogleCloudPlatform/generative-ai repository.
+> [!tip] Distilled from 21 notebooks tagged [[Tuning & Customization]] in the GoogleCloudPlatform/generative-ai repository. The **From the notebooks** section below cites the per-notebook source for grounding.
 
 ## Do this
 

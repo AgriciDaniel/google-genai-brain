@@ -11,6 +11,8 @@ updated: 2026-06-09
 
 > [!abstract] Image & Video Generation on Google Cloud covers generating, editing, upscaling, evaluating, and operationalizing visual media with Gemini image models, Imagen, Veo, Virtual Try-On, Vertex AI evaluation, and deployable open models. The area combines multimodal prompting, reference assets, Cloud Storage inputs and outputs, long-running generation operations, and quality evaluation workflows.
 
+_Synthesized across 18 notebooks. See the source pages under **Notebooks** below for line-level grounding._
+
 The notebooks show two main production paths: managed Google models through the Google Gen AI SDK on Agent Platform or Vertex AI, and open-model deployment through Vertex AI Model Garden. Gemini image models are used for image generation, image editing, grounding, visual object detection, structured parsing, and reference-driven creative workflows; Imagen focuses on image generation, editing, and upscaling; Veo handles text-to-video, image-to-video, reference-to-video, frame interpolation, and video extension.
 
 Most workflows depend on explicit project, location, authentication, and API setup. Image outputs usually require IMAGE in response_modalities, media inputs are passed as bytes or Cloud Storage URIs, and larger video outputs are commonly written to Cloud Storage. Many examples use global location for Gemini preview/image models, while Imagen, Veo, and Virtual Try-On commonly default to us-central1 when GOOGLE_CLOUD_REGION is unset.

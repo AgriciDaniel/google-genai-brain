@@ -9,7 +9,7 @@ updated: 2026-06-09
 
 # Getting Started — Best Practices
 
-> [!tip] Distilled from 53 notebooks tagged [[Getting Started]] in the GoogleCloudPlatform/generative-ai repository.
+> [!tip] Distilled from 53 notebooks tagged [[Getting Started]] in the GoogleCloudPlatform/generative-ai repository. The **From the notebooks** section below cites the per-notebook source for grounding.
 
 ## Do this
 

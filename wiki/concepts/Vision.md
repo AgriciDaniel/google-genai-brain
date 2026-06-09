@@ -11,6 +11,8 @@ updated: 2026-06-09
 
 > [!abstract] Vision on Google Cloud covers multimodal understanding, generation, editing, embedding, evaluation, and serving workflows for images, video, PDFs, and visual documents using Gemini, Imagen, Veo, Vertex AI, Agent Platform, BigQuery, Cloud Storage, and related SDKs.
 
+_Synthesized across 45 notebooks. See the source pages under **Notebooks** below for line-level grounding._
+
 The Vision notebooks span practical engineering patterns for visual media: asking Gemini questions about images, videos, documents, diagrams, products, calendars, and screenshots; extracting structured fields; generating captions; detecting objects; and grounding answers in provided media.
 
 They also cover production-adjacent workflows: large-scale embedding generation, Vector Search, BigQuery AI functions, batch prediction, prompt optimization, supervised fine-tuning, evaluation with rubrics and autoraters, and deployment of open or partner multimodal models.

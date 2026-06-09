@@ -70,7 +70,10 @@ def concept_items(maps: dict) -> list[dict]:
         distill = CONCEPTS_DIR / f"{slugify(concept)}.json"
         if not distill.exists():
             continue
-        sample_slugs = [r["slug"] for r in sorted(recs, key=lambda r: r["rel_path"])[:5]]
+        # Give the concept-verifier a representative slice. Too small (5) produced
+        # false "unsupported" flags because concepts span up to 67 notebooks while
+        # the distillation draws on all of them.
+        sample_slugs = [r["slug"] for r in sorted(recs, key=lambda r: r["rel_path"])[:16]]
         items.append({
             "concept": concept,
             "distill_path": str(distill),

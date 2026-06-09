@@ -27,6 +27,19 @@ Initial build.
   (`tests/test_pipeline.py`).
 - Colorful `.obsidian/graph.json`, note templates, `SKILL.md` operating layer.
 
+### Coverage
+- 318 notebooks → 317 source pages (+ template excluded); 136 docs → 136 pages;
+  73 apps → 73 pages; 494 images → `_attachments/`; 20 concept MOCs + 20
+  best-practice guides; 22 entities; 67 models. **686 wiki pages.**
+- Hero banner (`_attachments/banner.png`) on README, Start Here, and index.
+
+### Verified
+- Adversarial verification (66-agent Claude Workflow): source pages **95/100
+  trust, no hallucinations**; concept distillations grounded (apparent flags were
+  verification-sampling artifacts, confirmed by full-corpus grep). See
+  `references/VERIFICATION.md`.
+- LINT CLEAN (0 dead links/embeds, 0 orphans, 0 frontmatter gaps); 19 tests green.
+
 ### Invariants
 - Concept and entity namespaces are disjoint (asserted + tested).
 - Provenance (paths, URLs, hashes) and wikilinks are deterministic, never

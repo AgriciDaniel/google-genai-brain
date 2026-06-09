@@ -11,6 +11,8 @@ updated: 2026-06-09
 
 > [!abstract] Responsible AI on Google Cloud is the practice of designing, testing, and securing Gemini applications on Vertex AI so model behavior is constrained, inspected, and aligned with policy. In the provided material, it centers on prompt design, safety ratings and thresholds, input and output checks, and layered mitigations against prompt-injection, ReAct, and RAG attacks.
 
+_Synthesized across 4 notebooks. See the source pages under **Notebooks** below for line-level grounding._
+
 This area is practical engineering work, not a single API call: prompts must be explicit, grounded, and scoped, while model outputs must be checked for safety, variability, and hallucination risk.
 
 For security-sensitive Gemini applications, treat user inputs, retrieved documents, links, files, tool calls, and model outputs as untrusted. Use defense in depth with DLP checks, safety filters, schema validation, embeddings-based detection, mission checks, and user consent for dangerous operations.

@@ -9,7 +9,7 @@ updated: 2026-06-09
 
 # Image & Video Generation — Best Practices
 
-> [!tip] Distilled from 18 notebooks tagged [[Image & Video Generation]] in the GoogleCloudPlatform/generative-ai repository.
+> [!tip] Distilled from 18 notebooks tagged [[Image & Video Generation]] in the GoogleCloudPlatform/generative-ai repository. The **From the notebooks** section below cites the per-notebook source for grounding.
 
 ## Do this
 

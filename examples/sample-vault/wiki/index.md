@@ -6,6 +6,8 @@ tags:
 updated: 2026-06-09
 ---
 
+![[banner.png]]
+
 # Generative AI Google Brain
 
 > [!abstract] A fully interlinked knowledge base built from [GoogleCloudPlatform/generative-ai](https://github.com/GoogleCloudPlatform/generative-ai), Google Cloud's official Generative AI sample repository (snapshot 2026-06-09).

@@ -9,7 +9,7 @@ updated: 2026-06-09
 
 # Embeddings & Vector Search — Best Practices
 
-> [!tip] Distilled from 4 notebooks tagged [[Embeddings & Vector Search]] in the GoogleCloudPlatform/generative-ai repository.
+> [!tip] Distilled from 4 notebooks tagged [[Embeddings & Vector Search]] in the GoogleCloudPlatform/generative-ai repository. The **From the notebooks** section below cites the per-notebook source for grounding.
 
 ## Do this
 

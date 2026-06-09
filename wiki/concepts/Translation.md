@@ -11,6 +11,8 @@ updated: 2026-06-09
 
 > [!abstract] Translation on Google Cloud covers translating text with Cloud Translation API, improving domain consistency with glossaries, preparing custom NMT training data, and evaluating translation quality with Vertex AI evaluation metrics.
 
+_Synthesized across 3 notebooks. See the source pages under **Notebooks** below for line-level grounding._
+
 Engineers typically start with Cloud Translation API for language translation, using explicit source and target language codes and regional resource paths. For domain-specific terminology, Cloud Storage-backed glossaries help keep short words and phrases translated consistently.
 
 For custom model work, training data quality is central: source and reference DOCX content must be aligned, cleaned, validated, and exported as TSV before import from Cloud Storage. Bad or risky rows, such as mismatched blocks or lines over 200 words, should be captured instead of silently included.

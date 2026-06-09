@@ -11,6 +11,8 @@ updated: 2026-06-09
 
 > [!abstract] Embeddings & Vector Search on Google Cloud is the practice of converting text, images, audio, video, logs, documents, or structured records into vector representations and retrieving semantically similar items with managed services such as Vertex AI Vector Search, Vector Search 2.0, BigQuery VECTOR_SEARCH, RAG Engine, Feature Store, AlloyDB, or supported vector stores. It underpins semantic search, hybrid search, RAG grounding, anomaly detection, deduplication, memory retrieval, and multimodal similarity workflows.
 
+_Synthesized across 41 notebooks. See the source pages under **Notebooks** below for line-level grounding._
+
 This area starts with choosing an embedding model and task type that matches the workload, then preparing source data so each embedded item has enough context, clean text or media, stable IDs, and useful metadata. The same embedding model and compatible dimensionality must be used for indexed items and query vectors.
 
 Google Cloud offers several retrieval patterns: Vertex AI Vector Search for managed low-latency nearest-neighbor serving, Vector Search 2.0 collections with schemas and optional auto-embeddings, BigQuery VECTOR_SEARCH for analytics-native workflows, RAG Engine for managed corpus retrieval, and database-backed options such as AlloyDB, Feature Store, Firestore, Weaviate, Chroma, or FAISS depending on scale and production needs.

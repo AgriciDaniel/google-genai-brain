@@ -11,6 +11,8 @@ updated: 2026-06-09
 
 > [!abstract] Agent Engine on Google Cloud is the managed Vertex AI/Agent Platform runtime for deploying, running, streaming, tracing, evaluating, and cleaning up AI agents built with frameworks such as ADK, LangChain, LangGraph, CrewAI, AG2, A2A, and MCP. The notebooks also use Agent Engine as the container for managed Sessions and Memory Bank resources that preserve conversation state and long-term user memories.  ·  [Official docs](https://cloud.google.com/vertex-ai/generative-ai/docs/agent-engine/overview)
 
+_Synthesized across 7 notebooks. See the source pages under **Notebooks** below for line-level grounding._
+
 Agent Engine is the deployment and operations layer for agents: you build and test an agent locally, wrap or package it for the supported framework, deploy it with explicit dependencies and staging artifacts, then query it through SDK, HTTP, streaming, or framework-specific interfaces.
 
 Most examples pair Agent Engine with managed state services. Vertex AI Session Service stores durable conversation history, while Memory Bank extracts meaningful long-term facts scoped by user_id or other scopes; agents retrieve those facts with Memory Bank services, semantic search, or preload tools.

@@ -27,12 +27,12 @@ updated: 2026-06-09
 - [[text-embedding-005]] (3)
 - [[gemini-embedding-001]] (2)
 - [[gemini-3.1-flash-lite]] (1)
-- [[gemini-2.0-flash]] (1)
-- [[gemini-3.5-flash]] (1)
-- [[gemini-3.1-flash-tts-preview]] (1)
-- [[text-embedding-004]] (1)
 - [[gemini-live-2.5-flash-native-audio]] (1)
 - [[lyria-002]] (1)
+- [[gemini-2.0-flash]] (1)
+- [[gemini-3.1-flash-tts-preview]] (1)
+- [[gemini-3.5-flash]] (1)
+- [[text-embedding-004]] (1)
 
 ---
 _[[index|Home]]_

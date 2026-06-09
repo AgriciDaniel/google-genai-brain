@@ -11,6 +11,8 @@ updated: 2026-06-09
 
 > [!abstract] Vertex AI Search is a Google Cloud retrieval and search service for building searchable data stores and search apps over internal documents, websites, and other content. In the provided notebooks it is used as a Discovery Engine-backed retrieval layer for direct search, Gemini grounding, RAG Engine corpora, LangChain retrievers, Agent Engine agents, ranking, tuning, metadata filtering, and website search workflows.  ·  [Official docs](https://cloud.google.com/generative-ai-app-builder/docs/introduction)
 
+_Synthesized across 21 notebooks. See the source pages under **Notebooks** below for line-level grounding._
+
 Vertex AI Search centers on creating a data store, importing or indexing content, creating a search app or engine, and querying it through the Discovery Engine APIs or higher-level integrations. The notebooks repeatedly use it for unstructured PDFs, website data stores, custom metadata, custom embeddings, search summaries, snippets, citations, extractive answers, facets, filters, boosts, and user events.
 
 For generative AI workloads, Vertex AI Search is the retrieval backend that grounds Gemini responses or powers RAG flows. It appears in direct Gemini grounding, Vertex AI RAG Engine, LangChain VertexAISearchRetriever, Agent Engine deployments, Gemini Enterprise answer APIs, and custom Q&A flows that search first and then summarize retrieved content.

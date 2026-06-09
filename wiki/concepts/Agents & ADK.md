@@ -11,6 +11,8 @@ updated: 2026-06-09
 
 > [!abstract] Agents & ADK on Google Cloud is the practice of building, testing, deploying, and operating tool-using generative AI agents with Google ADK and managed Google Cloud services. The material centers on Vertex AI Agent Engine/Agent Runtime, Agent Platform, Sessions, Memory Bank, A2A interoperability, MCP tools, managed agents, and evaluation workflows.
 
+_Synthesized across 72 notebooks. See the source pages under **Notebooks** below for line-level grounding._
+
 Engineers typically start by defining an agent's instruction, tools, model, session behavior, and deployment target, then test tools and the full agent locally before deploying. ADK agents are commonly wrapped with AdkApp, deployed to Vertex AI Agent Engine or Agent Runtime, and queried through SDK, HTTP, streaming, WebSocket, or A2A interfaces.
 
 Long-running and production-like agents need managed state. Vertex AI Sessions preserve conversation history, Memory Bank extracts and retrieves meaningful long-term user facts, and scopes such as user_id keep memories isolated across customers or guests.

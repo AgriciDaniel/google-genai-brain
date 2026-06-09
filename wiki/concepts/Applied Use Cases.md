@@ -11,6 +11,8 @@ updated: 2026-06-09
 
 > [!abstract] Applied Use Cases on Google Cloud are practical, end-to-end generative AI patterns that combine Gemini models, Vertex AI, Agent Platform, BigQuery, embeddings, search, speech, evaluation, and tuning services to solve domain workflows. The notebooks emphasize implementation mechanics: authentication, IAM, data preparation, model orchestration, evaluation, deployment, and cleanup.
 
+_Synthesized across 88 notebooks. See the source pages under **Notebooks** below for line-level grounding._
+
 This area is less about isolated prompting and more about wiring generative models into real systems: agents with tools and memory, analytics agents over BigQuery or Looker, RAG over documents or code, BigQuery AI functions, vector search, speech generation, image generation, and multimodal analysis.
 
 Most workflows start from a Google Cloud project with billing, API enablement, authentication, project and location configuration, and precise IAM. The recurring engineering pattern is to prepare trustworthy context, call Gemini or embedding models through the right surface, constrain outputs with schemas or tools, persist intermediate results, and verify behavior with evaluation or inspection.

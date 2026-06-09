@@ -11,6 +11,8 @@ updated: 2026-06-09
 
 > [!abstract] Multimodal Live API on Google Cloud is a Gemini realtime, bidirectional streaming interface for text, audio, video frames, tools, and native audio over WebSocket or the Google Gen AI SDK. It is commonly used through Vertex AI and can be deployed into Agent Engine or Agent Runtime for serverless conversational agents.
 
+_Synthesized across 1 notebooks. See the source pages under **Notebooks** below for line-level grounding._
+
 Engineers use the Live API when they need low-latency, turn-aware interaction rather than batch request/response generation. The notebooks show two main access paths: the Google Gen AI SDK for simpler session management, and raw WebSockets when direct control over setup messages, payloads, audio buffers, and interruption handling is required.
 
 A typical session starts with Google Cloud authentication, a project, a region, and a setup/config message that declares modalities, tools, transcription, speech settings, and realtime input behavior. After setup, the client streams client_content for discrete turns or realtime_input for high-frequency audio and video chunks while concurrently receiving model turns, inline audio, transcriptions, tool calls, and turn-completion signals.

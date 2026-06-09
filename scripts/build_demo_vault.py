@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -76,6 +77,28 @@ def write_demo_start_here() -> None:
         shutil.copyfile(src, dest)
 
 
+EMBED_RE = re.compile(r"!\[\[([^\]]+)\]\]")
+
+
+def copy_demo_attachments() -> int:
+    """Make the demo self-contained: copy every embedded attachment referenced
+    in the demo wiki from the main _attachments into the demo's _attachments."""
+    src_dir = VAULT_ROOT / "_attachments"
+    dst_dir = DEMO / "_attachments"
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    needed: set[str] = set()
+    for md in DEMO_WIKI.rglob("*.md"):
+        for m in EMBED_RE.finditer(md.read_text(encoding="utf-8")):
+            needed.add(m.group(1).split("|", 1)[0].strip())
+    copied = 0
+    for name in needed:
+        src = src_dir / name
+        if src.exists():
+            shutil.copyfile(src, dst_dir / name)
+            copied += 1
+    return copied
+
+
 def run(script: str, env: dict) -> None:
     p = subprocess.run([sys.executable, str(SCRIPTS / script)],
                        env=env, capture_output=True, text=True)
@@ -110,6 +133,7 @@ def main() -> int:
     print(f"demo subset: {len(subset)} notebooks")
     run("render_source_pages.py", env)
     run("build_brain.py", env)
+    print(f"  copied {copy_demo_attachments()} attachments into demo")
 
     # Lint the demo with the same env so WIKI_ROOT points at the demo.
     lint = subprocess.run([sys.executable, str(SCRIPTS / "lint_vault.py")],

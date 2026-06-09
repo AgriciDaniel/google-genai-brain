@@ -113,6 +113,8 @@ def render_concept_moc(concept: str, recs: list[dict], cooccur: dict, d: dict | 
         if doc_url:
             line += f"  ·  [Official docs]({doc_url})"
         out += [line, ""]
+    out += [f"_Synthesized across {len(recs)} notebooks. See the source pages under "
+            f"**Notebooks** below for line-level grounding._", ""]
     if d and d.get("overview"):
         out += [d["overview"].strip(), ""]
     if d and d.get("canonical_workflow"):
@@ -144,7 +146,8 @@ def render_best_practices(concept: str, recs: list[dict], d: dict | None) -> str
             "tags": ["best-practices"], "notebooks": len(recs), "updated": DATE}
     out = [frontmatter(meta), "", f"# {concept} — Best Practices", ""]
     out += [f"> [!tip] Distilled from {len(recs)} notebooks tagged {wikilink(concept)} "
-            f"in the GoogleCloudPlatform/generative-ai repository.", ""]
+            f"in the GoogleCloudPlatform/generative-ai repository. The **From the notebooks** "
+            f"section below cites the per-notebook source for grounding.", ""]
     if d and d.get("best_practices"):
         out += ["## Do this", ""]
         out += [f"- {b}" for b in d["best_practices"]]
