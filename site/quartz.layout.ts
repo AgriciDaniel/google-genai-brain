@@ -8,9 +8,9 @@ export const sharedPageComponents: SharedLayout = {
   afterBody: [],
   footer: Component.Footer({
     links: {
-      GitHub: "https://github.com/AI-Marketing-Hub/generative-ai",
+      GitHub: "https://github.com/AgriciDaniel/google-genai-brain",
       "Download (.zip)":
-        "https://github.com/AI-Marketing-Hub/generative-ai/archive/refs/heads/main.zip",
+        "https://github.com/AgriciDaniel/google-genai-brain/archive/refs/heads/main.zip",
       "AI Marketing Hub": "https://www.skool.com/ai-marketing-hub",
     },
   }),

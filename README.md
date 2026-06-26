@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/AI-Marketing-Hub/generative-ai/actions/workflows/ci.yml"><img src="https://github.com/AI-Marketing-Hub/generative-ai/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="https://github.com/AgriciDaniel/google-genai-brain/actions/workflows/ci.yml"><img src="https://github.com/AgriciDaniel/google-genai-brain/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
   <img src="https://img.shields.io/badge/Obsidian-brain-7C3AED" alt="Obsidian brain">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/version-v0.1.0-blue" alt="Version v0.1.0">
@@ -25,7 +25,7 @@
 - **Every claim is grounded.** Each page links back to its source notebook on GitHub with a content hash. Adversarially verified at 95/100, with effectively zero hallucinations.
 - **Best practices, distilled.** One source-cited guide per theme, plus the per-notebook practices that back it.
 
-> 🌐 **Open release.** This lives in [`AI-Marketing-Hub/generative-ai`](https://github.com/AI-Marketing-Hub/generative-ai) and is built for the [AI Marketing Hub Pro](https://www.skool.com/ai-marketing-hub-pro) community. It bundles Google's Apache-2.0 sample content (see [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)); our pipeline and synthesis are MIT.
+> 🌐 **Open release.** This public mirror lives at [`AgriciDaniel/google-genai-brain`](https://github.com/AgriciDaniel/google-genai-brain) and is built for the [AI Marketing Hub Pro](https://www.skool.com/ai-marketing-hub-pro) community. It bundles Google's Apache-2.0 sample content (see [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)); our pipeline and synthesis are MIT.
 
 ## Coverage
 
@@ -99,11 +99,11 @@ The full extraction contract is in `references/EXTRACTION-PROMPT.md`; verificati
 
 No Obsidian required. The entire brain is published as a fast, fully searchable static site, built with [Quartz](https://quartz.jzhao.xyz) from the same `wiki/` vault:
 
-**[ai-marketing-hub.github.io/generative-ai](https://ai-marketing-hub.github.io/generative-ai/)**
+**[agricidaniel.github.io/google-genai-brain](https://agricidaniel.github.io/google-genai-brain/)**
 
-Full-text search, the interactive graph, backlinks, popovers, and dark mode all work in the browser. The site rebuilds and redeploys on every push to `main` via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Internal cache and dashboard notes are excluded from the public build, so only the source-cited content ships.
+Full-text search, the interactive graph, backlinks, popovers, and dark mode all work in the browser. All 686 pages publish; the site rebuilds and redeploys on every push to `main` via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml).
 
-> Publishing requires the repository to be public with Pages set to **GitHub Actions** as the source. Until then, the site builds locally: `cd site && npm ci && npx quartz build`.
+> Build it yourself: `cd site && npm ci && npx quartz build` (add `--serve` for a local preview at `localhost:8080`).
 
 ## Use it
 

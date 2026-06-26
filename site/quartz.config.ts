@@ -14,7 +14,7 @@ const config: QuartzConfig = {
     enablePopovers: true,
     analytics: null,
     locale: "en-US",
-    baseUrl: "ai-marketing-hub.github.io/generative-ai",
+    baseUrl: "agricidaniel.github.io/google-genai-brain",
     ignorePatterns: [
       // Defensive defaults (Quartz stock). The whole wiki/ is publishable:
       // hot.md (cache MOC), log.md (provenance), meta/dashboard.md (static
