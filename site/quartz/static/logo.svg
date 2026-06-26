@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Gemini sparkle">
+  <defs>
+    <linearGradient id="geminiSparkle" x1="14" y1="14" x2="86" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4893FC"/>
+      <stop offset="0.42" stop-color="#8C6FE6"/>
+      <stop offset="0.85" stop-color="#D96570"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#geminiSparkle)" d="M50 2 C54 30 70 46 98 50 C70 54 54 70 50 98 C46 70 30 54 2 50 C30 46 46 30 50 2 Z"/>
+</svg>

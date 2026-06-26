@@ -16,3 +16,8 @@
 __pycache__/
 .DS_Store
 .obsidian/workspace.json
+
+# Quartz site build artifacts (the published site is built by CI from site/)
+site/node_modules/
+site/public/
+site/.quartz-cache/

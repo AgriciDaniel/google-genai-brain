@@ -95,6 +95,16 @@ The full extraction contract is in `references/EXTRACTION-PROMPT.md`; verificati
 
 </details>
 
+## Browse it on the web
+
+No Obsidian required. The entire brain is published as a fast, fully searchable static site, built with [Quartz](https://quartz.jzhao.xyz) from the same `wiki/` vault:
+
+**[ai-marketing-hub.github.io/generative-ai](https://ai-marketing-hub.github.io/generative-ai/)**
+
+Full-text search, the interactive graph, backlinks, popovers, and dark mode all work in the browser. The site rebuilds and redeploys on every push to `main` via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Internal cache and dashboard notes are excluded from the public build, so only the source-cited content ships.
+
+> Publishing requires the repository to be public with Pages set to **GitHub Actions** as the source. Until then, the site builds locally: `cd site && npm ci && npx quartz build`.
+
 ## Use it
 
 1. Open this folder as a vault in [Obsidian](https://obsidian.md).
