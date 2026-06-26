@@ -25,7 +25,7 @@
 - **Every claim is grounded.** Each page links back to its source notebook on GitHub with a content hash. Adversarially verified at 95/100, with effectively zero hallucinations.
 - **Best practices, distilled.** One source-cited guide per theme, plus the per-notebook practices that back it.
 
-> 🔒 **Private community release.** This lives in [`AI-Marketing-Hub/generative-ai`](https://github.com/AI-Marketing-Hub/generative-ai) for [AI Marketing Hub Pro](https://www.skool.com/ai-marketing-hub-pro) members. It bundles Google's Apache-2.0 sample content (see [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)); our pipeline and synthesis are MIT.
+> 🌐 **Open release.** This lives in [`AI-Marketing-Hub/generative-ai`](https://github.com/AI-Marketing-Hub/generative-ai) and is built for the [AI Marketing Hub Pro](https://www.skool.com/ai-marketing-hub-pro) community. It bundles Google's Apache-2.0 sample content (see [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)); our pipeline and synthesis are MIT.
 
 ## Coverage
 
