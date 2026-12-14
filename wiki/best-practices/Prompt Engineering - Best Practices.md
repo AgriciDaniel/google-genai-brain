@@ -26,7 +26,7 @@ updated: 2026-06-09
 - Use prompt templates with dataset columns or runtime variables so prompts can be compiled, evaluated, versioned, and reused consistently.
 - Use 50-100 distinct validation samples when running Vertex AI Prompt Optimizer for more reliable results.
 - Store evaluation IDs, timestamps, prompt text, input URIs, model version, usage metadata, and results for traceability.
-- Use external tools, retrieval, BigQuery, Healthcare NLP, Tavily search, or other APIs when the model lacks current, private, or domain-specific information.
+- Use external tools, retrieval, BigQuery, Healthcare NLP, web search, or other APIs when the model lacks current, private, or domain-specific information.
 - Apply layered safety controls, including input and output checks, DLP where relevant, safety settings, untrusted-file validation, mission checks, and human review for sensitive domains.
 
 ## Avoid this
@@ -324,7 +324,7 @@ updated: 2026-06-09
 **[[workshops-ai-agents-ai-agents-for-engineers|AI Agents for Engineers (Evolution of AI Agents)]]**
 - Use temperature=0 for deterministic LangChain and LangGraph essay workflows.
 - Verify whether the GenAI client is using Gemini Developer API, Vertex AI project/location, or Vertex AI express mode.
-- Use Tavily search when the prompt asks about recent events that the model may not know.
+- Use a web search tool when the prompt asks about recent events that the model may not know.
 - Separate planning, research, writing, reflection, and critique research into explicit LangGraph nodes.
 - Compile the graph with MemorySaver and run it with a thread_id for state management.
 
