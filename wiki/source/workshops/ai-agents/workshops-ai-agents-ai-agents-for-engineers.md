@@ -134,7 +134,7 @@ Use this pattern when a writing task needs Gemini plus external search, planning
 ## Best practices
 - Use temperature=0 for deterministic LangChain and LangGraph essay workflows.
 - Verify whether the GenAI client is using Gemini Developer API, Vertex AI project/location, or Vertex AI express mode.
-- Use Tavily search when the prompt asks about recent events that the model may not know.
+- Use a web search tool when the prompt asks about recent events that the model may not know.
 - Separate planning, research, writing, reflection, and critique research into explicit LangGraph nodes.
 - Compile the graph with MemorySaver and run it with a thread_id for state management.
 - Limit generated research queries to 3 max in the research prompts.

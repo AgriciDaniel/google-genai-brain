@@ -25,7 +25,7 @@
     "Use prompt templates with dataset columns or runtime variables so prompts can be compiled, evaluated, versioned, and reused consistently.",
     "Use 50-100 distinct validation samples when running Vertex AI Prompt Optimizer for more reliable results.",
     "Store evaluation IDs, timestamps, prompt text, input URIs, model version, usage metadata, and results for traceability.",
-    "Use external tools, retrieval, BigQuery, Healthcare NLP, Tavily search, or other APIs when the model lacks current, private, or domain-specific information.",
+    "Use external tools, retrieval, BigQuery, Healthcare NLP, web search, or other APIs when the model lacks current, private, or domain-specific information.",
     "Apply layered safety controls, including input and output checks, DLP where relevant, safety settings, untrusted-file validation, mission checks, and human review for sensitive domains."
   ],
   "common_pitfalls": [
